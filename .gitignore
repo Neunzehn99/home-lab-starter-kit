@@ -1,0 +1,6 @@
+dist/
+_to_delete/
+.DS_Store
+__pycache__/
+/*.zip
+site.conf

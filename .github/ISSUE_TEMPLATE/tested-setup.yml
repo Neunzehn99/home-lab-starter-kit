@@ -1,0 +1,77 @@
+name: Tested setup report
+description: The kit worked on your hardware. Claude can draft this for you at the end of the setup.
+labels: ["tested-setup"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks: working setups are how the list of tested hardware grows. **Please leave out** serial numbers,
+        IP addresses, hostnames, user names and names of people. Model names and versions are all that's needed.
+  - type: input
+    id: version
+    attributes:
+      label: Kit version
+      placeholder: 2.0.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [new, adopt, docs]
+    validations:
+      required: true
+  - type: input
+    id: modules
+    attributes:
+      label: Modules
+      placeholder: "vault admin pi-base router pihole ha claude-ha reports backups harden-pc"
+  - type: input
+    id: pi
+    attributes:
+      label: Pi model and RAM
+      placeholder: "Raspberry Pi 5, 8GB"
+    validations:
+      required: true
+  - type: input
+    id: storage
+    attributes:
+      label: Boot medium and USB adapter ID
+      description: The vendor:product ID from the detection step, if it boots from USB
+      placeholder: "USB SSD, adapter 1234:5678"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS release
+      placeholder: "Raspberry Pi OS Lite 64-bit, Trixie, kernel 6.x"
+  - type: input
+    id: router
+    attributes:
+      label: Router model and firmware
+      placeholder: "FRITZ!Box 7590, FRITZ!OS 8.x"
+  - type: input
+    id: admin
+    attributes:
+      label: Admin computer OS and version, and where Claude Desktop came from
+      placeholder: "Windows 11 Home 24H2, Claude Desktop from the Microsoft Store"
+  - type: input
+    id: phases
+    attributes:
+      label: Phases completed
+      placeholder: "01 to 12"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything worth knowing
+      description: Workarounds, slow steps, things that differed from the notes
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before posting
+      options:
+        - label: I removed serial numbers, IP addresses, hostnames, user names and names of people.
+          required: true

@@ -1,0 +1,13 @@
+pi-hole_testpi_teleporter_2026-12-16_05-50-00_CET.zip
+pi-hole-testpi-teleporter_2026-12-16_05-50-00.tar.gz
+damaged.zip
+Automatic backup 2026.12.2 v3.tar
+ha-v2.tar
+ha-plain.tar
+ha-os.tar
+truncated.tar
+badjson.tar
+mismatch.tar
+notes.txt
+other.zip
+missing-file.tar

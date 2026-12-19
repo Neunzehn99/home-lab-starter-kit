@@ -1,0 +1,269 @@
+#!/bin/bash
+# Contract for local fixes (Working with Claude, "Fixing a kit script on your hardware"):
+#   Changes: nothing.
+#   Never: accept free-form input or start a shell; print pihole.toml, ha-mcp.env, secrets.yaml, keys or
+#     tokens (only the fixed key allowlist); let expected.conf widen the allowlist or point git or
+#     runuser elsewhere.
+# pi-report: fixed, read-only reports for the SSH user claude-ro.
+# Runs as root via sudo (see sudoers 20-claude-ro). No shell, no free-form input.
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C
+
+read -r -a req <<< "${SSH_ORIGINAL_COMMAND:-help}"
+if [ "${#req[@]}" -gt 3 ]; then echo "too many arguments"; exit 2; fi
+report="${req[0]:-help}"; arg1="${req[1]:-}"; arg2="${req[2]:-}"
+
+# Rendered from site.conf, never read from expected.conf: that file cannot point git or runuser elsewhere.
+OWNER="{{PI_USER}}"
+REPO="/home/$OWNER/stacks"
+EXPECTED_FILE=/etc/pi-report/expected.conf
+PIHOLE=pihole
+
+# Pi-hole settings the pihole report may print. Fixed here on purpose: never the
+# whole config (it holds webserver.api.pwhash), and expected.conf cannot widen it.
+PIHOLE_KEYS="dns.upstreams dns.listeningMode dns.interface dns.blocking.active dns.blockTTL dns.revServers dns.rateLimit.count dns.rateLimit.interval dns.reply.host.force4 dns.reply.host.IPv4 dns.specialDomains.iCloudPrivateRelay webserver.headers"
+
+sec() { printf '\n=== %s ===\n' "$1"; }
+set_lines() {   # line count: default 100, allowed 1-500
+  N="${1:-100}"
+  if ! [[ "$N" =~ ^[0-9]{1,3}$ ]]; then echo "lines must be 1-500"; exit 2; fi
+  N=$((10#$N))
+  if [ "$N" -lt 1 ] || [ "$N" -gt 500 ]; then echo "lines must be 1-500"; exit 2; fi
+}
+root_disk() { lsblk -no PKNAME "$(findmnt -no SOURCE /)" | head -n 1; }
+
+has_pihole() { docker inspect --format '{{.Id}}' "$PIHOLE" >/dev/null 2>&1; }
+px()  { docker exec "$PIHOLE" "$@"; }                      # run inside the Pi-hole container
+pdb() { px pihole-FTL sqlite3 -readonly "$@"; }           # read-only SQLite inside the container
+
+# Names of keys marked "### CHANGED" in pihole.toml. Prints section.key only, never a value.
+# The marker sits at the end of the key's line, or on the closing "]" of a multi-line array.
+pihole_changed_keys() {
+  px cat /etc/pihole/pihole.toml | awk '
+    /^[[:space:]]*#/ { next }
+    match($0, /^[[:space:]]*\[[A-Za-z0-9_.]+\][[:space:]]*$/) { s=$0; gsub(/[[:space:]]/, "", s); gsub(/^\[|\]$/, "", s); next }
+    match($0, /^[[:space:]]*[A-Za-z0-9_]+[[:space:]]*=/) { k=$0; sub(/^[[:space:]]*/, "", k); sub(/[[:space:]]*=.*/, "", k) }
+    index($0, "### CHANGED") { print s "." k }
+  ' | sort -u
+}
+
+dns_status() {  # status word of a lookup through Pi-hole
+  px dig +time=3 +tries=1 +noall +comments "$1" @127.0.0.1 2>/dev/null | sed -n 's/.*status: \([A-Z]*\).*/\1/p' | head -n 1
+}
+
+# expected.conf: key=value. Only known keys, each value checked against its own pattern;
+# a line that does not match is ignored and reported by selftest.
+declare -A EXP_RE=(
+  [trim]='^(rule|native|none)$'
+  [discard_max_bytes]='^[0-9]{1,15}$'
+  [usb_quirk]='^[0-9a-f]{4}:[0-9a-f]{4}:[a-z]+$'
+  [throttled]='^0x[0-9a-f]+$'
+  [timers]='^([A-Za-z0-9@_.-]+\.timer( |$))*$'
+  [pihole_changed]='^([A-Za-z0-9_.]+( |$))*$'
+  [pihole_resolve]='^([a-z0-9.-]+( |$))*$'
+  [pihole_nxdomain]='^([a-z0-9.-]+( |$))*$'
+  [gravity_max_age_days]='^[0-9]{1,3}$'
+)
+BAD_EXP=""
+load_expected() {
+  declare -gA EXP=()
+  [ -r "$EXPECTED_FILE" ] || return 1
+  local k v
+  while IFS='=' read -r k v; do
+    [[ "$k" =~ ^[a-z0-9_]+$ ]] || continue
+    if [ -n "${EXP_RE[$k]:-}" ] && [[ "$v" =~ ${EXP_RE[$k]} ]]; then EXP[$k]="$v"; else BAD_EXP="$BAD_EXP $k"; fi
+  done < "$EXPECTED_FILE"
+}
+
+OKS=0; WARNS=0
+ok()   { OKS=$((OKS+1));   printf 'OK    %s: %s\n' "$1" "$2"; }
+warn() { WARNS=$((WARNS+1)); printf 'WARN  %s: %s\n' "$1" "$2"; }
+skip() { printf 'SKIP  %s: %s\n' "$1" "$2"; }
+check_eq() {  # name, expected, actual
+  if [ "$3" = "$2" ]; then ok "$1" "$3"; else warn "$1" "expected $2, found ${3:-<empty>}"; fi
+}
+
+selftest() {
+  if ! load_expected; then warn "expected.conf" "$EXPECTED_FILE missing or unreadable"; return; fi
+  [ -z "$BAD_EXP" ] || warn "expected.conf" "ignored unknown or invalid keys:$BAD_EXP"
+
+  # Storage and boot (TRIM and quirk only where the hardware profile has them)
+  local disk; disk=$(root_disk)
+  case "${EXP[trim]:-none}" in
+    rule)
+      check_eq "discard_max_bytes ($disk)" "${EXP[discard_max_bytes]:-?}" "$(cat "/sys/block/$disk/queue/discard_max_bytes" 2>/dev/null)" ;;
+    native|none) skip "discard_max_bytes" "trim=${EXP[trim]:-none}" ;;
+  esac
+  if [ "${EXP[trim]:-none}" != none ]; then
+    local r t
+    r=$(systemctl show fstrim.service -p Result --value 2>/dev/null)
+    t=$(systemctl show fstrim.service -p ExecMainExitTimestamp --value 2>/dev/null)
+    if [ "$r" = "success" ]; then ok "fstrim.service" "last run ${t:-never}, success"; else warn "fstrim.service" "last run ${t:-never}, result ${r:-unknown}"; fi
+  fi
+  if [ -n "${EXP[usb_quirk]:-}" ]; then
+    if grep -qw "usb-storage.quirks=${EXP[usb_quirk]}" /proc/cmdline && ! lsusb -t | grep -q 'Driver=uas'; then
+      ok "usb quirk" "${EXP[usb_quirk]} active, no uas driver"
+    else warn "usb quirk" "quirk missing from /proc/cmdline or uas driver in use"; fi
+  else skip "usb quirk" "not in the hardware profile"; fi
+  check_eq "cmdline.txt lines" "1" "$(grep -c '' /boot/firmware/cmdline.txt 2>/dev/null)"
+  if grep -qw memory /sys/fs/cgroup/cgroup.controllers 2>/dev/null; then ok "memory cgroup" "enabled"; else warn "memory cgroup" "not in cgroup.controllers"; fi
+  check_eq "throttled" "throttled=${EXP[throttled]:-0x0}" "$(vcgencmd get_throttled 2>/dev/null)"
+
+  # Timers, time
+  local u
+  for u in ${EXP[timers]:-}; do
+    if [ "$(systemctl is-active "$u" 2>/dev/null)" = "active" ]; then
+      # systemd keeps a timer's last run only until the next restart (these timers are not Persistent)
+      local last; last="$(systemctl show "$u" -p LastTriggerUSec --value)"
+      ok "$u" "active, last: ${last:-not since this boot}, next $(systemctl show "$u" -p NextElapseUSecRealtime --value)"
+    else warn "$u" "not active"; fi
+  done
+  check_eq "NTP synchronized" "yes" "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)"
+
+  # Containers: running images vs compose files, restarts, OOM, health
+  local want have
+  want=$(cat "$REPO"/*/compose.yml 2>/dev/null | awk '$1=="image:"{gsub(/["'\'']/, "", $2); print $2}' | sort -u)
+  have=$(docker inspect --format '{{.Config.Image}}' $(docker ps -q) 2>/dev/null | sort -u)   # Config.Image keeps the digest; docker ps drops it
+  if [ -n "$want" ] && [ "$want" = "$have" ]; then ok "images" "running = compose ($(echo "$want" | wc -l) images)"
+  else
+    warn "images" "running and compose differ"
+    comm -23 <(echo "$want") <(echo "$have") | sed '/^$/d; s/^/        in compose, not running: /'
+    comm -13 <(echo "$want") <(echo "$have") | sed '/^$/d; s/^/        running, not in compose: /'
+  fi
+  local name rc oom health
+  while read -r name rc oom health; do
+    [ -n "$name" ] || continue
+    if [ "$rc" = "0" ] && [ "$oom" = "false" ] && [ "$health" != "unhealthy" ]; then ok "container $name" "restarts 0, oom false, health $health"
+    else warn "container $name" "restarts $rc, oom $oom, health $health"; fi
+  done < <(docker inspect --format '{{.Name}} {{.RestartCount}} {{.State.OOMKilled}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' $(docker ps -aq) 2>/dev/null | sed 's#^/##')
+  if [ -e /etc/docker/daemon.json ]; then ok "docker daemon.json" "present"; else warn "docker daemon.json" "missing (no log rotation)"; fi
+
+  # Config repo: read as the owner, without optional index writes
+  local st
+  st=$(runuser -u "$OWNER" -- env HOME="/home/$OWNER" git --no-optional-locks -C "$REPO" status --porcelain 2>&1)
+  if [ -z "$st" ]; then ok "config repo" "clean"; else warn "config repo" "uncommitted changes"; echo "$st" | sed 's/^/        /'; fi
+
+  # Pi-hole (only with the container)
+  if ! has_pihole; then skip "pihole" "no pihole container"; return; fi
+  check_eq "pihole blocking" "true" "$(px pihole-FTL --config dns.blocking.active 2>/dev/null)"
+  local got exp
+  got=$(pihole_changed_keys)
+  exp=$(tr ' ' '\n' <<< "${EXP[pihole_changed]:-}" | sed '/^$/d' | sort -u)
+  if [ -n "$got" ] && [ "$got" = "$exp" ]; then ok "pihole non-default keys" "match the allowlist ($(echo "$got" | wc -l) keys)"
+  else
+    warn "pihole non-default keys" "differ from the allowlist"
+    comm -23 <(echo "$got") <(echo "$exp") | sed '/^$/d; s/^/        changed, not in allowlist: /'
+    comm -13 <(echo "$got") <(echo "$exp") | sed '/^$/d; s/^/        in allowlist, at default: /'
+  fi
+  local d
+  for d in ${EXP[pihole_resolve]:-}; do check_eq "resolve $d" "NOERROR" "$(dns_status "$d")"; done
+  for d in ${EXP[pihole_nxdomain]:-}; do check_eq "block $d" "NXDOMAIN" "$(dns_status "$d")"; done
+  local upd age max="${EXP[gravity_max_age_days]:-8}"
+  upd=$(pdb /etc/pihole/gravity.db "SELECT value FROM info WHERE property='updated';" 2>/dev/null)
+  if [[ "$upd" =~ ^[0-9]+$ ]]; then
+    age=$(( ( $(date +%s) - upd ) / 86400 ))
+    if [ "$age" -le "$max" ]; then ok "gravity age" "$age days"; else warn "gravity age" "$age days (max $max)"; fi
+  else warn "gravity age" "could not read"; fi
+}
+
+main() {
+case "$report" in
+  health)
+    sec "uptime";           uptime
+    sec "containers";       docker ps -a --format '{{.Names}}: {{.Status}} ({{.Image}})'
+    sec "throttled";        vcgencmd get_throttled
+    sec "disk";             df -h / /boot/firmware
+    sec "memory";           free -h
+    sec "failed units";     systemctl --failed --no-legend
+    sec "ufw";              ufw status
+    sec "reboot required";  if [ -e /var/run/reboot-required ]; then echo yes; else echo no; fi
+    # crit and above included: the kernel logs under-voltage ("Undervoltage detected!") at level crit
+    sec "kernel warnings and errors (last 30)"; dmesg --level=emerg,alert,crit,err,warn | tail -n 30
+    ;;
+  docker)
+    sec "ps";     docker ps -a
+    sec "stats";  docker stats --no-stream
+    sec "state (selected inspect fields only, no environment)"
+    docker inspect --format '{{.Name}} image={{.Config.Image}} started={{.State.StartedAt}} restarts={{.RestartCount}} oom_killed={{.State.OOMKilled}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} mem_limit={{.HostConfig.Memory}}' $(docker ps -aq) | sed 's#^/##'
+    sec "log file sizes"
+    docker inspect --format '{{.Name}} {{.LogPath}}' $(docker ps -aq) | sed 's#^/##' | while read -r n lp; do
+      printf '%s %s\n' "$n" "$( [ -n "$lp" ] && [ -e "$lp" ] && du -h "$lp" | cut -f1 || echo n/a)"
+    done
+    ;;
+  pihole)
+    if ! has_pihole; then echo "no pihole container"; return; fi
+    sec "status";    px pihole status
+    sec "versions";  px pihole -v
+    sec "settings (fixed allowlist)"
+    for k in $PIHOLE_KEYS; do printf '%s = %s\n' "$k" "$(px pihole-FTL --config "$k" 2>&1 | tr '\n' ' ')"; done
+    sec "non-default keys (names only)"; pihole_changed_keys
+    sec "gravity"
+    pdb /etc/pihole/gravity.db "SELECT 'updated: ' || datetime(value,'unixepoch','localtime') FROM info WHERE property='updated'; SELECT 'domains: ' || value FROM info WHERE property='gravity_count';"
+    sec "adlists (status: 1 updated, 2 unchanged, 3 unavailable/cache used, 4 unavailable/no cache)"
+    pdb -separator ' | ' /etc/pihole/gravity.db "SELECT id, CASE enabled WHEN 1 THEN 'on' ELSE 'off' END, 'status ' || status, number || ' domains', invalid_domains || ' invalid', datetime(date_updated,'unixepoch','localtime'), address FROM adlist ORDER BY id;"
+    sec "lookups through Pi-hole"
+    if load_expected; then
+      for d in ${EXP[pihole_resolve]:-} ${EXP[pihole_nxdomain]:-}; do printf '%s: %s\n' "$d" "$(dns_status "$d")"; done
+    else echo "expected.conf missing"; fi
+    sec "today (totals only)"
+    pdb -separator ' ' /etc/pihole/pihole-FTL.db "SELECT 'queries:', COUNT(*), ' blocked:', SUM(status IN (1,4,5,6,7,8,9,10,11,15,16,18)), ' (' || ROUND(100.0*SUM(status IN (1,4,5,6,7,8,9,10,11,15,16,18))/MAX(COUNT(*),1),1) || '%)' FROM queries WHERE timestamp >= CAST(strftime('%s', date('now','localtime'), 'utc') AS INTEGER);"
+    sec "diagnosis messages (count per type, then latest per type)"
+    pdb -separator ' | ' /etc/pihole/pihole-FTL.db "SELECT type, COUNT(*) || 'x', 'latest ' || datetime(MAX(timestamp),'unixepoch','localtime') FROM message GROUP BY type ORDER BY type;"
+    pdb -separator ' | ' /etc/pihole/pihole-FTL.db "SELECT m.type, datetime(m.timestamp,'unixepoch','localtime'), substr(COALESCE(m.message,'') || ' ' || COALESCE(m.blob1,'') || ' ' || COALESCE(m.blob2,''), 1, 200) FROM message m JOIN (SELECT type, MAX(id) AS id FROM message GROUP BY type) l ON m.id = l.id ORDER BY m.type;"
+    ;;
+  selftest)
+    selftest
+    printf '\nselftest: %s OK, %s WARN\n' "$OKS" "$WARNS"
+    ;;
+  logs)
+    case "$arg1" in
+      pihole|homeassistant) ;;
+      *) echo "usage: logs pihole|homeassistant [lines]"; exit 2 ;;
+    esac
+    set_lines "$arg2"
+    docker logs --timestamps --tail "$N" "$arg1"
+    ;;
+  journal)
+    set_lines "$arg2"
+    case "$arg1" in
+      kernel) journalctl -k -b --no-pager -n "$N" ;;
+      ssh|docker|unattended-upgrades|fstrim) journalctl -u "$arg1" --no-pager -n "$N" ;;
+      *) echo "usage: journal kernel|ssh|docker|unattended-upgrades|fstrim [lines]"; exit 2 ;;
+    esac
+    ;;
+  storage)
+    sec "block devices";  lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT
+    sec "usb tree";       lsusb -t
+    sec "cmdline";        cat /proc/cmdline
+    sec "usb/storage kernel messages"; dmesg | grep -iE 'uas|usb-storage|reset|I/O error' | tail -n 40
+    ;;
+  smart)
+    disk="$(root_disk)"
+    case "$disk" in
+      nvme*) smartctl -a "/dev/$disk" ;;
+      sd*)   smartctl -d sat -a "/dev/$disk" ;;
+      *)     echo "no SMART for root disk '$disk'" ;;
+    esac
+    ;;
+  backups)
+    sec "home assistant";   ls -l --time-style=long-iso /home/$OWNER/stacks/homeassistant/config/backups
+    sec "pi-hole teleporter"; ls -l --time-style=long-iso /home/$OWNER/backups/pihole-teleporter
+    ;;
+  updates)
+    sec "upgradable";   apt list --upgradable 2>/dev/null
+    # stdin from /dev/null: with an update offered, the 2026 version asks [y/N] and flashes on y
+    sec "bootloader";   rpi-eeprom-update </dev/null
+    sec "unattended-upgrades (last 30)"; tail -n 30 /var/log/unattended-upgrades/unattended-upgrades.log
+    ;;
+  ports)
+    sec "listening";  ss -tulpn
+    sec "ufw";        ufw status verbose
+    ;;
+  *)
+    echo "reports: health | docker | pihole | selftest | logs <container> [n] | journal <unit> [n] | storage | smart | backups | updates | ports"
+    ;;
+esac
+}
+
+main 2>&1 | head -c 262144

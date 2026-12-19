@@ -1,0 +1,182 @@
+
+== pi-hole_testpi_teleporter_2026-12-16_05-50-00_CET.zip
+   check-backup 1.0.0
+   size: 4826 bytes
+   sha256: 194c7840656bc29df6da5352eb07636943c6ef74740ece7b504e3b7f5f4aa31a
+   type: pihole-v6
+   listing: ok (6 entries)
+   member pihole.toml: present
+   member gravity.db: present
+   content: every member decompresses
+RESULT: OK
+
+== pi-hole-testpi-teleporter_2026-12-16_05-50-00.tar.gz
+   check-backup 1.0.0
+   size: 362 bytes
+   sha256: 692b86bc017880518e82f40b09cd666c2be676ce4d5a342888dbec408af0c157
+   type: pihole-v5
+   listing: ok (6 entries)
+   member setupVars.conf: present
+   member adlist.json: present
+   content: every member decompresses
+RESULT: OK
+
+== damaged.zip
+   check-backup 1.0.0
+   size: 4826 bytes
+   sha256: 1aaa60351135b5ece58b1defcaff5eedef7c26954ef6b46ca62bd405c966eb39
+   type: pihole-v6
+   listing: ok (6 entries)
+   member pihole.toml: present
+   member gravity.db: present
+   content: FAILED (ZIP decompression failed (-3): Unknown error -1)
+RESULT: FAIL (content)
+
+== Automatic backup 2026.12.2 v3.tar
+   check-backup 1.0.0
+   size: 204800 bytes
+   sha256: fb42ff3ece7420a2f3a9209c49dd557441a289ace2942ae17b845a3af0b66462
+   type: ha-backup
+   listing: ok (2 entries)
+   member backup.json: present
+   member homeassistant.tar.gz: present
+   json: ok
+   name: Automatic backup 2026.12.2
+   date: 2026-12-16T04:45:00.000000+01:00
+   backup type: partial
+   home assistant version: 2026.12.2
+   database included: yes
+   encrypted: yes
+   crypto: aes128
+   supervisor version: -
+   add-ons: none
+   folders: none
+   inner homeassistant.tar.gz: encrypted, SecureTar v3 (the key is tested at the restore)
+RESULT: OK
+
+== ha-v2.tar
+   check-backup 1.0.0
+   size: 204800 bytes
+   sha256: cc9b9642e97db60c81c9b8741a1638294fd6b9994cae0885ee79018dc57cc612
+   type: ha-backup
+   listing: ok (2 entries)
+   member backup.json: present
+   member homeassistant.tar.gz: present
+   json: ok
+   name: Automatic backup 2026.12.2
+   date: 2026-12-16T04:45:00.000000+01:00
+   backup type: partial
+   home assistant version: 2026.12.2
+   database included: yes
+   encrypted: yes
+   crypto: aes128
+   supervisor version: -
+   add-ons: none
+   folders: none
+   inner homeassistant.tar.gz: encrypted, SecureTar v2 (the key is tested at the restore)
+RESULT: OK
+
+== ha-plain.tar
+   check-backup 1.0.0
+   size: 204800 bytes
+   sha256: 3888d971f141e61d702b8578bc7f79fc78aa176cd9cf90240fd81a251f0214a4
+   type: ha-backup
+   listing: ok (2 entries)
+   member backup.json: present
+   member homeassistant.tar.gz: present
+   json: ok
+   name: Automatic backup 2026.12.2
+   date: 2026-12-16T04:45:00.000000+01:00
+   backup type: partial
+   home assistant version: 2026.12.2
+   database included: yes
+   encrypted: no
+   crypto: -
+   supervisor version: -
+   add-ons: none
+   folders: none
+   inner homeassistant.tar.gz: not encrypted, reads to the end
+RESULT: OK
+
+== ha-os.tar
+   check-backup 1.0.0
+   size: 215040 bytes
+   sha256: b8825050f296b1614c7c45603419fd913efe8a1ada41a96f33965143c248536f
+   type: ha-backup
+   listing: ok (4 entries)
+   member backup.json: present
+   member homeassistant.tar.gz: present
+   json: ok
+   name: Automatic backup 2026.12.2
+   date: 2026-12-16T04:45:00.000000+01:00
+   backup type: full
+   home assistant version: 2026.12.2
+   database included: yes
+   encrypted: yes
+   crypto: aes128
+   supervisor version: 2026.12.1
+   add-ons: core_mosquitto (Mosquitto broker, 6.5.1); a0d7b954_nodered (Node-RED, 19.0.2)
+   folders: share, ssl, media
+   inner homeassistant.tar.gz: encrypted, SecureTar v3 (the key is tested at the restore)
+RESULT: OK
+
+== truncated.tar
+   check-backup 1.0.0
+   size: 102400 bytes
+   sha256: 00633038fea3d2669bfef346682663152bc4aeb22806867461ce8970ffd70133
+   listing: FAILED (Truncated input file (needed 201216 bytes, only 100864 available))
+RESULT: FAIL (archive cannot be read to the end)
+
+== badjson.tar
+   check-backup 1.0.0
+   size: 204800 bytes
+   sha256: 7852e492e2a652e2ba18903beac819c838eb2416f2bb90deba76766949d5649b
+   type: ha-backup
+   listing: ok (2 entries)
+   member backup.json: present
+   member homeassistant.tar.gz: present
+   json: not readable
+   inner homeassistant.tar.gz: not encrypted, reads to the end
+RESULT: FAIL (backup.json)
+
+== mismatch.tar
+   check-backup 1.0.0
+   size: 204800 bytes
+   sha256: d66ec0d808c8e72d6da353ba5fe252ef3f18e671ad555a71a00c5adc61fd37ff
+   type: ha-backup
+   listing: ok (2 entries)
+   member backup.json: present
+   member homeassistant.tar.gz: present
+   json: ok
+   name: Automatic backup 2026.12.2
+   date: 2026-12-16T04:45:00.000000+01:00
+   backup type: partial
+   home assistant version: 2026.12.2
+   database included: yes
+   encrypted: no
+   crypto: -
+   supervisor version: -
+   add-ons: none
+   folders: none
+   inner homeassistant.tar.gz: encrypted, SecureTar v3 (the key is tested at the restore)
+   note: backup.json says not encrypted, the inner archive is
+RESULT: FAIL (inner)
+
+== notes.txt
+   check-backup 1.0.0
+   size: 26 bytes
+   sha256: 3815c063a9dc7b8073323a478fc63836066c45912e26ff8eaeef30de90ef7e96
+   listing: FAILED (Error opening archive: Unrecognized archive format)
+RESULT: FAIL (archive cannot be read to the end)
+
+== other.zip
+   check-backup 1.0.0
+   size: 125 bytes
+   sha256: 1dd3474df06db1c782bf6eaf479c85846b8d215f6f19561287f767b911ac7c09
+   type: unknown
+   listing: ok (1 entries)
+RESULT: FAIL (not a Pi-hole Teleporter archive or Home Assistant backup)
+
+== missing-file.tar
+   not a readable file
+RESULT: FAIL (not a readable file)

@@ -1,0 +1,21 @@
+# setup.conf: hardware profile and options for setup-base.sh and check-base.sh.
+# Copy to ~/stacks/host/setup.conf and fill it in with Claude in Phase 5, after:
+#   sudo bash ~/stacks/host/setup-base.sh --detect
+# Tracked in the config repo, so a rebuild uses the same profile.
+
+STORAGE=usb-sata        # usb-sata | nvme | sd   (what the Pi boots from)
+USB_ID=14b0:0206        # usb-sata only: vendor:product of the SSD adapter, from lsusb
+UAS_QUIRK=yes           # usb-sata only: yes = use usb-storage instead of UAS (needed for 14b0:0206)
+TRIM=rule               # rule = udev rule + limit check (usb-sata) | native (nvme) | none
+TRIM_LIMIT=2147450880   # TRIM=rule only: bytes = "Maximum unmap LBA count" x block size (sg_vpd -p bl)
+NET=ethernet            # ethernet | wifi   (wifi keeps Wi-Fi on; the house DNS then depends on Wi-Fi)
+BLUETOOTH=off           # off | keep
+NTP_SERVER=             # empty = Debian time servers; {{ROUTER_IP}} = ask the router first (optional)
+CONFIRMED_UNTESTED=no   # yes only after Claude and you checked the values for hardware that
+                        # Setup/Hardware.md does not list as tested (unknown adapter with UAS_QUIRK or TRIM=rule)
+
+# Adopt only (MODE=adopt, an existing Pi). Leave both empty for a new Pi.
+KEEP=                   # held items to leave as they are: IDs or file paths that setup-base.sh prints
+                        # as HELD, space-separated (for example svc.avahi /etc/docker/daemon.json)
+LAN_PORTS=              # every other port reachable from the network, decided before UFW turns on:
+                        # 1883/tcp = reachable from the home network, closed:5000/tcp = not reachable

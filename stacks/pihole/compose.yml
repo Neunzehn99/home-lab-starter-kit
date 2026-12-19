@@ -1,0 +1,24 @@
+services:
+  pihole:
+    # Same version as the reference install; tag for reading, digest for pinning
+    image: pihole/pihole:2026.11.0@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778
+    container_name: pihole
+    restart: unless-stopped
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "8080:80/tcp"
+    environment:
+      TZ: {{TZ}}
+      FTLCONF_dns_listeningMode: all
+      # Quad9 filtered, DNSSEC, no ECS, IPv4 only
+      FTLCONF_dns_upstreams: "9.9.9.9;149.112.112.112"
+      # pi.hole and the host name answer with the Pi's LAN address, not the container's
+      FTLCONF_dns_reply_host_force4: "true"
+      FTLCONF_dns_reply_host_IPv4: "{{PI_IP}}"
+      # No NTP server or sync, so no extra capabilities
+      FTLCONF_ntp_ipv4_active: "false"
+      FTLCONF_ntp_ipv6_active: "false"
+      FTLCONF_ntp_sync_active: "false"
+    volumes:
+      - ./etc-pihole:/etc/pihole

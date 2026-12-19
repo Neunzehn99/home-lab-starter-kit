@@ -1,0 +1,2 @@
+Defaults:claude-ro env_keep += "SSH_ORIGINAL_COMMAND"
+claude-ro ALL=(root) NOPASSWD: /usr/local/sbin/pi-report ""

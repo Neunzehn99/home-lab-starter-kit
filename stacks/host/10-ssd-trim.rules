@@ -1,0 +1,5 @@
+# Written by setup-base.sh from setup.conf (STORAGE=usb-sata, TRIM=rule). Reference copy for the tested
+# adapter StarTech USB3S2SAT3CB (ASMedia ASM1153E, 14b0:0206): enable UNMAP, then set the adapter's limit
+# (0x3fffc0 blocks x 512 = 2147450880 bytes). One rule, fixed order: writing provisioning_mode resets
+# discard_max_bytes to the kernel fallback (4294966784), so the limit must be written after it.
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd?", ATTRS{idVendor}=="14b0", ATTRS{idProduct}=="0206", RUN+="/bin/sh -c 'for f in /sys/block/%k/device/scsi_disk/*/provisioning_mode; do echo unmap > $$f; done; echo 2147450880 > /sys/block/%k/queue/discard_max_bytes'"

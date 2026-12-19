@@ -1,0 +1,17 @@
+# 1Password SSH agent: which keys it offers to ssh.
+# Live file: Windows %LOCALAPPDATA%\1Password\config\ssh\agent.toml (1Password creates it),
+# Mac ~/.config/1Password/ssh/agent.toml. The setup box backs it up and replaces its blocks with
+# these, or adds these after the existing ones. Item and vault names must match 1Password exactly:
+# renaming a key item later breaks the match. After a change: quit 1Password completely and reopen it.
+
+[[ssh-keys]]
+item = "{{PI_HOST}} admin"
+vault = "{{OP_VAULT}}"
+
+[[ssh-keys]]
+item = "{{PI_HOST}} claude-ha"
+vault = "{{OP_VAULT}}"
+
+[[ssh-keys]]
+item = "{{PI_HOST}} claude-ro"
+vault = "{{OP_VAULT}}"

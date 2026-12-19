@@ -1,0 +1,18 @@
+# pi-report selftest: expected values (key=value, one per line, lists space-separated).
+# Installed in Phase 8 as /etc/pi-report/expected.conf (root:root 0644): this file plus the
+# hardware lines from  sudo bash ~/stacks/host/check-base.sh --print-expected
+# Repo copy (via collect.sh): host/pi-report-expected.conf. Only read by the selftest and
+# pihole reports; unknown keys are ignored. It cannot widen what any report prints.
+
+# Power: expected vcgencmd get_throttled value
+throttled=0x0
+
+# Pi-hole: settings that intentionally differ from the default (marked "### CHANGED" in pihole.toml).
+# From compose.yml (env), the Docker image (files.macvendor) and the web password (pwhash).
+pihole_changed=dns.upstreams dns.listeningMode dns.reply.host.force4 dns.reply.host.IPv4 ntp.ipv4.active ntp.ipv6.active ntp.sync.active files.macvendor webserver.api.pwhash
+# Pi-hole: names that must answer NXDOMAIN (iCloud Private Relay off at home, Pi-hole default)
+pihole_nxdomain=mask.icloud.com mask-h2.icloud.com
+# Pi-hole: a name that must resolve (upstream reachable)
+pihole_resolve=deb.debian.org
+# Pi-hole: maximum gravity age in days
+gravity_max_age_days=8

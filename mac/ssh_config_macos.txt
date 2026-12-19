@@ -1,0 +1,27 @@
+# Add to ~/.ssh/config on the Mac (Setup note 02, step 2.9).
+# Private keys stay in 1Password; the .pub files are the public halves, written from the clipboard
+# in step 2.6. IdentityAgent points ssh at the 1Password agent (macOS' own agent doesn't know these keys).
+# One key per host (IdentitiesOnly): sshd allows only 3 attempts (MaxAuthTries 3).
+
+Host {{PI_HOST}}
+  HostName {{PI_IP}}
+  User {{PI_USER}}
+  IdentityFile ~/.ssh/{{PI_HOST}}-admin.pub
+  IdentitiesOnly yes
+  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+
+Host {{PI_HOST}}-mcp
+  HostName {{PI_IP}}
+  User claude-ha
+  IdentityFile ~/.ssh/{{PI_HOST}}-claude-ha.pub
+  IdentitiesOnly yes
+  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+  RequestTTY no
+  ServerAliveInterval 30
+
+Host {{PI_HOST}}-report
+  HostName {{PI_IP}}
+  User claude-ro
+  IdentityFile ~/.ssh/{{PI_HOST}}-claude-ro.pub
+  IdentitiesOnly yes
+  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"

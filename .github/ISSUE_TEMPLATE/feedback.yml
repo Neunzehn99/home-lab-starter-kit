@@ -1,0 +1,80 @@
+name: Setup feedback or problem
+description: Something in a step was unclear, wrong, slow or failed. Claude can draft this for you.
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for writing this up. **Please leave out** IP addresses, hostnames, user names, names of people,
+        tokens, keys, serial numbers and screenshots of your router or network. They are never needed here,
+        and issues are public.
+  - type: input
+    id: version
+    attributes:
+      label: Kit version
+      description: From Kit/VERSION, or the release you downloaded
+      placeholder: 2.0.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [new, adopt, docs]
+    validations:
+      required: true
+  - type: input
+    id: step
+    attributes:
+      label: Phase and step
+      placeholder: "05 Pi base, step 5.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: admin-os
+    attributes:
+      label: Admin computer
+      options: [Windows 11, Windows 10, macOS (Apple Silicon), other]
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Pi and storage
+      description: Model, RAM, boot medium, USB adapter ID from the detection step if relevant
+      placeholder: "Pi 5 8GB, USB SSD, adapter 1234:5678"
+  - type: input
+    id: router
+    attributes:
+      label: Router
+      description: Model and firmware version, if the step involves the router
+      placeholder: "FRITZ!Box 7590, FRITZ!OS 8.x"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command or action, and the output you got (with addresses and names removed)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the step expected
+      description: The step's Expect line, if there was one
+  - type: textarea
+    id: fix
+    attributes:
+      label: What helped, or what you suggest
+  - type: textarea
+    id: diff
+    attributes:
+      label: Proposed fix (diff)
+      description: If a local fix made the step work, paste its diff. It is read as a suggestion; the maintainer writes the change in the kit.
+      render: diff
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before posting
+      options:
+        - label: I removed IP addresses, hostnames, user names, tokens, keys and screenshots of my network.
+          required: true

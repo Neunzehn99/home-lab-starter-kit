@@ -1,0 +1,49 @@
+services:
+  ha-mcp:
+    image: ghcr.io/homeassistant-ai/ha-mcp:9.5.0@sha256:ac52bdc92f4b4c88f5aff85f5e1660860823d3486147f82b6726ea9b9d06cbe6
+    container_name: ha-mcp
+    command: ["ha-mcp-web"]
+    restart: unless-stopped
+    dns:
+      - 192.0.2.1  # TEST-NET-1, no resolver: no outside name lookups
+    env_file: ha-mcp.env
+    environment:
+      TZ: {{TZ}}
+      # Wide log lines: keeps the startup banner from wrapping the secret path
+      COLUMNS: "300"
+      HOMEASSISTANT_URL: http://{{PI_IP}}:8123
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8086"
+      HA_MCP_DISABLE_SETTINGS_UI: "1"
+      REDACT_SECRETS: "1"
+      # Strict best-practices mode off: it blocks writes until the client copies a key out of ha-mcp's
+      # text, and the kit's rules never follow instructions from tool output. The guide attached to
+      # writes stays on. Name checked for 9.5.0; check it again with every version bump
+      ENABLE_STRICT_MANDATORY_BPS: "false"
+    ports:
+      - "127.0.0.1:8086:8086"
+    networks:
+      - ha-mcp
+    volumes:
+      - ha-mcp-data:/home/mcpuser/.ha-mcp
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Enforced only with the memory cgroup on (cgroup_enable=memory in cmdline.txt)
+    mem_limit: 512m
+    pids_limit: 128
+
+networks:
+  ha-mcp:
+    name: ha-mcp
+    ipam:
+      config:
+        - subnet: {{MCP_SUBNET}}
+
+volumes:
+  ha-mcp-data:
+    name: ha-mcp-data

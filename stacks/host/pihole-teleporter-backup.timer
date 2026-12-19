@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily Pi-hole Teleporter export (after the HA backup window)
+
+[Timer]
+OnCalendar=*-*-* 05:50
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,25 @@
+# Add to %USERPROFILE%\.ssh\config (create the file if it is missing; no extension).
+# Private keys stay in 1Password; the .pub files are the public halves, written
+# from the clipboard in Setup note 02. No IdentityAgent line on Windows: OpenSSH uses
+# \\.\pipe\openssh-ssh-agent, which the 1Password agent serves.
+# One key per host (IdentitiesOnly): sshd allows only 3 attempts (MaxAuthTries 3).
+
+Host {{PI_HOST}}
+  HostName {{PI_IP}}
+  User {{PI_USER}}
+  IdentityFile ~/.ssh/{{PI_HOST}}-admin.pub
+  IdentitiesOnly yes
+
+Host {{PI_HOST}}-mcp
+  HostName {{PI_IP}}
+  User claude-ha
+  IdentityFile ~/.ssh/{{PI_HOST}}-claude-ha.pub
+  IdentitiesOnly yes
+  RequestTTY no
+  ServerAliveInterval 30
+
+Host {{PI_HOST}}-report
+  HostName {{PI_IP}}
+  User claude-ro
+  IdentityFile ~/.ssh/{{PI_HOST}}-claude-ro.pub
+  IdentitiesOnly yes

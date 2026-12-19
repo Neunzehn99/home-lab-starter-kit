@@ -1,0 +1,13 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d
+    container_name: homeassistant
+    network_mode: host
+    restart: unless-stopped
+    # Docker's default of 10 s kills HA mid-shutdown and leaves the recorder database unclean
+    stop_grace_period: 2m
+    environment:
+      TZ: {{TZ}}
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro

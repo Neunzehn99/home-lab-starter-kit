@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "{{PI_HOST}}-home-assistant": {
+      "command": "/usr/bin/ssh",
+      "args": ["-T", "{{PI_HOST}}-mcp"]
+    },
+    "{{PI_HOST}}-report": {
+      "command": "UV_EXE",
+      "args": ["run", "--no-project", "--python", "3.13",
+               "/Users/{{PC_USER}}/mcp/{{PI_HOST}}-report/server.py"]
+    }
+  }
+}

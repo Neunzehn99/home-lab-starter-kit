@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/Neunzehn99/home-lab-starter-kit/security/advisories/new
+    about: Please report security problems privately, not as an issue.

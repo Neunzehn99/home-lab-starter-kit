@@ -1,0 +1,104 @@
+---
+tags: [homelab, setup]
+phase: 11
+---
+
+# 11 Final check and handover
+
+Reboot test, a last look at everything, remove the kit from the vault, review the notes, hand over to the household. About 25 minutes. Rules: [[Start here]]. Next, the same day: [[Setup/12 Admin computer hardening]].
+
+**Module · Needs:** `vault` and `pi-base`, every step; the checks in 11.2 and 11.3 cover only the chosen modules.
+
+## 11.1 Reboot test
+
+Tell the household first: names stop resolving for 1 to 3 minutes. The Pi takes longer to go down than in 5.9, because the containers stop first (Home Assistant may use its two minutes), and after the Pi is back Pi-hole needs a little longer until it answers.
+
+- **Where:** Pi session.
+
+```bash
+# Restart the Pi to prove everything comes back by itself (DNS is gone for 1 to 3 minutes)
+sudo reboot
+```
+
+- **Run once:** every run takes the household's DNS down again. If the connection is already gone, the reboot is under way: wait, don't send it again.
+- **Optional:** the timing box from 5.9, pasted into a window of the admin computer right after `sudo reboot`. Measured in the kit's test run (Raspberry Pi 3, SD card): 35 s until the Pi stopped answering, 47 s offline, 82 s until SSH answered.
+
+Wait 2 to 3 minutes, reconnect (`ssh {{PI_HOST}}`).
+
+## 11.2 Health check
+
+- **Where:** Pi session.
+
+```bash
+# Base checks again, then the containers, the last export and anything pending
+sudo bash ~/stacks/host/check-base.sh; docker ps --format '{{.Names}}: {{.Status}}'; sudo iptables -S DOCKER-USER | grep -- '-j DROP'; ls ~/backups/pihole-teleporter | tail -2; ls /var/run/reboot-required 2>/dev/null && echo "REBOOT NEEDED"; vcgencmd measure_temp
+```
+
+- **Expect:** `0 FAIL` (now with 2 or more boots in the journal); for the chosen modules only: `pihole: Up ... (healthy)` and the newest Teleporter zip (`pihole`), `homeassistant: Up` (`ha`), `ha-mcp: Up` and the `DOCKER-USER ... -j DROP` rule that survived the reboot (`claude-ha`). Lines for modules that were not chosen print nothing or "No such file"; that is fine. Always: no "REBOOT NEEDED", temperature well below 80 °C (also check once while the Pi is busy; passive cases get warm).
+- **Recorded waivers:** a `FAIL` that matches a waiver or deviation recorded in [[Setup/Progress]] (for example a board or power stop the owner waived, with `throttled` not `0x0`) is expected: name the record. Any other `FAIL` is a stop (rule 5 in [[Start here]]).
+
+## 11.3 From the admin computer
+
+For the chosen modules:
+1. `pihole`: the box from 6.5 gives the same results.
+2. `claude-ha`: Claude reads one Home Assistant state; the push test from 9.7 still works (optional).
+3. `reports`: `pi_report` with `health` and `selftest` (`0 WARN`; a timer shows `last: not since this boot` until its first run after the restart of 11.1).
+
+A `WARN` that matches a waiver or deviation recorded in [[Setup/Progress]] is expected, as in 11.2; any other is a stop.
+
+## 11.4 Remove the kit from the vault
+
+Everything that runs now lives on the Pi (`~/stacks`, in git) and in `%USERPROFILE%\mcp`. The kit folder in the vault is no longer needed, and scripts don't belong in a folder Claude can edit.
+
+- **What it does:** moves `Home Lab/Kit` to the Recycle Bin or Trash (restorable from there), lists what is left in `Home Lab`, and lists the vault folder itself with any zip file in it.
+- **Where:** a **new** PowerShell or Terminal window. An older window may still sit inside the kit folder from an earlier step, and a shell whose folder has been moved to the Trash acts on the Trash afterwards.
+
+**Windows** (PowerShell, normal, new window):
+```powershell
+# Move the kit folder from the vault to the Recycle Bin, show what is left in Home Lab, and list the vault folder with any zip in it
+$v = "{{VAULT_PATH}}"; if (Test-Path -LiteralPath "$v\Home Lab\Kit") { Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory("$v\Home Lab\Kit", "OnlyErrorDialogs", "SendToRecycleBin"); "moved: Kit" } else { "Kit is not there (already moved)" }; Get-ChildItem -LiteralPath "$v\Home Lab" | Select-Object Name; "vault folder:"; Get-ChildItem -LiteralPath $v | Select-Object Name; Get-ChildItem -LiteralPath $v, "$v\Home Lab" -Filter *.zip | ForEach-Object { "ZIP: " + $_.FullName }
+```
+
+**macOS** (Terminal, new window):
+```bash
+# Move the kit folder from the vault to the Trash, show what is left in Home Lab, and list the vault folder with any zip in it
+V="{{VAULT_PATH}}"; if [ -d "$V/Home Lab/Kit" ]; then mv "$V/Home Lab/Kit" ~/.Trash/"Kit-$(date +%Y%m%d-%H%M%S)" && echo "moved: Kit"; else echo "Kit is not there (already moved)"; fi; ls "$V/Home Lab"; echo "vault folder:"; ls "$V"; find "$V" "$V/Home Lab" -maxdepth 1 -name '*.zip' -print | sed 's/^/ZIP: /'
+```
+
+- **Expect:** `moved: Kit`, no `Kit` in the first list, then the vault folder's content. When run again: `Kit is not there (already moved)`.
+- **A `ZIP:` line:** a zip in the vault folder or in `Home Lab`, usually the kit zip the start left there. It holds a full copy of the kit's scripts in a folder Claude can edit (and that may sync to a cloud): ask the user whether it is the kit zip and, if so, to move it to the Recycle Bin or Trash in Explorer or Finder. The kit zip in Downloads holds no secrets; the user may delete it too.
+- `Transfer\site.conf` stays as a record of the values. Adopt or rebuild: delete `Transfer/audit-before.txt` and `audit-after.txt` in Explorer or Finder (they list names, addresses and ports); their findings are recorded in [[Setup/Progress]].
+
+## 11.5 Review the notes
+
+Go through the notes with the user and fill every `TODO` (hardware details, router model, Windows version, integrations added). Notes for modules that were not chosen get `Not set up.` as their first line after the frontmatter (rule 14 in [[Start here]]). Move everything that went differently from the phase notes into the matching note now, while it's fresh; [[Setup/Progress]] (Deviations) is the list. Check [[Open Tasks]] together. Adjust the custom instructions in Claude's settings if something about the user's background or language should change.
+
+**The notes describe the kit's default, not this setup.** The renderer fills in values; it does not know which options were chosen. A sentence without a `TODO` can still be wrong here. Go through this checklist against [[Setup/Progress]] (Values, Hardware profile, Decisions on site, Deviations, Agreed for this setup) and rewrite every line that claims something that was not done. Notes stay whole: correct the sentence or the row, don't delete sections for later use.
+
+| Check | Where it shows | What to do |
+|---|---|---|
+| `router` module not chosen, or single router steps skipped | [[Network]] (router checklist, "checked on setup day", time server, guest Wi-Fi), [[Decisions]] rows about router settings | Mark the router checklist as not checked, with the reason; remove claims about settings nobody looked at |
+| 6.6 skipped, or the admin computer on a hand-set DNS server | [[Pi-hole]] (DHCP row, clients), [[Network]], [[If the internet doesn't work]] | Say which devices use Pi-hole and how (11.6 covers the printed page) |
+| Phase 12 not done yet, or waived | [[Admin computer]] (the table states the hardened target: standard user, firewall, sharing) | Until Phase 12 has passed, mark those rows as "planned (Phase 12)"; after it, they stand |
+| `PC_OS` | [[Pi-hole]] (Checks), [[Admin computer]], [[Backups and Recovery]], [[Runbooks]] | Keep the part for this system; the other system's boxes and paths may go (11.6 does it for [[Admin computer]]) |
+| Storage type (`STORAGE` in `setup.conf`) | [[Pi]] (SMART, TRIM, adapter, UAS quirk), [[Runbooks]] (monthly SSD health row), [[Decisions]] (SSD and adapter rows) | With `sd` or `nvme`: rewrite what assumes a USB-SATA SSD; an SD card has no SMART and no TRIM rule |
+| Changed copies (Deviations with a SHA-256) | The note that quotes the file, for example [[Pi]] (the `AllowUsers` line, `10-hardening.conf`) | Make the note say what is installed, and name the deviation |
+| `ADMIN_IPS`, `CLIENT_IP_HELD`, `ROUTER_CHANGES` | [[Pi]], [[Network]] | Rendered from `site.conf`; check them once against what was really set up |
+| Item-name mappings (1Password items kept under another name or vault) | Every note that names an item (`Router`, `HA owner`, ...) | Use the real item name, as recorded under Deviations |
+| Options not chosen (time server, guest Wi-Fi, off-PC copies, Bluetooth, Companion app deferred) | [[Decisions]] (`TODO` rows), [[Backups and Recovery]], [[Home Assistant]], [[Open Tasks]] | Fill the row with the decision ("not chosen", with the reason) or move a deferred item to [[Open Tasks]] |
+| Modules not chosen | The module's note | `Not set up.` as the first line (rule 14) |
+
+**Home Assistant's integrations** (module `claude-ha`): list the config entries through ha-mcp (read-only, for example `ha_get_integration`) and write them into [[Home Assistant]] under integrations, each with how it got there: added by the user, by onboarding (7.2), or by discovery (Cast, Thread). Without `claude-ha`: the user reads them from Settings → Devices & services. Ask about any entry the user doesn't recognise before the note calls it wanted.
+
+## 11.6 Handover to the household
+
+- Print [[If the internet doesn't work]] and put it near the router. Walk the household through it once. With a router other than a FRITZ!Box, first replace the TODO in its step 2 with the menu path from [[Network]]. If 6.6 was skipped (`ROUTER_CHANGES=no`, or the router can't hand out a DNS server), the household is not on Pi-hole and step 2 of the page doesn't apply: rewrite it for the devices set by hand (set their DNS server back to automatic) and say so on the page.
+- 1Password holds every item from 2.4, the backup emergency kit on `HA owner`, and the router login (`Router`, unless the router is not the owner's). Delete the part of [[Admin computer]] that doesn't apply (Windows or macOS). Print or store the **1Password Emergency Kit** safely: everything now depends on 1Password.
+- Tell the owner:
+  - Pi down = no DNS for the house; the fallback is on the printed page
+  - Never scan the network; find devices in the router's list
+  - The update calendar is in [[Runbooks]]; monthly: `pull-backups.ps1`, Pi updates, container updates one at a time
+  - `rotate-secret.sh` whenever the ha-mcp secret path may have leaked
+  - Restore test within the first weeks ([[Open Tasks]])
+- **Writing notes without asking ends here** (rule 21 in [[Start here]]): record **Note writes: ended** in [[Setup/Progress]] and tell the owner that from now on every note change is proposed first and written after their OK, as [[Working with Claude]] says.
+- **Phase 12 comes next, today.** The setup counts as complete only after it. If the user has put Phase 12 off (recorded under Agreed for this setup, rule 13 in [[Start here]]), say once more what stays open (the everyday account is still an administrator on the computer that holds every access path), check that the [[Open Tasks]] line exists, and leave the status at "incomplete".

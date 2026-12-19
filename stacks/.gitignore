@@ -1,0 +1,5 @@
+# data and secrets: covered by backups, never in git
+homeassistant/config/
+pihole/etc-pihole/
+*.env
+.env

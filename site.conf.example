@@ -1,0 +1,41 @@
+# site.conf: the values of this home lab. Claude fills it in with you during Phase 1 (design
+# conversation) and saves it as Transfer\site.conf in the vault. render.ps1 (Windows) or render.sh
+# (Mac, Linux) reads it and fills the {{PLACEHOLDERS}} in the kit and in the vault notes.
+# Format: KEY=value, one per line, no quotes. Values are examples: decide each one on site.
+
+MODE=new                       # new = set up a new Pi from scratch, adopt = take over an existing Pi (step 1.4); docs needs no site.conf (step 1.4a)
+MODULES=vault admin pi-base router pihole ha claude-ha reports backups harden-pc
+                               # what to set up, space-separated (step 1.4); new needs vault admin pi-base harden-pc
+
+PI_HOST=homepi                 # Pi hostname: lowercase letters, digits, -; also the ssh alias
+PI_USER=admin                  # admin user created in Raspberry Pi Imager: lowercase, not "pi"
+PI_IP=192.168.178.2            # Pi address, fixed by a DHCP reservation in the router
+LAN_CIDR=192.168.178.0/24      # home network
+CLIENT_IP=192.168.178.20       # admin computer running Claude Desktop; Claude's SSH users accept only this address
+CLIENT_IP_HELD=reservation     # how the admin computer keeps that address: reservation (in the router) or
+                               # static (set by hand on the computer itself)
+ADMIN_IPS=                     # optional: fixed addresses of further admin computers, space-separated. The Pi's admin
+                               # user may log in over SSH only from CLIENT_IP and these. Usually empty
+ROUTER_IP=192.168.178.1        # router address
+ROUTER_NAME=FRITZ!Box          # what the household calls the router, used in the notes: letters, digits, spaces, . _ ! + ( ) -
+ROUTER_KIND=fritzbox           # fritzbox = the tested menu paths apply; other = Claude researches the paths (Setup/03, Your router)
+ROUTER_CHANGES=yes             # yes = the router's settings may be changed; no = the router is not yours to change
+                               # (shared household, landlord, provider): then without the router module
+DHCP_POOL=192.168.178.50-192.168.178.200
+                               # optional: first-last address the router hands out. The renderer warns when PI_IP or
+                               # CLIENT_IP is inside it. Leave the value empty if unknown (the notes then say TODO)
+MCP_SUBNET=172.30.50.0/24      # Docker network for ha-mcp: 172.16-31.x.0/24, unused elsewhere, not 172.17
+CLAUDE_HA_UID=950              # system uid for claude-ha: 3 digits, not 999 (mcpuser in the ha-mcp image)
+TZ=Europe/Berlin               # time zone (Region/City)
+PC_OS=windows                  # admin computer: windows (Windows 10/11) or macos (Apple Silicon Mac)
+PC_USER=alex                   # user folder name on the admin computer (C:\Users\<name> or /Users/<name>)
+VAULT=Notes                    # Obsidian vault folder that holds the Home Lab folder (letters, digits, spaces, . _ -)
+VAULT_PATH=C:/Users/alex/Notes # full path of that vault folder, forward slashes (step 1.1): Windows C:/Users/<name>/<vault>,
+                               # Mac /Users/<name>/<folders>/<vault>; its last folder is VAULT
+OWNER=Alex                     # first name for the household page (plain letters: Joerg, not Jörg)
+OP_VAULT=Home Lab              # 1Password vault that holds the home lab items and SSH keys
+HA_BACKUP_TIME=05:00           # daily Home Assistant backup, before the Pi-hole export at 05:50
+PIHOLE_CONTAINER=pihole        # name of the Pi-hole container; adopt: the existing one (from the audit)
+HA_CONTAINER=homeassistant     # name of the Home Assistant container; adopt: the existing one (from the audit)
+HA_CONFIG=/home/admin/stacks/homeassistant/config
+                               # Home Assistant config folder on the Pi; new: /home/<PI_USER>/stacks/homeassistant/config

@@ -1,0 +1,17 @@
+# audit.sh mock test
+
+Runs `stacks/host/audit.sh` unmodified against fake Pis. Linux only, as root (it uses a private mount namespace via `unshare -m`; nothing outside the namespace changes except `/var/tmp/at*`, `/var/spool/cron` and `/usr/share/hassio` mount points).
+
+```bash
+sudo python3 build.py ../../stacks/host/audit.sh /var/tmp/at-src   # fixtures: file trees, stub answers, canaries, expected findings
+sudo python3 run.py   ../../stacks/host/audit.sh /var/tmp/at-src   # PASS/FAIL per fixture, exit 1 on any problem
+```
+
+- **Fixtures:** S0 clean kit-style Pi (control), S1 Docker mess, S2 native mess (Bookworm), S3 HA Supervised, S4a-d blockers (HA OS, Alpine add-on, 32-bit with native Pi-hole v5 and HA Core, Bullseye with a Pi-hole v5 container), S5 Docker installed but stopped, S6 `~/stacks` owned by root.
+- **Docs mode (`--docs`, audit 1.1.0):** S0d, S1d, S2d, S3d, S5d (the same Pis), D1 the first docs user's shape (Pi 5 on Bookworm with an SD card, 8 containers, Pi-hole on a macvlan with a VLAN parent, bind mounts and a named volume, an internal network, one container from `docker run`, a compose repo without remote), D2 32-bit Raspbian bullseye with a Pi-hole v6 container, D3 Ubuntu on a PC, D4 HA OS and D5 Fedora (stop after System with one NOTE).
+- **Real-host fixes (audit 1.1.1, from the first run on a real Pi, 2026-12-17):** P1 and P1d have the reference Pi's shape: `claude-ro` and `claude-ha` with keys in `/etc/ssh/authorized_keys/%u` set by `Match User` blocks (the audit now asks `sshd -T -C user=<name>,host=localhost,addr=127.0.0.1` per user), a NOPASSWD rule limited to one command (NOTE in docs, commands named) next to rules with ALL, an alias and a SETENV tag (RISK). S1 has a `Match Address` block, which adds a note that keys can differ by address. Line checks (`lines_re`, `lines_absent`) work in both modes. The 1.1.0 outputs differ only in the default-route line (no trailing `;`), the `ports.lan` wording ("listening on network addresses") and the S1 note.
+- **Stubs** (`stub.py`) answer only the exact queries audit.sh makes; anything else returns every canary of the fixture and is logged as UNKNOWN. `git` and `runuser` are the real tools behind a logging wrapper.
+- **Checks per fixture:** exit code 0; no canary (short ones test the logic, 48-character ones the mask) in the output; findings equal the expected list; every logged call is on the read-only list; the fixture tree is unchanged (SHA-256 manifest before and after); S4a and S4b stop after System; S4c and S4d (audit 1.0.2) print only the inventory sections, no adopt wording, only the findings a rebuild needs; S5 and S5d make no docker call. Docs fixtures: first line says `mode docs`, only RISK and NOTE findings, no adopt or kit wording (`adopt`, `kit`, `LAN_PORTS`, `setup-base`, `rebuild`, `Phase`, `Claude`, `kept`, `Inventory only`), the full section list in order, and the expected mount, network, upstream and repository lines.
+- **Also:** a unit test of the mask filter and a refused non-root run. Adopt regression: the adopt outputs of S0 to S6 were compared with audit 1.0.2 and are identical except the version line (compare by hand after changes: `diff <(tail -n +2 old) <(tail -n +2 new)`).
+- Needs: python3 at `/usr/local/bin/python3` or adjust the shebang of `stub.py`; awk reachable through `/etc/alternatives` is copied into the fixtures.
+- `build.py` reads its arguments only when run as a script; `tests/adopt` imports `Fx` and `base()` from it.
