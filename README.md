@@ -2,7 +2,7 @@
 
 A guided setup for a small, locked-down home lab on a Raspberry Pi: Pi-hole for the household's DNS, Home Assistant, and read-only or tightly scoped access for Claude. You don't follow a manual. The kit is an Obsidian vault, and Claude Desktop reads it and walks you through one step at a time.
 
-What you keep is more than the Pi: a Claude that knows your setup from precise notes and works by fixed rules. The next thing you add (photos, documents, media, monitoring) is researched, built and documented the same careful way. The kit is where a home lab starts, not where it ends.
+What you keep is more than the Pi: a Claude that knows your setup from precise notes and works by fixed rules. The next thing you add (photos, documents, media, monitoring) is researched, built and documented the same careful way. The kit is where a home lab starts, not where it ends. For a home lab that already exists, on any hardware, `docs` mode writes the same notes and changes nothing. And what runs afterwards depends neither on the kit nor on Claude.
 
 ## Status
 
