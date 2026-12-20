@@ -446,10 +446,13 @@ for k in ("ROUTER_NAME", "ROUTER_KIND", "ROUTER_CHANGES", "CLIENT_IP_HELD", "DHC
         bad.append("no note uses {{%s}}" % k)
     if "| %s | |" % k not in pr:
         bad.append("Setup/Progress: the Values table lacks %s" % k)
-for need in ("Not supported yet: a router that can't hand out a custom DNS server", "a router whose owner allows no reservation for the Pi", "Every router step states its goal",
-             "Not tested yet: any router other than a FRITZ!Box"):
+for need in ("Not supported yet: a router that can't hand out a custom DNS server", "a router whose owner allows no reservation for the Pi", "Every router step states its goal"):
     if need not in readme:
         bad.append("README.md: lacks %r" % need)
+# the router entry is a list item under the "Not tested yet:" line of the Tested section
+m = re.search(r"(?m)^Not tested yet:\n(.*?)^## ", readme, re.S)
+if not m or "- Any router other than a FRITZ!Box" not in m.group(1):
+    bad.append("README.md: the Not tested list lacks 'Any router other than a FRITZ!Box'")
 
 # ---------------------------------------------------------------- fix round part 2c (run N findings)
 def step_of(text, pos):
