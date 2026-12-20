@@ -2,9 +2,11 @@
 
 A guided setup for a small, locked-down home lab on a Raspberry Pi: Pi-hole for the household's DNS, Home Assistant, and read-only or tightly scoped access for Claude. You don't follow a manual. The kit is an Obsidian vault, and Claude Desktop reads it and walks you through one step at a time.
 
+What you keep is more than the Pi: a Claude that knows your setup from precise notes and works by fixed rules. The next thing you add (photos, documents, media, monitoring) is researched, built and documented the same careful way. The kit is where a home lab starts, not where it ends.
+
 ## Status
 
-**Pre-release, partially tested.** `v2.0.0-beta.1` has been tested on mock systems, on Linux, macOS and Windows PowerShell 5.1, and in one full `new` run on a real Raspberry Pi 3 with a Mac as the admin computer. `adopt` has never run on a real Pi, `new` has not run on a Pi 4 or 5 with this version, and nobody has taken `docs` mode from start to finish yet. Expect rough edges. Claude says so at the start of the setup, and more strongly before it touches an existing Pi. What has and hasn't been tested is listed in [Tested](#tested).
+**Pre-release, partially tested.** `v2.0.0-beta.1` has been tested on mock systems, on Linux, macOS and Windows PowerShell 5.1, and in one full `new` run on a real Raspberry Pi 3 with a Mac as the admin computer. `adopt` has never run on a real Pi, `new` has not run on a Pi 4 or 5 with this version, and nobody has taken `docs` mode from start to finish yet. Expect rough edges: untested means you may be the first on that path, which usually costs time rather than the result. Claude says so at the start of the setup, and more strongly before it touches an existing Pi. What has and hasn't been tested is listed in [Tested](#tested).
 
 Use it if a few hours of troubleshooting on a Pi that's in use doesn't worry you. Don't use it to learn Linux from scratch on the one device your household depends on.
 
@@ -12,7 +14,7 @@ Use it if a few hours of troubleshooting on a Pi that's in use doesn't worry you
 
 Language models understand context well and remember details badly. Ask about your setup a month from now and you get something plausible, not necessarily what is there. This kit pairs Claude with precise notes: Claude does the work with you step by step, and what matters ends up as plain Markdown notes in your vault (what runs where, which settings, why each decision was made, what is still open). Afterwards Claude answers from the notes, not from memory.
 
-The notes are yours. You can read them without Claude, use another model, or stop using AI altogether.
+The notes are yours, and so is everything that runs: see [Without the kit, without Claude, without AI](#without-the-kit-without-claude-without-ai).
 
 ## What you get
 
@@ -29,7 +31,14 @@ It is a starting point, not a finished product. The rules and the documentation 
 - **A hardened admin computer** (Windows 10/11 or an Apple Silicon Mac): a separate admin account, firewall, disk encryption on the Mac
 - **Notes that describe your setup,** written as you go: network, services, backups, decisions, open tasks, runbooks
 
-Nothing is reachable from the internet. There's no remote access.
+Out of the box, nothing is reachable from the internet and there's no remote access.
+
+## What it is, and what it isn't
+
+- **A starting point, not a platform.** There is no app store, no dashboard and no operating system of its own. The kit builds a small, well-documented base and then gets out of the way: at the end of the setup its folder is deleted.
+- **Careful defaults, not limits.** Nothing is reachable from the internet and nothing changes without your OK, because that is the safe place to start. Every default is yours to change. The rules only ask that you decide it deliberately: remote access, for example, comes after a written security assessment that Claude prepares and you decide on, recorded in your notes.
+- **Pi-hole and Home Assistant are the first two services, not the only ones.** They are what the guided setup installs and what has been tested.
+- **`new` and `adopt` are for a Raspberry Pi. `docs` is for any home lab:** a mini PC, a NAS, a virtualisation host. It changes nothing and gives that setup the same notes and the same rules.
 
 ## Three ways to use it
 
@@ -40,6 +49,31 @@ Nothing is reachable from the internet. There's no remote access.
 | `docs` | Any existing home lab | Read only: Claude documents hosts, network and services in your vault and records findings as open tasks. Nothing is changed |
 
 In `new` and `adopt` you pick modules in the first conversation: `router`, `pihole`, `ha`, `claude-ha`, `reports`, `backups` on top of the required `vault`, `admin`, `pi-base` and `harden-pc`.
+
+## Where it goes from here
+
+After the handover you have a Pi with Docker, a config repository, checked backups, and a Claude that reads your notes before it answers. Adding a service then works like the setup did: Claude names its sources, looks at the current state first, proposes the change, waits for your OK, and writes down what was decided and why.
+
+Things people typically add to a home lab:
+
+- Immich for photos, Paperless-ngx for documents, Jellyfin for media
+- Vaultwarden, Nextcloud, Uptime Kuma
+- A second host, for example as a second DNS server or for more services
+- Remote access, typically through a VPN
+
+The kit ships no installers for these and none of them has been tested with it. What it gives you is the method and the base they build on. Whether a service fits on your Pi is part of what Claude researches with you before anything is installed.
+
+## Without the kit, without Claude, without AI
+
+| Part | What it depends on |
+|---|---|
+| The Pi and its services | Nothing from the kit. Docker Compose files and host configs in a git repository on the Pi. They run and can be rebuilt without Claude |
+| Your notes | Plain Markdown files in a folder. Readable in any editor, by any model, or by nobody but you |
+| The rules | One note, `Working with Claude`. Written for Claude, in plain language that another assistant can follow; only Claude has been tested |
+| The guided setup | Claude Desktop and a Claude plan with Projects. This is the part that is built and tested for Claude |
+| Claude's access to Home Assistant and the health reports | Optional modules. Both use MCP, an open protocol; other MCP clients have not been tested |
+
+You can stop using Claude, or AI altogether, the day after the setup and lose nothing that runs.
 
 ## Requirements
 
@@ -58,11 +92,17 @@ You need Claude Desktop. Everything else Claude sets up with you, including Obsi
 
 **What is Obsidian, and what is a vault?** Obsidian is a free notes app. It keeps notes as plain text files in a normal folder on your computer, and it calls such a folder a vault. The kit becomes one folder, `Home Lab`, inside a vault. If you have never used Obsidian, start anyway: Claude explains it, helps you install it and helps you choose where your vault lives.
 
-1. Connect a folder to a Claude chat. Any folder works, for example a new, empty one.
-2. Paste the block below into that chat, as it is.
-3. Claude downloads the kit into the folder, checks it, unpacks it and asks where things stand: whether Obsidian is installed, where your vault is or should be, and whether you have a Claude project. It guides what is missing, at your pace.
+**Choose the place first.** The smoothest start is a chat that already sits in the right project and sees the right folder, because moving a vault later means moving folders, reconnecting Claude and correcting paths.
 
-Recommended, but not required before you start: a Claude project named `Home Lab`. Claude helps you create it and gives you the texts for it. Once the kit is unpacked, only the `Home Lab` folder stays connected to Claude, not the folder around it and not your whole vault.
+1. Decide where your notes will live. Windows: a new, empty folder in your user folder, not under Documents, Desktop, OneDrive or iCloud Drive (a copy to a cloud folder is set up later). Mac: the kit suggests Obsidian's iCloud folder (install Obsidian, **Create new vault**, **Store in iCloud**; in Finder it is under iCloud Drive → Obsidian); a local folder works too.
+2. Create a Claude project named `Home Lab` and start a chat in it. Leave its description and instructions empty: Claude gives you the texts for them.
+3. Connect the folder from step 1 to that chat.
+4. Paste the block below into that chat, as it is.
+5. Claude downloads the kit into the folder, checks it, unpacks it and asks where things stand: whether Obsidian is installed, where your vault is or should be, and whether you have a Claude project. It guides what is missing, at your pace.
+
+Not sure about step 1 or 2 yet? Any folder works, for example a new, empty one, and so does a chat outside a project: Claude settles both with you before anything is written.
+
+Once the kit is unpacked, only the `Home Lab` folder stays connected to Claude, not the folder around it and not your whole vault. Claude tells you when to switch.
 
 <!-- KICKSTART: pack.sh prints this block with the tag and hash of each release -->
 ```text
@@ -147,6 +187,13 @@ Tested with this release:
 - `audit.sh` (both modes) and the hardware detection read-only on a real Raspberry Pi 4 (Trixie, USB SSD), and `audit.sh --docs` on the Pi 3
 - The Windows UniFi export against a real UniFi gateway (UDM Pro, UniFi Network 11.1.61)
 - FRITZ!Box 7690 (FRITZ!OS 8.51) for all router steps and a Windows admin computer from start to finish, both in a real setup of the previous kit version. The router steps have since been rewritten by goal and the Windows scripts have changed. With this version, a FRITZ!Box 6690 Pro (FRITZ!OS 8.51) was used for the Pi's address reservation only
+
+**What "not tested" means here.** Not "doesn't work", and not "will work": nobody has run that path on real hardware with this version, so you would be the first. The list holds two kinds:
+
+- **No prepared path** (another router, another USB adapter, a host that isn't Raspberry Pi OS in `docs` mode). The kit states the goal of each step and Claude works out the way for your device from the manufacturer's documentation. Expect more manual steps and more time, not a dead end.
+- **A prepared path that has only run against mock systems** (`adopt` on a real Pi, `new` on a Pi 4 or 5, the automatic undo). The scripts exist and pass their tests, but real hardware finds what mocks don't.
+
+The one full run with this version reached the end, and its findings were fixed afterwards. What protects you either way: one step per message, an expected result for each, a stop on any mismatch, a dry run and a second-window test before the risky stages, and in `adopt` backups off the Pi before the first change. When a step doesn't fit your setup, Claude adapts it with you and drafts a report. That is how an entry moves from this list to the one above.
 
 Not tested yet:
 
