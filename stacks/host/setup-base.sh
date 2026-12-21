@@ -81,7 +81,7 @@ in_group() { grep -qw -- "$2" <<<"$(id -nG "$1")"; }
 pkg_ok() { [[ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null)" == ii* ]]; }
 
 # A stage that stops early says so above its summary: without this, a summary after a failed
-# command looks like a normal one (Pi 3 run A: apt failed in docker.repo and the summary showed held: 0).
+# command looks like a normal one (the first real adopt run: apt failed in docker.repo and the summary showed held: 0).
 stage_failed() {
   local rc="$1" id rest=""
   printf '\n== STAGE FAILED at: %s (exit %s)\n' "${CUR_STEP:-before the first step}" "$rc"

@@ -38,7 +38,7 @@ a5f4369df5806fb39a8232528fb7f0f616940f632c33c09835e96cbab6c5068b  ./stacks/host/
 c53c3c91088372fac3e7db6584e6f8aa1cbd61f9cdec7be28d85f17bc0319598  ./stacks/host/pi-report-expected.conf.example
 7dae42c4e87fe377390060d570d7e0f85861f48183b2091c68a9d761f097f579  ./stacks/host/pihole-teleporter-backup.service
 23e2ef6aeda08dfde4cde4dc00f6b8ca8e9822f3cac71e188a5034f58f96d6ad  ./stacks/host/pihole-teleporter-backup.timer
-ae9c998fe4d41be01e10db461af6133874d57e2c491682766b76565a3e139fcf  ./stacks/host/setup-base.sh
+3089d19f569da1e3b4084f62c655a277562aa3d6acdeb76f508c62f08082b071  ./stacks/host/setup-base.sh
 dc890a4ccb02a8f316f6af55d651ed8cdebf9ae71be87d9f35fa9f40dba3482a  ./stacks/host/setup.conf.example
 a7f791a1f907dc76982585073db3ed918a887cdde05bf6d84a583a6fb846e0f3  ./stacks/host/sudoers-20-claude-ro
 90cd08875b2b5bee544b70979a4d40bdddc0164af7dcdc14fae7b5864382fa47  ./stacks/host/sudoers-90-timestamp-tty
