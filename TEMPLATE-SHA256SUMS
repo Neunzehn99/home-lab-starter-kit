@@ -43,7 +43,7 @@ dc890a4ccb02a8f316f6af55d651ed8cdebf9ae71be87d9f35fa9f40dba3482a  ./stacks/host/
 a7f791a1f907dc76982585073db3ed918a887cdde05bf6d84a583a6fb846e0f3  ./stacks/host/sudoers-20-claude-ro
 90cd08875b2b5bee544b70979a4d40bdddc0164af7dcdc14fae7b5864382fa47  ./stacks/host/sudoers-90-timestamp-tty
 63ed9ea7af23bca3d9e3e1d87ef461010553556a161ed5efb4eaf55cb89301ed  ./stacks/host/timesyncd-10-router.conf
-8de58a7a8d1634f540994b02fc84e1636da53ef5109efb4ff4b3322d48ace3c4  ./stacks/pihole/compose.yml
+55c002f86ba70150fb0f1957ddf870ed5304bcbbb0e11a4d5de5fe3a990a0bd8  ./stacks/pihole/compose.yml
 ec4bbb09efd6d87c2465afcaab1ebf5d61f6e3307cc4e91646e09621a10d656e  ./stacks/pihole/teleporter-backup.sh
 be9fa1e4d1677e0a6d780c04abb0e9ab7d67401f9c95e32b59140fba7cb933aa  ./stacks/save.sh
 4d2afc0af951ae202d34978eff20b6912dde9b1c0475bb1bb0d1c0eb21553ca8  ./vault/Home Lab/Admin computer.md
@@ -57,7 +57,7 @@ f18a10dd3f3103e95cbeff2f05924113acbb15acbfbdfbe17b30c0cf48035dfd  ./vault/Home L
 34e29481b099392c45d36154ac81f5f67ea11fcd8cbfd32083aa1e1dc944cbc4  ./vault/Home Lab/Network.md
 c073502d080ad3397a90827c8ebecc7851f66d1eb5e7e5f5ce5ecaa7e95b7b3f  ./vault/Home Lab/Open Tasks.md
 1f7f8491c5e64c9330a09e9cc1280b99fab9584ecc13adb2e300a29f57a463f1  ./vault/Home Lab/Patterns.md
-bb1474ea89cc76e02e728f6664e5863749b462c4e81542d4b5eeefd2cec154d4  ./vault/Home Lab/Pi-hole.md
+9cec1f6fdcb4cdbb66f16ed93a2366808b229c567c1a2d91a5b4557842682333  ./vault/Home Lab/Pi-hole.md
 6e701b12d9c5171899e5159db39def8f6ade7a3505e8cd1518689be9e5b3c09a  ./vault/Home Lab/Pi.md
 917b112bdf9cc0f97bbe0abc72ce96cc78ae10e879fcd843b4d8722c240406e9  ./vault/Home Lab/Runbooks.md
 353dc22f2765f606778c8d9a61800637510d94297808f992abfdc727de47ccbd  ./vault/Home Lab/Setup/01 Start.md

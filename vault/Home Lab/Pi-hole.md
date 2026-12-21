@@ -11,7 +11,7 @@ Network-wide DNS and ad blocking on [[Pi]]. Back to [[Home Lab]].
 
 | Item | Value |
 |---|---|
-| Image | `pihole/pihole:2026.11.0`, pinned by tag and digest. Digest of the running container: `docker image inspect --format '{{index .RepoDigests 0}}' "$(docker inspect -f '{{.Image}}' pihole)"` |
+| Image | `pihole/pihole:2026.12.0`, pinned by tag and digest. Digest of the running container: `docker image inspect --format '{{index .RepoDigests 0}}' "$(docker inspect -f '{{.Image}}' pihole)"` |
 | Path | `~/stacks/pihole/` (data in `./etc-pihole`, not in git) |
 | Ports | `53/tcp`, `53/udp`, `8080 → 80` (Docker bridge) |
 | Web UI | `http://{{PI_IP}}:8080/admin` (password in 1Password `Pi-hole web`) |
