@@ -9,6 +9,8 @@ Only with `MODE: adopt` in [[Setup/Progress]] (decided in step 1.4). Takes over 
 
 **Module · Needs:** `pi-base`, needs `admin`. A.1 parts as in [[Setup/04B Rebuild an existing Pi]]; A.3 only with `user.pi`; A.5 only with `stacks.foreign`; A.16 only for a container swap.
 
+**Before A.1:** Phase 3 comes first, also in adopt. Its steps 3.1, 3.3 and 3.4 belong to `pi-base` (with `ROUTER_CHANGES=no` all three only read); a plan that lists Phases 1 and 2 and then this note has left them out.
+
 **How held items work.** Each stage prints `HELD <ID>: <what it would do>` for every change it didn't make, and a summary. For each one, the user decides:
 - **accept:** the next run of that stage gets `--accept <ID>` and makes the change (recorded on the Pi).
 - **keep:** the ID goes into `KEEP=` in `~/stacks/host/setup.conf`; the stage leaves it alone from then on, and `check-base.sh` reports it as `INFO kept` instead of `FAIL`.
@@ -19,7 +21,7 @@ A stage is done when its summary shows `held: 0`. Items that can interrupt the h
 
 ## A.1 Backups off the Pi
 
-Steps R.1 to R.5 of [[Setup/04B Rebuild an existing Pi]] as written, for what runs on the old Pi (R.1 if Pi-hole runs there, R.2 and R.4 if Home Assistant runs there). The folder is the same `pre-rebuild` folder. R.6 to R.8 are not part of adopt.
+Steps R.1 to R.5 of [[Setup/04B Rebuild an existing Pi]] as written, for what runs on the old Pi (R.1 if Pi-hole runs there, R.2 and R.4 if Home Assistant runs there). The folder is the same `pre-rebuild` folder. R.6 to R.8 are not part of adopt. R.1's way A runs over the login the Pi has today (with `user.pi`: as `pi`); the export file it writes into that home folder and removes again is the only thing on the Pi that this step touches.
 
 - **Record** in [[Setup/Progress]] (Existing Pi): each file with `RESULT: OK` and its SHA-256, the key check. Rule 18: nothing on the Pi changes before this is recorded.
 
@@ -44,7 +46,9 @@ sudo useradd -m -s /bin/bash -G sudo {{PI_USER}} && sudo passwd {{PI_USER}}
 ```
 
 - **Run once:** a second run stops with `useradd: user '{{PI_USER}}' already exists` and does not ask for the password. If the password still has to be set, the user runs `sudo passwd {{PI_USER}}` in that session.
-- **Expect:** `password updated successfully`. Then `exit`.
+- **Expect:** `password updated successfully`. Then `exit`. sudo does not ask for pi's password when `pi` has a rule for sudo without a password (the audit's `sudo.nopasswd.owner`, or the old default file `010_pi-nopasswd`); then only `passwd` asks, twice.
+- **Record now** in [[Setup/Progress]] (Existing Pi, decisions): "`pi` and its sudo rule stay as they are until `pi` is locked ([[Open Tasks]], added in A.11)". After this step the audit calls that rule `sudo.nopasswd.pi` (DECIDE); the sudo stage leaves other accounts alone, so this line is the decision the second audit in A.15 is compared with.
+- `{{PI_USER}}` is in the group `sudo` only. It is not in `video`, so `vcgencmd` without sudo fails for it with `Can't open device file`; the kit's checks that need it run with sudo.
 
 ## A.4 The kit's key on the Pi
 
@@ -210,10 +214,10 @@ Steps 5.5 (only if offered; a Pi 3 has no bootloader EEPROM and shows INFO), 5.9
 
 ```bash
 # Record the adopted base in the config repo and show the history
-cd ~/stacks && ./save.sh "Adopt: base, sshd, sudo and UFW stages, kept items in setup.conf" && git log --oneline --decorate
+cd ~/stacks && ./save.sh "Adopt: base, sshd, sudo and UFW stages" && git log --oneline --decorate
 ```
 
-- **Expect:** a third commit above `pre-adopt`. No `git init` here: A.8 created the repo.
+- **Expect:** a third commit above `pre-adopt`. No `git init` here: A.8 created the repo. Kept items, if there are any, are in `host/setup.conf` (`KEEP=`), which this commit includes.
 
 ## A.15 Audit again
 

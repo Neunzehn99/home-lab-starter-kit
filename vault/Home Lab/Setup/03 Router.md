@@ -28,7 +28,7 @@ Every router step in this kit (3.1 to 3.6, 4.3, A.2, R.7, 6.6 and D.4) says what
 
 ## Opening the router
 
-The user opens the router's address in a browser and logs in (1Password `Router`). Give the address alone in a code box:
+The user opens the router's address in a browser and logs in (1Password `Router`; with `ROUTER_CHANGES=no` there is no such item, and the router's owner logs in). Give the address alone in a code box:
 
 ```text
 http://{{ROUTER_IP}}
@@ -38,7 +38,7 @@ There are no direct links to single pages: on a FRITZ!Box (FRITZ!OS 8.51, tested
 
 ## A router that is not the user's to change
 
-`ROUTER_CHANGES=no` in [[Setup/Progress]]: a shared household, a landlord's or a locked provider router. Nothing in the router is changed by this setup, with one exception that its owner must agree to: the Pi's reservation in 4.3. What follows from it:
+`ROUTER_CHANGES=no` in [[Setup/Progress]]: a shared household, a landlord's or a locked provider router. Nothing in the router is changed by this setup, with one exception that its owner must agree to: the Pi's reservation in 4.3 (adopt: A.2 of [[Setup/04A Adopt existing Pi]]). What follows from it:
 
 | Step | With `ROUTER_CHANGES=no` |
 |---|---|
@@ -46,10 +46,10 @@ There are no direct links to single pages: on a FRITZ!Box (FRITZ!OS 8.51, tested
 | 3.2, 3.5, 3.6 | Not done: the `router` module can't be chosen (the renderer refuses it) |
 | 3.3 | Reading only: look up the DHCP pool, change nothing |
 | 3.4 | No new reservation: the admin computer keeps `{{CLIENT_IP}}` through a reservation that already exists, or through a static address on the computer itself |
-| 4.3 | The one change. If the router's owner doesn't allow it either, stop: this kit version has no other way to give the Pi a fixed address |
+| 4.3 (adopt: A.2) | The one change. If the router's owner doesn't allow it either, stop: this kit version has no other way to give the Pi a fixed address |
 | 6.6 | Not done: the router keeps handing out its own DNS server, and only devices whose DNS server is set by hand use Pi-hole (6.7) |
 
-Tick the steps that are not done as `- [-] x.y skipped (ROUTER_CHANGES=no)`.
+Tick the steps that are not done as `- [-] x.y skipped (ROUTER_CHANGES=no)`. A step that is skipped for two reasons (its module was not chosen, rule 14 of [[Start here]], and `ROUTER_CHANGES=no`) names the module, as rule 14 says; one reason in the tick is enough.
 
 ## 3.1 Model and version
 
@@ -80,7 +80,7 @@ If the pool changed, devices keep their old address until they renew; that's fin
 
 **With `ROUTER_CHANGES=no`:** only read the range and compare it with `DHCP_POOL`. If `{{PI_IP}}` or `{{CLIENT_IP}}` is inside it, say what that means (until its reservation exists, another device can be given that address) and record the owner's decision under Deviations.
 
-**Adopt:** `{{PI_IP}}` is the old Pi's address. If it is inside the pool, shrink the pool so it is outside; the Pi keeps its address (its reservation follows in [[Setup/04A Adopt existing Pi]] A.2).
+**Adopt:** `{{PI_IP}}` is the old Pi's address. If it is inside the pool, shrink the pool so it is outside (not with `ROUTER_CHANGES=no`: that comes first, so the pool is only read and the owner's decision recorded, as the paragraph above says); the Pi keeps its address (its reservation follows in [[Setup/04A Adopt existing Pi]] A.2).
 
 **Rebuild or adopt with Pi-hole as the home's DHCP server** ([[Setup/Progress]], Existing Pi; also with a container swap): DHCP moves to the router now, while the old Pi-hole still answers name lookups. In this order:
 1. Old Pi-hole web UI → Settings → DHCP: note the fixed address assignments (static leases), which devices and addresses, and tell Claude only how many there are.

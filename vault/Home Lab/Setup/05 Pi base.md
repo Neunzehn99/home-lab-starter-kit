@@ -53,10 +53,10 @@ Then give the box that writes the file: the complete content of `setup.conf.exam
 cat > ~/stacks/host/setup.conf <<'EOF'
 <content of setup.conf with the agreed values>
 EOF
-cat ~/stacks/host/setup.conf
+cat ~/stacks/host/setup.conf; sha256sum ~/stacks/host/setup.conf
 ```
 
-- **Expect:** the file as agreed.
+- **Expect:** the file as agreed, then its SHA-256. A terminal can show a pasted block of many lines scrambled although the file is right (seen on macOS Terminal over SSH). The hash decides: with a shell of your own, compute the SHA-256 of the agreed content (with a final newline) and compare all 64 characters; without one, go through the `cat` output line by line with the user.
 
 ## 5.3 Dry run
 
@@ -65,7 +65,7 @@ cat ~/stacks/host/setup.conf
 sudo bash ~/stacks/host/setup-base.sh --stage base --dry-run
 ```
 
-- **Expect:** first line `setup.conf: ...` with the profile, `DRY RUN: nothing will be changed.`, then per step what it would do (`[dry-run] would ...`, file contents and diffs). A `would run:` line shows every argument the way the shell would need it typed: an argument with spaces has backslashes (`Wired\ connection\ 1` is one argument). An `ERROR:` about setup.conf names the wrong value: fix the file (5.2) and repeat.
+- **Expect:** first line `setup.conf: ...` with the profile, `DRY RUN: nothing will be changed.`, then per step what it would do (`[dry-run] would ...`, file contents and diffs). A `would run:` line shows every argument the way the shell would need it typed: an argument with spaces has backslashes (`Wired\ connection\ 1` is one argument). An `ERROR:` about setup.conf names the wrong value: fix the file (5.2) and repeat. `ok: smartmontools.service already disabled` in a dry run on a fresh system only means the package is not installed yet; the real run installs it and then decides about the service.
 - Walk through it with the user in plain words before 5.4.
 
 ## 5.4 Stage base
@@ -77,7 +77,7 @@ Takes 10 to 20 minutes (system update, Docker, image downloads); on a Raspberry 
 sudo bash ~/stacks/host/setup-base.sh --stage base
 ```
 
-- **Expect:** sections in this order: Host DNS (the session may freeze for a few seconds), Updates and packages, Automatic security updates, Unused services (Raspberry Pi Connect purged if it was installed, with the list of packages; with a USB-SATA adapter or an SD card also `smartmontools.service disabled`, because smartd finds no disk there), Journal, TRIM ("The limit is checked after the reboot"), Time server, Docker (`Docker key fingerprint 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 matches`, then the Docker version), Boot settings (old and new `cmdline.txt` line), Bootloader, Pull the pinned container images. Summary with no unexplained warnings. Last line: `Next: ... --stage sshd`.
+- **Expect:** sections in this order: Host DNS (the session may freeze for a few seconds), Updates and packages, Automatic security updates, Unused services (Raspberry Pi Connect purged if it was installed, with the list of packages; with a USB-SATA adapter or an SD card also `smartmontools.service disabled`, because smartd finds no disk there), Journal, TRIM ("The limit is checked after the reboot"), Time server, Docker (`Docker key fingerprint 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 matches`, then the Docker version), Boot settings (old and new `cmdline.txt` line), Bootloader, Pull the pinned container images. Summary with no unexplained warnings. Last line: `Next: ... --stage sshd`. One line from the package installation is harmless on a system without a SMART disk (an SD card, most USB adapters): `Could not execute systemctl:  at /usr/bin/deb-systemd-invoke`, printed while smartmontools is installed and its service cannot start.
 - **If a block `== STAGE FAILED at: <step>` appears** (in this or any later stage): the stage stopped in that step and nothing after it ran, whatever the summary below the block says. Stop, read the command output right above the block with the user and find the cause before running the box again.
 - **If the SSH connection drops** (usually during Host DNS or a large update): reconnect (`ssh {{PI_HOST}}`) and run the same box again.
 - **If the Docker key fingerprint doesn't match:** the script stops before installing Docker. Don't work around it; stop and ask for help.
@@ -175,7 +175,7 @@ sudo bash ~/stacks/host/check-base.sh
   - `memory cgroup off`: check `cat /boot/firmware/cmdline.txt` ends with `cgroup_enable=memory`; some kernels had regressions. Note it in [[Open Tasks]]; ha-mcp then runs without its memory limit.
   - `wlan interfaces` not 0 on a Pi 5: the overlays need the `-pi5` variants; get help.
   - `failed units`: show `systemctl --failed` and `journalctl -u <unit> -n 30` with the user.
-- "boots in the journal: 1" is normal now; the earlier boot shows only from the next reboot on.
+- "boots in the journal: 1" is normal now; the earlier boot shows only from the next reboot on. On an adopted system the number can be higher: Debian kept its journal on disk before the kit's setting, so earlier boots are there already.
 
 ## 5.11 First commit
 

@@ -26,7 +26,7 @@ b81a3a01864d5ed7f8d023f3fa86d65087ad6b85706d399dc229a60b1c784807  ./stacks/host/
 a09d8ac9a2938b27e92ddfb888f35b7bff7f36c787e4ec7d7425e108f64db670  ./stacks/host/21-claude-ha.conf
 141188cf0426aa9988043f53c27e1b0221398304ef3e98133f314ca94cb09c51  ./stacks/host/audit.sh
 fbdbb4c4887e9801831355924495e99181e3e29e14b932a66ad466d9a3c64e11  ./stacks/host/check-base.sh
-25f554de37018bbd1e6d4c373d07b7eb99d2bc3877e561b58c28d181a9ed7a38  ./stacks/host/collect.sh
+6e09b9da1b31c20d7ba52bef0e28de9eb17f2ce9cb5cb178813f18752cc7c97b  ./stacks/host/collect.sh
 f2ed05c6f5934a15f12571139bdc225804f67b8c83561cc39868f7b2296d2697  ./stacks/host/docker-daemon.json
 5e5286527511c4dc539404a548d08fd483311495ecd1f08af8e88268a477f14c  ./stacks/host/docker.sources
 f3be7993aed3e76329d852e9006c9aa3f0cf1461e50e49c860e3f2c9e55a68a4  ./stacks/host/fstrim-10-discard-limit.conf
@@ -54,22 +54,22 @@ f18a10dd3f3103e95cbeff2f05924113acbb15acbfbdfbe17b30c0cf48035dfd  ./vault/Home L
 070f402d2af658bf627f76193c4bee9951f0dec41a88292a27cc3e00c731d7c9  ./vault/Home Lab/Home Lab.md
 098a704043425616f3c4f518c0f1e0bfb45b986b2c35e514ba343b1d584451d1  ./vault/Home Lab/If the internet doesn't work.md
 8b1af94b13b686d75861bed12ee12c21b4237f0e9cd2debe86e0e4bf712ce6a1  ./vault/Home Lab/Kit Feedback.md
-9f26cf53690918fb2cf19f3849c0d8a8f599f87abd40d3ba5f57fad8b9ee8775  ./vault/Home Lab/Network.md
+34e29481b099392c45d36154ac81f5f67ea11fcd8cbfd32083aa1e1dc944cbc4  ./vault/Home Lab/Network.md
 c073502d080ad3397a90827c8ebecc7851f66d1eb5e7e5f5ce5ecaa7e95b7b3f  ./vault/Home Lab/Open Tasks.md
 1f7f8491c5e64c9330a09e9cc1280b99fab9584ecc13adb2e300a29f57a463f1  ./vault/Home Lab/Patterns.md
-e5f516bbd0dfef095dcf7fafee9d10852128ae09b35fe53db95671645e24e075  ./vault/Home Lab/Pi-hole.md
+bb1474ea89cc76e02e728f6664e5863749b462c4e81542d4b5eeefd2cec154d4  ./vault/Home Lab/Pi-hole.md
 6e701b12d9c5171899e5159db39def8f6ade7a3505e8cd1518689be9e5b3c09a  ./vault/Home Lab/Pi.md
-15b69703c4c31bfada67f8bb678f3c8f83bee3fbb1aab40eda0dedeb58246235  ./vault/Home Lab/Runbooks.md
-38b1e6b7a269e988dfa25578da84a7b24975d8aaddb3e7155ca2387066c64608  ./vault/Home Lab/Setup/01 Start.md
-d3e9ee19047512b1d56977aaa1f060b1e0537cc176d7a595a2be9b6de44fc1a2  ./vault/Home Lab/Setup/02 PC and 1Password.md
-d7ab0dc5c65a754b4a821969f198a7f9fd6d6bd25b7091d786ad1c36a269fe0c  ./vault/Home Lab/Setup/03 Router.md
-55a3674df0f4eb95838c41d777e219e3d10eb443baca51d7ad3dc967be3e014b  ./vault/Home Lab/Setup/04 Flash and first boot.md
-8848193f367d2be62014681230e4c8d4d45cfe698d917024c3d0ea2cd1017deb  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
-cb28afbcf3b8e10193cb236eda3ce8726bc54cf532ab8e00571679354364fe1b  ./vault/Home Lab/Setup/04B Rebuild an existing Pi.md
-4ff907b6e75b542f360f1ab53fafcdeeed78afef536ec5426122856c81e94798  ./vault/Home Lab/Setup/05 Pi base.md
-5a1866d6a4feb9cb18d04c724987acf2722c79b550375625ecce5f2444046f8c  ./vault/Home Lab/Setup/06 Pi-hole.md
-a4b2ffc7b448cfb270c670eb6e6de1ac9680568fa4b4a69305029cdd7484f17b  ./vault/Home Lab/Setup/07 Home Assistant.md
-15f8a967ad4502edb890ec1d7409ff4b6feb36dcb7737acc73ea650950e38ae9  ./vault/Home Lab/Setup/08 Claude access on the Pi.md
+917b112bdf9cc0f97bbe0abc72ce96cc78ae10e879fcd843b4d8722c240406e9  ./vault/Home Lab/Runbooks.md
+353dc22f2765f606778c8d9a61800637510d94297808f992abfdc727de47ccbd  ./vault/Home Lab/Setup/01 Start.md
+b8bfa2e69915c9dd96b70a6bf69ad6a1e6967d587be4d2c1f39a91d87052872a  ./vault/Home Lab/Setup/02 PC and 1Password.md
+64d275ab769e09e3be3fe4be9a431c9290feee82c2190a03ffd376cad384cdd8  ./vault/Home Lab/Setup/03 Router.md
+7c76862698d88c802a199cde97d6bd5375a58b466a93dafcbd36b7737f46e761  ./vault/Home Lab/Setup/04 Flash and first boot.md
+630bbb9c78ba1fae0c0ac2e58feb6ac1e838805d2d22602bfaf51c678a0d7098  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
+b57eec7dbf02bb3fec8ab18863d6df28de3d9088b7e83c0dbed34de41cb064a5  ./vault/Home Lab/Setup/04B Rebuild an existing Pi.md
+24381a45f4f83f6629a0ca1fceeb44eef349f8f8c1e8bc4413af72ae9521a132  ./vault/Home Lab/Setup/05 Pi base.md
+aeb3bc680b2f6bfd753e6d3a5f79203e19575e2e65c38fa2ac57ae0ba1115ed9  ./vault/Home Lab/Setup/06 Pi-hole.md
+c157d3ea51fe53d2fadcebf664105c485d33f65fcb2d495356d15507a32f88e8  ./vault/Home Lab/Setup/07 Home Assistant.md
+f9455f6f6109312d76795e10a6e86cc6a40ba15dda301fe9e1120c0d4188099c  ./vault/Home Lab/Setup/08 Claude access on the Pi.md
 8416f56ee536ff8ba817de82f67525678cdc729d70dde4e8ddee5b5c7fe752ce  ./vault/Home Lab/Setup/09 Claude Desktop.md
 4e28b0626e01d51d1f0ca028fb0f496e40a3461de80085c1047d0b7730dd2071  ./vault/Home Lab/Setup/10 Backups.md
 a1ae005e213efe530fdfa7afdacc15d2ed97b403afb6551efb1d0b28fd6752a6  ./vault/Home Lab/Setup/11 Final check and handover.md

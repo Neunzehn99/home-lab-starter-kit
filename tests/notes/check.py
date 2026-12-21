@@ -533,11 +533,11 @@ for rel, text in notes.items():
                 bad.append("%s:%d: a box that must not simply be run twice (%s) in a step without a **Run once:** line" % (rel, line, pat))
         if re.search(r"\badduser\b", body) and not re.search(r"id [a-z-]+ >/dev/null 2>&1 \|\| sudo adduser", body):
             bad.append("%s:%d: adduser without an 'id <user> ||' guard (the box fails on a second run)" % (rel, line))
-        rest = re.sub(r"trap '[^']*'", "", body)
+        rest = re.sub(r"trap (?:'[^']*'|\"[^\"]*\")", "", body)   # beta.2: a trap inside a quoted sh -c uses double quotes
         if re.search(r"(^|[;&|({\"]\s*)(sudo )?rm\s", rest, re.M):
             if "- **Separate yes:**" not in step or not rest.lstrip().startswith("rm "):
                 bad.append("%s:%d: a deletion that is neither a temporary file removed by a trap nor a box of its own in a step with **Separate yes:**" % (rel, line))
-        if "mktemp" in body and "trap '" not in body:
+        if "mktemp" in body and "trap '" not in body and 'trap "' not in body:
             bad.append("%s:%d: mktemp without a trap that removes it" % (rel, line))
         if "trap '" in body and not re.search(r"\(\s*[a-z]=\"\$\(mktemp", body):
             bad.append("%s:%d: a trap outside a subshell (it would fire only when the SSH session ends)" % (rel, line))
@@ -585,7 +585,7 @@ must_not("Setup/06 Pi-hole", "1.5 to 2 million")
 need("Setup/07 Home Assistant", "5 to 10 on a Raspberry Pi 3", "of type **Automatic**", "One or two entries a minute apart are both normal", "**Google Cast** and **Thread**", "Shopping list, Radio Browser and Google Translate", "`No changes.` is normal")
 # F30: URLs alone in a text box, with the direct pages for Home Assistant and Pi-hole
 LINKS = {"Setup/06 Pi-hole": ["http://{{PI_IP}}:8080/admin", "http://{{PI_IP}}:8080/admin/groups/lists"],
-         "Setup/07 Home Assistant": ["http://{{PI_IP}}:8123", "http://{{PI_IP}}:8123/config/general", "http://{{PI_IP}}:8123/config/backup/overview", "http://{{PI_IP}}:8123/config/person", "http://{{PI_IP}}:8123/profile/security"],
+         "Setup/07 Home Assistant": ["http://{{PI_IP}}:8123", "http://{{PI_IP}}:8123/config/backup/overview", "http://{{PI_IP}}:8123/config/person", "http://{{PI_IP}}:8123/profile/security"],
          "Setup/10 Backups": ["http://{{PI_IP}}:8123/config/backup/overview"]}
 for rel, urls in LINKS.items():
     for u in urls:

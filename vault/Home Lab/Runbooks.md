@@ -54,17 +54,25 @@ Images are pinned by **tag and digest**; nothing updates by itself. Never use `l
 
 1. HA only: create a backup in HA and wait until it finishes
 2. Read the release notes (breaking changes)
-3. Change the tag in `compose.yml` (remove the old `@sha256:...`), pull, read the new digest and pin it as `<tag>@sha256:<digest>`:
+3. Pull the new tag first, before any file changes, and read its digest. A tag that does not exist stops here, with nothing changed:
    ```bash
-   cd ~/stacks/<stack> && nano compose.yml && docker compose pull && docker image inspect --format '{{index .RepoDigests 0}}' <image>:<new tag>
+   docker pull <image>:<new tag> && docker image inspect --format '{{index .RepoDigests 0}}' <image>:<new tag>
    ```
-   This works only while the tag in `compose.yml` has no digest yet: an image pulled by tag **and** digest is stored without its tag, and `image inspect <image>:<tag>` then fails with "No such image". To read the digest of what is running: `docker image inspect --format '{{index .RepoDigests 0}}' "$(docker inspect -f '{{.Image}}' <container>)"`
-4. Put the digest into `compose.yml`, then:
+4. Write tag and digest **together** into `compose.yml`, as `<image>:<new tag>@sha256:<digest>` (the digest from step 3). Never change only the tag: with `<tag>@sha256:<digest>` Docker follows the digest and ignores the tag, so a new tag next to the old digest keeps the old image running, with no error.
    ```bash
-   docker compose up -d && docker compose logs -f --tail=50
+   cd ~/stacks/<stack> && nano compose.yml
    ```
-5. Check: HA Repairs, or the `Resolve-DnsName` test for Pi-hole
-6. Commit: `cd ~/stacks && ./save.sh "<stack> <new version>"`
+5. Recreate the container and watch it start:
+   ```bash
+   cd ~/stacks/<stack> && docker compose up -d && docker compose logs --tail=50
+   ```
+6. Check the version that runs, not only that the container is up: Pi-hole `docker exec pihole pihole -v`, Home Assistant under Settings → About, and for any container that its image is the new digest:
+   ```bash
+   docker image inspect --format '{{index .RepoDigests 0}}' "$(docker inspect -f '{{.Image}}' <container>)"
+   ```
+   (An image pulled by tag **and** digest is stored without its tag, so `image inspect <image>:<tag>` fails with "No such image" afterwards; the line above reads the digest of what is running.)
+7. Check that it works: HA Repairs, or the `Resolve-DnsName` test for Pi-hole
+8. Commit: `cd ~/stacks && ./save.sh "<stack> <new version>"`
 
 Rollback: old tag and digest back, `docker compose up -d`; restore the HA backup if the new version migrated data.
 

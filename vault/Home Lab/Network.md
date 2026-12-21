@@ -31,6 +31,10 @@ Pi itself ───────────────────────�
 
 The router hands `{{PI_IP}}` to every device as DNS server (FRITZ!Box: Home Network → Network → Network Settings → IPv4 settings → Local DNS server). Clients must not get an IPv6 DNS server from the router, or they bypass Pi-hole; check on the admin computer: Windows `Get-DnsClientServerAddress`, Mac `scutil --dns`, both show only `{{PI_IP}}`. If the router can't stop announcing itself over IPv6, the choice made in setup step 6.6 (IPv6 off in the home network, or the bypass accepted) is recorded in [[Decisions]]. Fallback during maintenance: [[Pi-hole#DNS downtime]].
 
+**The router's own lookups** (its upstream DNS: the servers the router itself asks, also for the guest network; FRITZ!Box: Internet → Account Information → DNS Server): TODO, read in setup step 6.6, for IPv4 and IPv6. Usually the provider's servers. If the router asks this Pi-hole instead, guest-network lookups are filtered too and arrive at Pi-hole as one client (the router), the router depends on the Pi for its own lookups, and conditional forwarding in Pi-hole must stay off ([[Pi-hole]]).
+
+This section shows the kit's default. With `ROUTER_CHANGES=no`, or a router that keeps handing out its own DNS server, only devices set by hand use Pi-hole; step 11.5 rewrites the lines above to what is true here.
+
 ## Firewall (UFW on the Pi)
 
 Default: deny incoming, allow outgoing, deny routed. Logging off. IPv6 filtered too (no v6 allow rules).
