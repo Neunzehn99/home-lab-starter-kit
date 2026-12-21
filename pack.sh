@@ -116,7 +116,7 @@ H7="$(unpack test-docs)"; sed -E 's/^MODE=.*/MODE=docs/' "$H7/Kit/source/site.co
 if bash "$H7/Kit/source/render.sh" "$H7" > "$TMP/render-docs.log" 2>&1; then fail "self-test: MODE=docs was accepted"; fi
 grep -q 'MODE=docs needs no site.conf and no rendering: docs mode starts in Setup/01 Start, step 1.4a' "$TMP/render-docs.log" || { cat "$TMP/render-docs.log"; fail "self-test: wrong error for MODE=docs"; }
 # Docs mode runs on the unrendered vault: its notes, the templates and the framework notes carry no placeholders
-for f in "Setup/D Document an existing setup.md" "Working with Claude.md" "Patterns.md" "Kit Feedback.md" "Claude Setup.md" "Templates/Template Host.md" "Templates/Template Network.md" "Templates/Template Services.md" "Templates/Template Backups and Recovery.md" "Templates/Template Decisions.md" "Templates/Template Open Tasks.md" "Templates/Template Home Lab.md"; do
+for f in "Setup/D Document an existing setup.md" "Working with Claude.md" "Patterns.md" "Kit Feedback.md" "Claude Setup.md" "Templates/Template Host.md" "Templates/Template Device.md" "Templates/Template Network.md" "Templates/Template Services.md" "Templates/Template Backups and Recovery.md" "Templates/Template Decisions.md" "Templates/Template Open Tasks.md" "Templates/Template Home Lab.md"; do
   [ -f "$H7/$f" ] || fail "self-test: docs mode needs $f"
   if grep -qE '\{\{[A-Z_]+\}\}' "$H7/$f"; then fail "self-test: placeholder in $f (docs mode does not render)"; fi
 done

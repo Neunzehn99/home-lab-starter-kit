@@ -215,4 +215,4 @@ $ErrorActionPreference = "Stop"; $c = "$env:USERPROFILE\.ssh\config"; if ((Test-
 V="{{VAULT_PATH}}/Home Lab"; C=~/.ssh/config; touch "$C" && chmod 600 "$C" && if grep -q '^Host {{PI_HOST}}$' "$C"; then echo "already present"; else { [ ! -s "$C" ] || [ -z "$(tail -c1 "$C")" ] || echo >> "$C"; } && cat "$V/Kit/pc/ssh_config_macos.txt" >> "$C" && echo added; fi; cat "$C"
 ```
 
-- **Expect:** `added` and the three `Host` blocks, each with one `IdentityFile` and `IdentitiesOnly yes` (Mac: plus `IdentityAgent`). The connection test comes in Phase 4.
+- **Expect:** `added` and the three `Host` blocks, each with one `IdentityFile` and `IdentitiesOnly yes` (Mac: plus `IdentityAgent`). The connection test comes in Phase 4. On a computer with an existing SSH config, look once at what stands above the new blocks: ssh takes the first value it finds for each option, so a `Host *` or `Match` block further up can override a setting of the new blocks without any message. Name what such a block sets (option names only) and whether it touches `IdentityFile`, `IdentitiesOnly`, `IdentityAgent`, `User` or `Port`; if it does, decide with the user before Phase 4.

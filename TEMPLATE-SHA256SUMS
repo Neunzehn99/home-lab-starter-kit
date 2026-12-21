@@ -10,7 +10,7 @@ d74a2b26e049178413bf74508ab28d1fb58ebf26a43343db11fa0242184f850c  ./mac/claude_d
 0bf1804cb66569dad3834892e844a7bfb43ecd385faffa4439e4843e0af599c8  ./mac/pull-backups.sh
 7a1ea0ad409aa42016963dfbf2b433db282fa583832d77a5a74bf026e72380bf  ./mac/ssh_config_macos.txt
 5fec00a4bc26f64373a2b4ca3c681da333959fb3843c84aab0038f381ce2f90a  ./mac/unifi-export.sh
-81d52b3f50e236955991acea1b67cf442d4c5c8f1fac4a618f78274dd2ca31b7  ./pack.sh
+dcc297e1a04d65956e3efcf83bb7df3f05798dc153acd0de5cb51f1316e95410  ./pack.sh
 9a993793dc4c619b4617a01a70c9247781127a559d4f3f491d853aa01ba416f9  ./render.ps1
 fc3e0e9a153f9e69ec9a89b47ed4ca1eafbda1dfe8b4be6f320070b0dcd89dee  ./render.sh
 f5763e7db64b468d99f82ec1409cc4c4d3b84daf3317234292e5c58a36ffe4e2  ./site.conf.example
@@ -61,7 +61,7 @@ bb1474ea89cc76e02e728f6664e5863749b462c4e81542d4b5eeefd2cec154d4  ./vault/Home L
 6e701b12d9c5171899e5159db39def8f6ade7a3505e8cd1518689be9e5b3c09a  ./vault/Home Lab/Pi.md
 917b112bdf9cc0f97bbe0abc72ce96cc78ae10e879fcd843b4d8722c240406e9  ./vault/Home Lab/Runbooks.md
 353dc22f2765f606778c8d9a61800637510d94297808f992abfdc727de47ccbd  ./vault/Home Lab/Setup/01 Start.md
-b8bfa2e69915c9dd96b70a6bf69ad6a1e6967d587be4d2c1f39a91d87052872a  ./vault/Home Lab/Setup/02 PC and 1Password.md
+e4cf98f1ac4bfa13d3c92b9aa1730227faca6c59b4b78faf6e39ebfff15f4c54  ./vault/Home Lab/Setup/02 PC and 1Password.md
 64d275ab769e09e3be3fe4be9a431c9290feee82c2190a03ffd376cad384cdd8  ./vault/Home Lab/Setup/03 Router.md
 7c76862698d88c802a199cde97d6bd5375a58b466a93dafcbd36b7737f46e761  ./vault/Home Lab/Setup/04 Flash and first boot.md
 630bbb9c78ba1fae0c0ac2e58feb6ac1e838805d2d22602bfaf51c678a0d7098  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
@@ -72,14 +72,15 @@ c157d3ea51fe53d2fadcebf664105c485d33f65fcb2d495356d15507a32f88e8  ./vault/Home L
 f9455f6f6109312d76795e10a6e86cc6a40ba15dda301fe9e1120c0d4188099c  ./vault/Home Lab/Setup/08 Claude access on the Pi.md
 8416f56ee536ff8ba817de82f67525678cdc729d70dde4e8ddee5b5c7fe752ce  ./vault/Home Lab/Setup/09 Claude Desktop.md
 4e28b0626e01d51d1f0ca028fb0f496e40a3461de80085c1047d0b7730dd2071  ./vault/Home Lab/Setup/10 Backups.md
-a1ae005e213efe530fdfa7afdacc15d2ed97b403afb6551efb1d0b28fd6752a6  ./vault/Home Lab/Setup/11 Final check and handover.md
+1021816b2c34baf8bcc3742a7d96e267f2bc138604dfee96433fd59806318859  ./vault/Home Lab/Setup/11 Final check and handover.md
 111b83c6c400c5007ffa1b75ae6cdff94d5ab674d07cc77d092013655048a4e7  ./vault/Home Lab/Setup/12 Admin computer hardening.md
-56a5d78892e2f4593f7ccfb507d575d848cb65b4511ddab59ccd794affd58a54  ./vault/Home Lab/Setup/D Document an existing setup.md
-66e7cd681e69b76d98e7e71c7d42fec12f6a6ff07151cf9f0f824ab3aef77fe6  ./vault/Home Lab/Setup/Hardware.md
-030c2a4bfab999d207d84f77d6e1516b26136ee767f4c4fadbf3d2f104a40b29  ./vault/Home Lab/Setup/Progress.md
-95543d4828df715e6c8583c51601983d58aa1c0dbf0858b730dedb6d880f0dc2  ./vault/Home Lab/Start here.md
+0b21a651a4a0eafb303fdbe179e5a9f255b7c70edf1c8822ca069b92836140e7  ./vault/Home Lab/Setup/D Document an existing setup.md
+8c25cc97473919df53ca988caa3b9c9869f1d1b6d28e72a33faa29a8a0abc0c3  ./vault/Home Lab/Setup/Hardware.md
+3c6e3d049d3b9c8078da950226764fa62302206b28db18cb816ab67c0932eb9b  ./vault/Home Lab/Setup/Progress.md
+352597e73a876c7ddb4bf7b8dab8531ff8c4bb0091feef7abb2abf54a7d5158c  ./vault/Home Lab/Start here.md
 217d1faf0b93787d57878e838dc561ff8ce3807419b484901d42d927e0619b55  ./vault/Home Lab/Templates/Template Backups and Recovery.md
 355c44a2870e3dc13e3adf10643077c66451db9d08c9ff4e8462f4c6238e1b22  ./vault/Home Lab/Templates/Template Decisions.md
+39c7ce1f39218383be8c88a18af50914eec3e1d165ba25bf09a81a30016e4453  ./vault/Home Lab/Templates/Template Device.md
 c032e5cd19a544cc00000c847fead722534f1e25f4ae5c4273481132e48537bc  ./vault/Home Lab/Templates/Template Home Lab.md
 ae877b600334946c755dae92f79a456f6faad537da47c73a38ef4bd7c4684d45  ./vault/Home Lab/Templates/Template Host.md
 167ea5f1c6eb5d86a0ff75a61b6224237503d138f40bb5ca22b4d1521c30c3a8  ./vault/Home Lab/Templates/Template Network.md

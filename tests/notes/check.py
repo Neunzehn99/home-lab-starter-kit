@@ -199,6 +199,16 @@ else:
             bad.append("missing template Templates/Template %s" % w)
     if "Templates/Template Host" not in notes:
         bad.append("missing template Templates/Template Host")
+    # beta.2: a second template for routers, switches, access points, NAS units and appliances; D.6 picks by kind
+    if "Templates/Template Device" not in notes: bad.append("missing template Templates/Template Device")
+    else:
+        td = notes["Templates/Template Device"]
+        for want in ("The router's own upstream DNS", "Static routes", "Ports and what hangs on each", "| 10 | Documented from |", "never as `none`"):
+            if want not in td: bad.append("Templates/Template Device: row or rule missing: %s" % want)
+        nums = [int(n) for n in re.findall(r"^\| (\d+) \|", td.split("## What it does")[0], re.M)]
+        if nums != list(range(1, 11)): bad.append("Templates/Template Device: the device rows are not numbered 1 to 10: %s" % nums)
+    for want in ("`Templates/Template Device.md` for everything documented by", "the numbered rows of `Templates/Template Device.md`", "never \"none\"", "**Delete the key, right after the export.**", "su -c \"bash $HOME/audit.sh --docs\" root"):
+        if want not in d: bad.append("%s: beta.2 docs change missing: %s" % (DOCS_NOTE, want))
 
 for rel in [DOCS_NOTE, "Working with Claude", "Patterns", "Claude Setup", "Start here", "Setup/01 Start", "Setup/Progress"] + [r for r in notes if r.startswith("Templates/")]:
     if rel in notes and re.search(r"\{\{[A-Z_]+\}\}", notes[rel]):
