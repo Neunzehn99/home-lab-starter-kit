@@ -34,6 +34,7 @@ KIT_MODE="{{MODE}}"
 MODULES=" {{MODULES}} "
 PIHOLE_CONTAINER="{{PIHOLE_CONTAINER}}"
 HA_CONTAINER="{{HA_CONTAINER}}"
+MCP_SUBNET="{{MCP_SUBNET}}"
 STACKS="/home/$OWNER_EXPECTED/stacks"
 HOSTDIR="$STACKS/host"
 CONF="$HOSTDIR/setup.conf"
@@ -1191,25 +1192,40 @@ ip4_int() {
   for x in "$a" "$b" "$c" "$d"; do [[ "$x" =~ ^[0-9]{1,3}$ ]] && [ "$x" -le 255 ] || return 1; done
   printf '%s' $(( (a << 24) | (b << 16) | (c << 8) | d ))
 }
-# src_in_lan <address or network>: 0 when it is IPv4 and lies inside LAN_CIDR
-src_in_lan() {
-  local src="$1" spre=32 lpre si li mask
-  case "$src" in *:*) return 1 ;; esac
+# src_in_net <address or network> <network>: 0 when the first is IPv4 and lies inside the second
+src_in_net() {
+  local src="$1" net="$2" spre=32 lpre si li mask
+  case "$src$net" in *:*) return 1 ;; esac
+  case "$net" in */*) ;; *) return 1 ;; esac
   case "$src" in */*) spre="${src#*/}" ;; esac
-  lpre="${LAN_CIDR#*/}"
+  lpre="${net#*/}"
   [[ "$spre" =~ ^[0-9]{1,2}$ && "$lpre" =~ ^[0-9]{1,2}$ ]] || return 1
   { [ "$spre" -le 32 ] && [ "$lpre" -le 32 ] && [ "$spre" -ge "$lpre" ]; } || return 1
-  si="$(ip4_int "${src%/*}")" || return 1; li="$(ip4_int "${LAN_CIDR%/*}")" || return 1
+  si="$(ip4_int "${src%/*}")" || return 1; li="$(ip4_int "${net%/*}")" || return 1
   if [ "$lpre" -eq 0 ]; then mask=0; else mask=$(( (0xFFFFFFFF << (32 - lpre)) & 0xFFFFFFFF )); fi
   [ $(( si & mask )) -eq $(( li & mask )) ]
+}
+src_in_lan() { src_in_net "$1" "$LAN_CIDR"; }
+# The IPv4 networks of Docker on this Pi, plus the kit's ha-mcp network (also while it is down). Traffic from them
+# starts on the Pi itself, so a rule for them is not wider than the home network (the kit's own ha-mcp rule is one).
+local_nets() {
+  local n="" x
+  if [[ "$MCP_SUBNET" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}/[0-9]{1,2}$ ]]; then n="$MCP_SUBNET"; fi
+  if docker_up; then
+    for x in $( { docker network ls -q 2>/dev/null || true; } | xargs -r docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' 2>/dev/null || true); do
+      case "$x" in *:*) ;; */*) in_list "$x" "$n" || n="$n $x" ;; esac
+    done
+  fi
+  printf '%s' "${n# }"
 }
 # Existing UFW rules that let traffic in from more than the home network. The kit promises "LAN only",
 # so each of them is a held item: --accept removes the rule (the kit's own rule, or LAN_PORTS, then
 # decides who reaches the port), KEEP leaves it. Rules for closed: ports are decided by LAN_PORTS already.
 # One "ufw allow 22/tcp" stands for IPv4 and IPv6: removing it removes both.
 ufw_wide_plan() {
-  local kit="$1" r act src i id n=0 wide=0 port covered seen=" "
+  local kit="$1" r act src i id n=0 wide=0 port covered seen=" " ln locals
   local -a words
+  locals="$(local_nets)"
   while IFS= read -r r; do
     [ -n "$r" ] || continue
     r="${r#ufw }"; r="$(sed -E "s/ comment '[^']*'\$//" <<<"$r")"; n=$((n+1))
@@ -1220,6 +1236,11 @@ ufw_wide_plan() {
     src=""
     for i in "${!words[@]}"; do if [ "${words[$i]}" = from ]; then src="${words[$((i+1))]:-}"; fi; done
     if [ -n "$src" ] && [ "$src" != any ] && src_in_lan "$src"; then continue; fi
+    if [ -n "$src" ] && [ "$src" != any ]; then
+      for ln in $locals; do
+        if src_in_net "$src" "$ln"; then printf "   from a Docker network on this Pi (%s), not wider than the home network, stays: 'ufw %s'\n" "$ln" "$r"; continue 2; fi
+      done
+    fi
     if in_array "$r" "${UFW_DEL[@]}"; then continue; fi   # a closed: port: LAN_PORTS decided it already
     port=""
     if [[ "$r" =~ \ port\ ([0-9]+)(\ proto\ (tcp|udp))? ]]; then port="${BASH_REMATCH[1]}${BASH_REMATCH[3]:+/${BASH_REMATCH[3]}}"

@@ -622,6 +622,37 @@ def _(c):
     r, o = run(d, ["--stage", "ufw", "--accept", WIDE["allow 445/tcp"][0], "--dry-run"])
     check(c, r == 1 and "no such rule now" in o and "closed:445/tcp removes the rule: ufw allow 445/tcp" in o, "a rule decided by closed: was also held")
 
+@case("A6 ufw: rules from Docker networks on the Pi stay")
+def _(c):
+    # The real rule set of a kit-style Pi (2026-12-21), in the test's addresses: five LAN rules and the kit's own ha-mcp rule,
+    # whose source is the ha-mcp Docker network (MCP_SUBNET 172.30.50.0/24 in the test values). Plus a rule from
+    # another Docker network of this host and one from a network that is not on the Pi.
+    d = clone(RA, "run-a-local")
+    st = json.load(open(os.path.join(d, "state.json")))
+    st["ufw"]["rules"] = ["allow from 192.168.1.0/24 to any port 22 proto tcp comment 'SSH LAN'",
+                          "allow from 192.168.1.0/24 to any port 8123 proto tcp comment 'Home Assistant'",
+                          "allow from 192.168.1.0/24 to any port 53 comment 'Pi-hole DNS (Docker, informational)'",
+                          "allow from 192.168.1.0/24 to any port 8080 proto tcp comment 'Pi-hole UI (Docker, informational)'",
+                          "allow from 192.168.1.0/24 to any port 5353 proto udp comment 'mDNS for HA discovery'",
+                          "allow from 172.30.50.0/24 to 192.168.1.10 port 8123 proto tcp comment 'HA from ha-mcp container'",
+                          "allow from 172.18.5.0/24 to any port 9000 proto tcp comment 'own app network'",
+                          "allow from 10.9.0.0/24 to any port 9100 proto tcp"]
+    st["docker"]["networks"] = [{"id": "b0b0b0b0b0b0", "subnet": "172.17.0.0/16"}, {"id": "o1o1o1o1o1o1", "subnet": "172.18.0.0/16"}, {"id": "v6v6v6v6v6v6", "subnet": "fd00:1::/64"}]
+    json.dump(st, open(os.path.join(d, "state.json"), "w"))
+    setconf(d, LAN_PORTS="1883/tcp 445/tcp closed:5353/udp")
+    r, o = run(d, ["--stage", "ufw", "--dry-run"])
+    check(c, r == 0, "exit %d: %s" % (r, o[-400:]))
+    check(c, "from a Docker network on this Pi (172.30.50.0/24), not wider than the home network, stays: 'ufw allow from 172.30.50.0/24 to 192.168.1.10 port 8123 proto tcp'" in o, "ha-mcp rule not recognised (MCP_SUBNET, network not running)")
+    check(c, "from a Docker network on this Pi (172.18.0.0/16)" in o, "rule from a Docker network of the host not recognised")
+    h = held(o)
+    check(c, len(h) == 1 and "10.9.0.0/24" in o.split("HELD " + h[0])[1].split("\n")[0], "held: %s" % h)
+    check(c, "existing UFW rules: 8, wider than the home network and not decided by a closed: entry: 1" in o, "count: %s" % re.findall(r"existing UFW rules.*", o))
+    # Docker down: the kit's ha-mcp network still counts through MCP_SUBNET; the other network is unknown now and held
+    st["units"]["docker.service"]["active"] = "inactive"; json.dump(st, open(os.path.join(d, "state.json"), "w"))
+    r, o = run(d, ["--stage", "ufw", "--dry-run"])
+    check(c, "Docker network on this Pi (172.30.50.0/24)" in o and len(held(o)) == 2, "Docker down: %s" % held(o))
+    unknown(c, d)
+
 @case("A6 sshd and new: users and ports by module")
 def _(c):
     d = clone(RA, "run-a-sshd")

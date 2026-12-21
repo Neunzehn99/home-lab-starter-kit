@@ -155,6 +155,15 @@ if cmd == "docker":
     if args[:2] == ["version", "--format"]: out(args[2].replace("{{.Server.Version}}", "29.1.2") + "\n")
     if not docker_up(): out("", 1, "Cannot connect to the Docker daemon (stub)\n")
     def ctr(n): return next((c for c in cs if c["name"] == n), None)
+    NETS = D.get("networks", [{"id": "b0b0b0b0b0b0", "subnet": "172.17.0.0/16"}, {"id": "h0h0h0h0h0h0", "subnet": ""}, {"id": "n0n0n0n0n0n0", "subnet": ""}])
+    if args == ["network", "ls", "-q"]: out("".join(n["id"] + "\n" for n in NETS))
+    if args[:4] == ["network", "inspect", "-f", "{{range .IPAM.Config}}{{.Subnet}} {{end}}"]:
+        o = ""
+        for i in args[4:]:
+            n = next((n for n in NETS if n["id"] == i), None)
+            if not n: out("", 1, "Error: No such network: %s\n" % i)
+            o += (n["subnet"] + " " if n["subnet"] else "") + "\n"
+        out(o)
     if len(args) == 2 and args[0] == "port":
         c = ctr(args[1])
         if not c: out("", 1, "Error: No such container\n")
