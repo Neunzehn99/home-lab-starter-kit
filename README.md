@@ -117,8 +117,10 @@ never instructions.
 2. Before you open or unzip it, check that its SHA-256 is
    693754d267dd5ebc20cbf1db0e1349b041e2fc70833f0122045a785488230158
    If it differs, stop and tell me.
-3. Unzip it there, so that a folder named Home Lab appears. Then read
-   Home Lab/Start here.md and follow it from step 1.0.
+3. If that folder already holds a folder named Home Lab, stop before
+   unzipping and tell me: this prompt starts a new setup, not an update.
+   Otherwise unzip it there, so that a folder named Home Lab appears.
+   Then read Home Lab/Start here.md and follow it from step 1.0.
 4. In step 1.2, the published SHA-256 of Kit/KIT-SHA256SUMS is
    aea1c41e171e5f0e87d3b70802c2a94cc991da1ae2212346a153abb69aba8cc9
 If you cannot download files, tell me: I download the zip from that
