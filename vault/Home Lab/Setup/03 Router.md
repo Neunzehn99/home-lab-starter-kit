@@ -23,7 +23,7 @@ Every router step in this kit (3.1 to 3.6, 4.3, A.2, R.7, 6.6 and D.4) says what
    - **Screenshots:** before the first one, name what must never be captured (Wi-Fi and VPN keys, passwords, the public IP address, serial numbers) and ask to crop or black out anything like that.
    - **Description:** the user reads out menu names and options; you guide by the researched path.
    - **API:** only an official, local API of the router. Read-only first; the key or password is typed at a hidden prompt or comes from the password manager, never in the chat, a file or a command line. Changes are made in the web UI by default; a change through the API needs the user's OK for that exact change, and its result is checked in the UI.
-4. Every change still follows the step: the user's OK first, the stated DNS downtime where DNS is affected, a reload and a check afterwards.
+4. Every change still follows the step: the user's OK first, the stated DNS downtime where DNS is affected, and afterwards the check: the entry opened again and the value read back.
 5. Record the menu paths that worked in [[Network]] and in [[Kit Feedback]], so the next owner with the same router gets them.
 
 ## Opening the router
@@ -34,7 +34,7 @@ The user opens the router's address in a browser and logs in (1Password `Router`
 http://{{ROUTER_IP}}
 ```
 
-There are no direct links to single pages: on a FRITZ!Box (FRITZ!OS 8.51, tested) a page address opened directly leads back to the login page, so every step gives the menu path from the start page. Claude gives the path and the value for every field of a step at once; the user clicks. Never drive the router with a browser tool. After **every** Apply or Save: reload the page (F5) and check that the value stuck; FRITZ!OS sometimes drops a change on the first Apply. Provider-managed routers may lock some settings.
+There are no direct links to single pages: on a FRITZ!Box (FRITZ!OS 8.51, tested) a page address opened directly leads back to the login page, so every step gives the menu path from the start page. Claude gives the path and the value for every field of a step at once; the user clicks. Never drive the router with a browser tool. After **every** Apply, Save or OK: open the same entry or page again from the menu and read the value back; FRITZ!OS sometimes drops a change on the first Apply. Never ask the user to reload the page; a step that only checks a setting closes its dialog with Cancel. Provider-managed routers may lock some settings.
 
 ## A router that is not the user's to change
 
@@ -63,7 +63,7 @@ Tick the steps that are not done as `- [-] x.y skipped (ROUTER_CHANGES=no)`.
 - **Goal:** the router runs its current firmware and installs security updates by itself. It is the only device that faces the internet.
 - **FRITZ!Box:** System → Update → FRITZ!OS version: install a pending update first (the router restarts; the internet is gone for a few minutes, so announce it). Then Auto-Update: "Install all updates automatically" (or the highest level offered).
 - **Other router:** the firmware update page and its automatic update setting. If the provider updates the router (often the case with cable), record that in [[Network]] instead.
-- **Check:** after the reload, the version shown is the current one and the automatic setting is still on.
+- **Check:** once the router is back, open the update page again from the menu: the version shown is the current one and the automatic setting is still on.
 
 ## 3.3 Address plan and DHCP pool
 
@@ -85,7 +85,7 @@ If the pool changed, devices keep their old address until they renew; that's fin
 **Rebuild or adopt with Pi-hole as the home's DHCP server** ([[Setup/Progress]], Existing Pi; also with a container swap): DHCP moves to the router now, while the old Pi-hole still answers name lookups. In this order:
 1. Old Pi-hole web UI → Settings → DHCP: note the fixed address assignments (static leases), which devices and addresses, and tell Claude only how many there are.
 2. Old Pi-hole: turn the DHCP server **off** and save (v5: untick "DHCP server enabled", Save; v6: untick DHCP server, Save & Apply).
-3. Router, same page as above: **DHCP server on** with the decided pool, **Local DNS server** the old Pi's address (ad blocking keeps working; a rebuild changes it in R.7) → Apply, F5, check. Do this within a few minutes of step 2; devices keep their current address until their lease runs out, so nobody notices.
+3. Router, same page as above: **DHCP server on** with the decided pool, **Local DNS server** the old Pi's address (ad blocking keeps working; a rebuild changes it in R.7) → Apply, then open the page again from the menu and read both values back. Do this within a few minutes of step 2; devices keep their current address until their lease runs out, so nobody notices.
 4. Each device from step 1 gets its fixed address in the router once it appears in the device list (the reservation setting of 3.4).
 
 ## 3.4 The admin computer's fixed address
@@ -97,7 +97,7 @@ How it keeps the address was decided in 1.5 (`CLIENT_IP_HELD` in [[Setup/Progres
 **`reservation`** (the router always gives this computer the same address):
 - **FRITZ!Box:** Home Network → Network → Network Connections tab → the admin computer's entry (by name; compare its address with step 1.3) → edit (pencil) → "Always assign this network device the same IPv4 address" on, address `{{CLIENT_IP}}` → OK. On some models (seen on a 6690 Pro with FRITZ!OS 8.51) the setting is in the device's details on the Home Network tab and is called "Assign permanent IPv4 address".
 - **Other router:** the DHCP reservation (also called static lease, fixed or reserved address) for this computer. If the router has no reservations: use `static` instead, and change `CLIENT_IP_HELD` in 1.6 before rendering, or record the change under Deviations.
-- Reload and check. With `ROUTER_CHANGES=no`: only check that the existing reservation shows `{{CLIENT_IP}}`.
+- **Check:** open the entry again; it shows the setting with `{{CLIENT_IP}}`. With `ROUTER_CHANGES=no`: check only. Open the existing reservation, read that it shows `{{CLIENT_IP}}`, and close the dialog with Cancel.
 
 **`static`** (the address is typed in on the computer itself): nothing changes in the router. Check on the computer that the address is `{{CLIENT_IP}}` with the home network's subnet mask and the router `{{ROUTER_IP}}` as gateway (Windows: Settings → Network & internet → the adapter → IP assignment; Mac: System Settings → Network → the service → Details → TCP/IP). The address must be outside the DHCP pool or also reserved in the router; otherwise the router can give it to another device. A static address also means the computer's DNS server is typed in by hand: 6.7 covers that.
 

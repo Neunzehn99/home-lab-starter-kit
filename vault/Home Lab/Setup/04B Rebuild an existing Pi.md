@@ -77,7 +77,7 @@ Compare `home assistant version` from R.3 with the tag in the `image:` line of `
 - **Other router:** the DNS server its DHCP server hands to devices, set back to the router's own address or to automatic ([[Setup/03 Router#Your router]]).
 - **With `ROUTER_CHANGES=no`:** the router was never changed, so there is nothing to set here. Devices with the old Pi's address typed in as DNS server go back to automatic, on each device.
 
-Reload (F5) and check. The IPv6 DNS options stay as they are. Devices with the old Pi's address typed in by hand as their DNS server (rare: some smart TVs, game consoles) lose name lookups until Phase 6; change them to automatic.
+Open the same page again from the menu and read the value back. The IPv6 DNS options stay as they are. Devices with the old Pi's address typed in by hand as their DNS server (rare: some smart TVs, game consoles) lose name lookups until Phase 6; change them to automatic.
 
 **Windows** (PowerShell, normal):
 ```powershell

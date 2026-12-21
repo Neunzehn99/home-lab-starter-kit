@@ -28,7 +28,7 @@ Steps R.1 to R.5 of [[Setup/04B Rebuild an existing Pi]] as written, for what ru
 - **Goal:** the router reserves `{{PI_IP}}` for the old Pi, so no other device can be given its address.
 - **FRITZ!Box:** Home Network → Network → Network Connections → the old Pi's entry (by name or by address `{{PI_IP}}`) → edit → "Always assign this network device the same IPv4 address" on (some models: "Assign permanent IPv4 address" in the device's details), address `{{PI_IP}}` → OK.
 - **Other router:** the DHCP reservation for the Pi's entry ([[Setup/03 Router#Your router]]).
-- **Check:** reload and check. With `ROUTER_CHANGES=no` the router's owner makes this one change or agrees to it first.
+- **Check:** open the entry again; it shows the setting with `{{PI_IP}}`. Close with Cancel. With `ROUTER_CHANGES=no` the router's owner makes this one change or agrees to it first.
 
 The Pi keeps its address; nothing restarts. If the audit showed `net.static.*` (address set on the Pi), that setting stays as it is; the reservation keeps the router from handing the address to another device.
 
@@ -69,13 +69,25 @@ ssh {{PI_USER}}@{{PI_IP}} "umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_
 Then the check through the kit's SSH config (same box on both systems; 1Password asks to approve the `{{PI_HOST}} admin` key):
 
 ```powershell
-# Connect by name with the kit's key and show name, address, model, power state and boot disk
-ssh {{PI_HOST}} "hostname; hostname -I; tr -d '\0' < /proc/device-tree/model; echo; vcgencmd get_throttled; lsblk -d -o NAME,TRAN,SIZE"
+# Connect by name with the kit's key only (no password fallback) and show name, address, model, power state and boot disk
+ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no {{PI_HOST}} "hostname; hostname -I; tr -d '\0' < /proc/device-tree/model; echo; vcgencmd get_throttled 2>&1; lsblk -d -o NAME,TRAN,SIZE"
 ```
 
-- **Expect:** `{{PI_HOST}}`, `{{PI_IP}}` first, the board from the audit, `throttled=0x0`, the boot disk. "REMOTE HOST IDENTIFICATION HAS CHANGED" can't be right here (same Pi): stop and find out why. Permission denied: the agent check (2.8) and the SSH config (2.9).
+- **Why the two options:** on an adopted Pi password logins stay on until A.10. Without the options, ssh falls back to the password when the key is not accepted, and the check prints every expected line although the key was never used (seen in the kit's first adopt run).
+- **Expect:** no password prompt; `{{PI_HOST}}`, `{{PI_IP}}` first, the board from the audit, `throttled=0x0`, the boot disk. `Can't open device file: /dev/vcio_gencmd` in place of the `throttled` line is fine: the account is not in the group `video` (a new admin user from A.3 is not), and `check-base.sh` reads the power state with sudo in A.13. `Permission denied (publickey)`: the key was not accepted; go back to box 1 of this step, never on with a password. "REMOTE HOST IDENTIFICATION HAS CHANGED" can't be right here (same Pi): stop and find out why. Permission denied: the agent check (2.8) and the SSH config (2.9).
 
 From now on the Pi steps run in a **Pi session**: `ssh {{PI_HOST}}` in its own window.
+
+**Optional, once: `cls` on the Pi.** Not before this point: the backups of A.1 are proven and the admin session exists. Offer it and give the box only on the user's yes. It adds one line to `{{PI_USER}}`'s `~/.bashrc`, so `cls` empties the window on the Pi as it does on the admin computer; without it, the hint next to each Pi box says `clear`. Record the answer in [[Setup/Progress]] (Existing Pi).
+
+- **Where:** Pi session.
+
+```bash
+# Add a cls command to this account's shell (like cls on Windows), unless one exists, load it and show it
+grep -q "^alias cls=" ~/.bashrc 2>/dev/null || printf '%s\n' "alias cls='clear'" >> ~/.bashrc; source ~/.bashrc; type cls
+```
+
+- **Expect:** `cls is aliased to `clear'`. A second run adds nothing.
 
 ## A.5 A foreign ~/stacks (only with `stacks.foreign`)
 

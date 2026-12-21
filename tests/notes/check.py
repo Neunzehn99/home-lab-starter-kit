@@ -638,6 +638,32 @@ for f in ("stacks/host/check-base.sh", "stacks/host/pi-report"):
     if "/proc/pressure" in open(os.path.join(kit, f)).read():
         bad.append("%s: reads /proc/pressure (missing on Raspberry Pi kernels)" % f)
 
+# beta.2 (2026-12-21), the one pin change: reopen instead of reload, feedback asked once at the end,
+# re-read before writing, numbered grouped questions, the cls hint
+for want, where, src in (
+    ("Never ask the owner to reload the page", "Working with Claude", wwc),
+    ("closes its dialog with Cancel", "Working with Claude", wwc),
+    ("Re-read before writing: right before every note write", "Working with Claude", wwc),
+    ("number them, so the owner can answer by number", "Working with Claude", wwc),
+    ("then `cls` empties the window for the next block", "Working with Claude", wwc),
+    ("Never put a clearing command into a block", "Working with Claude", wwc),
+    ("Ask about posting once, at the very end", "Working with Claude", wwc),
+    ("Do not give the issue link then, and do not ask about posting after each phase", "Working with Claude", wwc),
+    ("Never ask the user to reload the page", "Start here", sh),
+    ("Ask about posting once, after the final handover", "Start here", sh),
+    ("read the note's current text again right before every write", "Start here", sh),
+    ("never a clearing command inside a box", "Start here", sh)):
+    if want not in src: bad.append("%s: beta.2 rule missing: %s" % (where, want))
+for rel, text in notes.items():
+    for m in re.finditer(r"[^.\n]*\b[Rr]eload(?: the page| \(F5\)| and check| after each)[^.\n]*", text):
+        if "Never ask" not in m.group(0): bad.append("%s: asks for a page reload (the check is to open the entry again): %s" % (rel, m.group(0).strip()[:80]))
+    if re.search(r"\bF5\b", text): bad.append("%s: names F5 (no page reloads in router or controller steps)" % rel)
+# no clearing command inside a box (the hint goes next to the box); the two alias boxes define cls and are the exception
+for rel, text in notes.items():
+    for box in re.findall(r"```(?:bash|powershell|zsh)\n(.*?)```", text, re.S):
+        for line in box.splitlines():
+            if re.match(r"\s*(cls|clear|Clear-Host)\s*(;|&&|$)", line): bad.append("%s: a box clears the window: %s" % (rel, line.strip()[:60]))
+
 for b in bad:
     print("FAIL", b)
 print("notes check: %d problem(s)" % len(bad))

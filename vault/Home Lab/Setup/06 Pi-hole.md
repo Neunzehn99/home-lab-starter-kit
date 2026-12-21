@@ -158,7 +158,7 @@ Three settings, one at a time:
 
 **Other router:** the first setting is usually on the LAN or DHCP server page ("DNS server", sometimes two fields: put `{{PI_IP}}` in the first and leave the second empty, never a public DNS server there, or devices use it to get around Pi-hole). If the router can't hand out another DNS server at all: stop here. This kit version has no path for that (Pi-hole as the DHCP server is planned, not built); record it in [[Kit Feedback]], and until then only devices set by hand use Pi-hole, as with `ROUTER_CHANGES=no`.
 
-Reload after each Apply and check. Don't change the router's own upstream DNS (the DNS servers the router itself asks; FRITZ!Box: Internet → Account Information → DNS server).
+After each Apply, open the same page again from the menu and read the value back. Don't change the router's own upstream DNS (the DNS servers the router itself asks; FRITZ!Box: Internet → Account Information → DNS server).
 
 **IPv6 DNS announcement.** Many routers also announce themselves as DNS server over IPv6 (in router advertisements, RDNSS, or through DHCPv6). Devices that prefer that server bypass Pi-hole without any sign of it. Pi-hole can't prevent this from its side while the router keeps announcing. So:
 

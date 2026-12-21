@@ -17,6 +17,15 @@ All boxes run in the **Pi session** (`ssh {{PI_HOST}}`). The first `sudo` asks f
 
 No DNS impact for the household yet: Pi-hole doesn't run until Phase 6.
 
+**Optional, once, before 5.1: `cls` on the Pi.** Offer it and give the box only on the user's yes. It adds one line to the admin user's `~/.bashrc` (a small change on the Pi, the user's own choice), so `cls` empties the window on the Pi as it does on the admin computer. Without it, the hint next to each Pi box says `clear`. Record the answer in [[Setup/Progress]] (Decisions on site).
+
+```bash
+# Add a cls command to this account's shell (like cls on Windows), unless one exists, load it and show it
+grep -q "^alias cls=" ~/.bashrc 2>/dev/null || printf '%s\n' "alias cls='clear'" >> ~/.bashrc; source ~/.bashrc; type cls
+```
+
+- **Expect:** `cls is aliased to `clear'`. A second run adds nothing.
+
 ## 5.1 Detection
 
 - **What it does:** installs the SCSI tools needed to read the SSD adapter's facts, then runs the read-only detection. The detection changes nothing.

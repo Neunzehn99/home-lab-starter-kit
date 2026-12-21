@@ -55,7 +55,7 @@ Changing rules safely: [[Runbooks#Change firewall rules safely]].
 
 ## Router hardening ({{ROUTER_NAME}})
 
-Checked on setup day ({{TODAY}}), if the `router` module was chosen. Menu names differ between models and firmware versions. After every Apply or Save: reload the page (F5) and check that the change stuck; FRITZ!OS sometimes drops a change on the first Apply. A line the router has no setting for is marked `n/a` with a word why.
+Checked on setup day ({{TODAY}}), if the `router` module was chosen. Menu names differ between models and firmware versions. After every Apply, Save or OK: open the same entry or page again from the menu and read the value back; FRITZ!OS sometimes drops a change on the first Apply. A line the router has no setting for is marked `n/a` with a word why.
 
 - [ ] Firmware current, automatic updates on
 - [ ] No port sharing, no exposed host (IPv4 and IPv6)

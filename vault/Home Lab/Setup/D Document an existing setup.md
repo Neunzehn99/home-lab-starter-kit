@@ -118,7 +118,7 @@ V="<vault path>/Home Lab"; bash "$V/Kit/source/mac/unifi-export.sh" "<console ad
 
 3. **Screenshots of what the API does not show.** One page at a time, shared in the chat; an empty list is a result too: the port forwarding list (Settings, under Routing or Firewall & Security depending on the version), each WAN's settings (connection type, IPv6, DNS), fixed IP addresses (DHCP reservations, from the client list or the network's settings), and the settings of each VPN server the export lists.
 
-4. **Delete the key.** Same page as step 1: delete `home-lab-docs`, then reload and check it is gone from the list. Delete the temporary 1Password item, if there was one.
+4. **Delete the key.** Same page as step 1: delete `home-lab-docs`, then open the page again from the menu and check it is gone from the list. Delete the temporary 1Password item, if there was one.
 
 5. **Record** in the Hosts table: `UniFi export`, date, Network version.
 

@@ -50,12 +50,14 @@ The answers become **Level:**, **Note writes:** and **Feedback:** in [[Setup/Pro
 > **Tip for sending output to Claude:** after a box has run, copy the whole window, then clear it, so the next output starts clean and nothing old ends up in the chat.
 >
 > - **Windows (PowerShell):** Ctrl+Shift+A (select all), Ctrl+C (copy), then type `cls` and Enter. Paste into Claude with Ctrl+V. If Ctrl+Shift+A does nothing (the older console window): right-click the window's title bar → Edit → Select All, then Enter to copy.
-> - **Mac (Terminal):** Cmd+A (select all), Cmd+C (copy), then Cmd+K (clears the screen and the scrollback). Paste into Claude with Cmd+V. The `clear` command alone leaves the scrollback; if you prefer typing a command like on Windows, I can give you a one-time box that adds `cls` to your Terminal.
-> - **On the Pi (SSH session):** Linux's own `clear` clears the screen and the scrollback.
+> - **Mac (Terminal):** Cmd+A (select all), Cmd+C (copy), then Cmd+K (clears the screen and the scrollback). Paste into Claude with Cmd+V. The `clear` command alone leaves the scrollback; I can give you a one-time box that adds `cls` to your Terminal, so the same word works as on Windows.
+> - **On the Pi (SSH session):** the same keys as on your computer to copy; Linux's own `clear` empties the window. Once your admin session on the Pi exists I offer a one-time box that adds `cls` there too, so one word works in all three places.
+>
+> I repeat the short version next to each box: copy the output first, then `cls`. No box clears the window by itself, because that would wipe the output before you have copied it.
 >
 > Paste the next box only when the last one has finished and the prompt is back, and never while a box waits for a password or pauses for a test. Before pasting output to me, glance over it: if anything looks like a password, key or token, don't paste it and tell me.
 
-Only if the user asks for the `cls` command on the Mac (it changes `~/.zshrc`, so **Note writes: auto** never covers it; `clear` itself stays as it is):
+Offer the `cls` command on the Mac once, and give the box only on the user's yes (it changes `~/.zshrc`, so **Note writes: auto** never covers it; `clear` itself stays as it is). On a Mac without it, the hint next to each box says Cmd+K instead of `cls`:
 
 **macOS:**
 ```bash
