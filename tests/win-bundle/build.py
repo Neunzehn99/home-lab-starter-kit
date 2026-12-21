@@ -58,6 +58,8 @@ CASES = [  # name, vault, edits, windows-location-checked
  ("bad-admin-router", "Notes", [VP, (r"^ADMIN_IPS= *", "ADMIN_IPS=192.168.178.21 192.168.178.1 ")], None),
  ("bad-admin-outside", "Notes", [VP, (r"^ADMIN_IPS= *", "ADMIN_IPS=10.0.0.5 ")], None),
  ("bad-admin-form", "Notes", [VP, (r"^ADMIN_IPS= *", "ADMIN_IPS=homepc ")], None),
+ # beta.2: Claude's users in AllowUsers only with their module (reports: claude-ro, claude-ha: claude-ha; win-min and win-reports-only above cover the other two shapes)
+ ("win-claudeha-only", "Notes", [VP, (r"^MODULES=.*", "MODULES=vault admin pi-base pihole ha claude-ha harden-pc")], True),
  ("bad-admin-many", "Notes", [VP, (r"^ADMIN_IPS= *", "ADMIN_IPS=192.168.178.21 192.168.178.22 192.168.178.23 192.168.178.24 192.168.178.25 ")], None),
 ]
 index = []

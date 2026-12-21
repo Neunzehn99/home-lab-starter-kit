@@ -84,6 +84,9 @@ audit_ids = set(re.findall(r'finding (?:BLOCKER|REBUILD|DECIDE|INFO) "?([a-z0-9]
 audit_prefixes = set(re.findall(r'finding (?:BLOCKER|REBUILD|DECIDE|INFO) "([a-z0-9]+\.[a-z0-9]+\.)\$', audit))
 audit_prefixes |= {i.rsplit(".", 1)[0] + "." for i in re.findall(r'finding [A-Z]+ "([a-z0-9]+\.[a-z0-9]+)\.\$', audit)}
 held_ids = set(re.findall(r'[a-z]+\.[a-z0-9-]+', " ".join(re.findall(r'^(?:IDS_[A-Z_]+|DNS_IDS)="([^"]+)"', base, re.M))))
+# beta.2: existing UFW rules wider than the home network are held items with a computed ID (fw.rule.<code>)
+if 'id="fw.rule.$(printf \'%s\' "$r" | sha256sum | cut -c1-6)"' in base: held_ids.add("fw.rule.<code>")
+else: bad.append("stacks/host/setup-base.sh: wide UFW rules are not held as fw.rule.<code>")
 
 def known_finding(i):
     i = re.sub(r"<[^>]+>$", "", i).rstrip(".*")
@@ -196,6 +199,16 @@ else:
             bad.append("missing template Templates/Template %s" % w)
     if "Templates/Template Host" not in notes:
         bad.append("missing template Templates/Template Host")
+    # beta.2: a second template for routers, switches, access points, NAS units and appliances; D.6 picks by kind
+    if "Templates/Template Device" not in notes: bad.append("missing template Templates/Template Device")
+    else:
+        td = notes["Templates/Template Device"]
+        for want in ("The router's own upstream DNS", "Static routes", "Ports and what hangs on each", "| 10 | Documented from |", "never as `none`"):
+            if want not in td: bad.append("Templates/Template Device: row or rule missing: %s" % want)
+        nums = [int(n) for n in re.findall(r"^\| (\d+) \|", td.split("## What it does")[0], re.M)]
+        if nums != list(range(1, 11)): bad.append("Templates/Template Device: the device rows are not numbered 1 to 10: %s" % nums)
+    for want in ("`Templates/Template Device.md` for everything documented by", "the numbered rows of `Templates/Template Device.md`", "never \"none\"", "**Delete the key, right after the export.**", "su -c \"bash $HOME/audit.sh --docs\" root"):
+        if want not in d: bad.append("%s: beta.2 docs change missing: %s" % (DOCS_NOTE, want))
 
 for rel in [DOCS_NOTE, "Working with Claude", "Patterns", "Claude Setup", "Start here", "Setup/01 Start", "Setup/Progress"] + [r for r in notes if r.startswith("Templates/")]:
     if rel in notes and re.search(r"\{\{[A-Z_]+\}\}", notes[rel]):
@@ -425,7 +438,11 @@ for k in ("ROUTER_NAME", "ROUTER_KIND", "ROUTER_CHANGES", "CLIENT_IP_HELD", "DHC
     for name, src in (("render.sh", rsh), ("render.ps1", rps)):
         if not re.search(r'[Cc]heck "?%s"? ' % k, src):
             bad.append("%s: no check for %s" % (name, k))
-known = set(sh_keys) | {"TODAY", "ADMIN_ALLOW"}   # ADMIN_ALLOW is made by the renderers from PI_USER, CLIENT_IP and ADMIN_IPS
+known = set(sh_keys) | {"TODAY", "ADMIN_ALLOW", "CLAUDE_ALLOW", "KIT_VERSION"}
+# beta.2: the install record holds every site.conf key and the kit version
+ikr = open(os.path.join(kit, "stacks/host/kit-install.conf"), encoding="utf-8").read()
+if re.findall(r"^([A-Z_]+)=\{\{\1\}\}$", ikr, re.M) != ["KIT_VERSION"] + [k for k in sh_keys if k != "ROUTER_NAME"] or "RENDERED={{TODAY}}" not in ikr:
+    bad.append("stacks/host/kit-install.conf: not KIT_VERSION, RENDERED and every site.conf key in the order of render.sh")   # ADMIN_ALLOW is made by the renderers from PI_USER, CLIENT_IP and ADMIN_IPS
 used = {}
 for rel, text in notes.items():
     for k in re.findall(r"\{\{([A-Z_]+)\}\}", text):
@@ -480,8 +497,13 @@ def must_not(rel, *texts):
 
 # F22: the admin user logs in only from the admin computer
 hard = open(os.path.join(kit, "stacks", "host", "10-hardening.conf")).read()
-if re.findall(r"^AllowUsers .*$", hard, re.M) != ["AllowUsers {{ADMIN_ALLOW}} claude-ro@{{CLIENT_IP}} claude-ha@{{CLIENT_IP}}"]:
-    bad.append("stacks/host/10-hardening.conf: the AllowUsers line is not the admin entries plus the two Claude users at CLIENT_IP")
+if re.findall(r"^AllowUsers .*$", hard, re.M) != ["AllowUsers {{ADMIN_ALLOW}}{{CLAUDE_ALLOW}}"]:
+    bad.append("stacks/host/10-hardening.conf: the AllowUsers line is not the admin entries plus Claude's users by module")
+# beta.2: Claude's users are in AllowUsers only with their module (reports: claude-ro, claude-ha: claude-ha), in both renderers
+for want in ('if has_mod reports; then CLAUDE_ALLOW="$CLAUDE_ALLOW claude-ro@$V_CLIENT_IP"; fi', 'if has_mod claude-ha; then CLAUDE_ALLOW="$CLAUDE_ALLOW claude-ha@$V_CLIENT_IP"; fi', '-e "s#{{CLAUDE_ALLOW}}#$CLAUDE_ALLOW#g"'):
+    if want not in rsh: bad.append("render.sh: CLAUDE_ALLOW is not built from MODULES (%s)" % want)
+for want in ('if ($mods -ccontains "reports") { $claudeAllow += " claude-ro@$($Vals[\'CLIENT_IP\'])" }', 'if ($mods -ccontains "claude-ha") { $claudeAllow += " claude-ha@$($Vals[\'CLIENT_IP\'])" }', '$Vals["CLAUDE_ALLOW"] = $claudeAllow'):
+    if want not in rps: bad.append("render.ps1: CLAUDE_ALLOW is not built from MODULES (%s)" % want)
 if "s#{{ADMIN_ALLOW}}#$ADMIN_ALLOW#g" not in rsh or '$Vals["ADMIN_ALLOW"] = $adminAllow' not in rps:
     bad.append("render.sh or render.ps1: ADMIN_ALLOW is not rendered")
 if 'ADMIN_ALLOW="$V_PI_USER@$V_CLIENT_IP"' not in rsh or '$adminAllow = "$($Vals[\'PI_USER\'])@$($Vals[\'CLIENT_IP\'])"' not in rps:
@@ -525,11 +547,11 @@ for rel, text in notes.items():
                 bad.append("%s:%d: a box that must not simply be run twice (%s) in a step without a **Run once:** line" % (rel, line, pat))
         if re.search(r"\badduser\b", body) and not re.search(r"id [a-z-]+ >/dev/null 2>&1 \|\| sudo adduser", body):
             bad.append("%s:%d: adduser without an 'id <user> ||' guard (the box fails on a second run)" % (rel, line))
-        rest = re.sub(r"trap '[^']*'", "", body)
+        rest = re.sub(r"trap (?:'[^']*'|\"[^\"]*\")", "", body)   # beta.2: a trap inside a quoted sh -c uses double quotes
         if re.search(r"(^|[;&|({\"]\s*)(sudo )?rm\s", rest, re.M):
             if "- **Separate yes:**" not in step or not rest.lstrip().startswith("rm "):
                 bad.append("%s:%d: a deletion that is neither a temporary file removed by a trap nor a box of its own in a step with **Separate yes:**" % (rel, line))
-        if "mktemp" in body and "trap '" not in body:
+        if "mktemp" in body and "trap '" not in body and 'trap "' not in body:
             bad.append("%s:%d: mktemp without a trap that removes it" % (rel, line))
         if "trap '" in body and not re.search(r"\(\s*[a-z]=\"\$\(mktemp", body):
             bad.append("%s:%d: a trap outside a subshell (it would fire only when the SSH session ends)" % (rel, line))
@@ -577,7 +599,7 @@ must_not("Setup/06 Pi-hole", "1.5 to 2 million")
 need("Setup/07 Home Assistant", "5 to 10 on a Raspberry Pi 3", "of type **Automatic**", "One or two entries a minute apart are both normal", "**Google Cast** and **Thread**", "Shopping list, Radio Browser and Google Translate", "`No changes.` is normal")
 # F30: URLs alone in a text box, with the direct pages for Home Assistant and Pi-hole
 LINKS = {"Setup/06 Pi-hole": ["http://{{PI_IP}}:8080/admin", "http://{{PI_IP}}:8080/admin/groups/lists"],
-         "Setup/07 Home Assistant": ["http://{{PI_IP}}:8123", "http://{{PI_IP}}:8123/config/general", "http://{{PI_IP}}:8123/config/backup/overview", "http://{{PI_IP}}:8123/config/person", "http://{{PI_IP}}:8123/profile/security"],
+         "Setup/07 Home Assistant": ["http://{{PI_IP}}:8123", "http://{{PI_IP}}:8123/config/backup/overview", "http://{{PI_IP}}:8123/config/person", "http://{{PI_IP}}:8123/profile/security"],
          "Setup/10 Backups": ["http://{{PI_IP}}:8123/config/backup/overview"]}
 for rel, urls in LINKS.items():
     for u in urls:
@@ -629,6 +651,32 @@ need("Setup/01 Start", "**Raspberry Pi 3 (new setup):**", "refuse them if the us
 for f in ("stacks/host/check-base.sh", "stacks/host/pi-report"):
     if "/proc/pressure" in open(os.path.join(kit, f)).read():
         bad.append("%s: reads /proc/pressure (missing on Raspberry Pi kernels)" % f)
+
+# beta.2 (2026-12-21), the one pin change: reopen instead of reload, feedback asked once at the end,
+# re-read before writing, numbered grouped questions, the cls hint
+for want, where, src in (
+    ("Never ask the owner to reload the page", "Working with Claude", wwc),
+    ("closes its dialog with Cancel", "Working with Claude", wwc),
+    ("Re-read before writing: right before every note write", "Working with Claude", wwc),
+    ("number them, so the owner can answer by number", "Working with Claude", wwc),
+    ("then `cls` empties the window for the next block", "Working with Claude", wwc),
+    ("Never put a clearing command into a block", "Working with Claude", wwc),
+    ("Ask about posting once, at the very end", "Working with Claude", wwc),
+    ("Do not give the issue link then, and do not ask about posting after each phase", "Working with Claude", wwc),
+    ("Never ask the user to reload the page", "Start here", sh),
+    ("Ask about posting once, after the final handover", "Start here", sh),
+    ("read the note's current text again right before every write", "Start here", sh),
+    ("never a clearing command inside a box", "Start here", sh)):
+    if want not in src: bad.append("%s: beta.2 rule missing: %s" % (where, want))
+for rel, text in notes.items():
+    for m in re.finditer(r"[^.\n]*\b[Rr]eload(?: the page| \(F5\)| and check| after each)[^.\n]*", text):
+        if "Never ask" not in m.group(0): bad.append("%s: asks for a page reload (the check is to open the entry again): %s" % (rel, m.group(0).strip()[:80]))
+    if re.search(r"\bF5\b", text): bad.append("%s: names F5 (no page reloads in router or controller steps)" % rel)
+# no clearing command inside a box (the hint goes next to the box); the two alias boxes define cls and are the exception
+for rel, text in notes.items():
+    for box in re.findall(r"```(?:bash|powershell|zsh)\n(.*?)```", text, re.S):
+        for line in box.splitlines():
+            if re.match(r"\s*(cls|clear|Clear-Host)\s*(;|&&|$)", line): bad.append("%s: a box clears the window: %s" % (rel, line.strip()[:60]))
 
 for b in bad:
     print("FAIL", b)

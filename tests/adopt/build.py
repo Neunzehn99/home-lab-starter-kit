@@ -17,17 +17,20 @@ UUID = "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
 HOSTCOPY = ["alternatives", "pam.d", "security", "nsswitch.conf", "login.defs", "ld.so.cache", "ld.so.conf", "ld.so.conf.d",
             "environment", "default/locale", "localtime", "gitconfig"]
 
-def render(text, mode):
+def render(text, mode, modules=None):
     v = dict(SITE, MODE=mode)
+    if modules is not None: v["MODULES"] = modules
+    v.setdefault("VAULT_PATH", "C:/Users/alex/Notes"); v["KIT_VERSION"] = "2.0.0-test"
+    v["CLAUDE_ALLOW"] = "".join(" %s@%s" % (u, v["CLIENT_IP"]) for m, u in (("reports", "claude-ro"), ("claude-ha", "claude-ha")) if m in v["MODULES"].split())
     for k, x in v.items(): text = text.replace("{{%s}}" % k, x)
     left = re.findall(r"\{\{[A-Z_]+\}\}", text)
     if left: raise SystemExit("unrendered placeholders: %s" % left)
     return text
 
 class Pi:
-    def __init__(self, name, mode, compat=PI4):
+    def __init__(self, name, mode, compat=PI4, modules=None):
         x = audit.base(name, OWNER)
-        self.name = name; self.mode = mode; self.compat = compat; self.fx = x
+        self.name = name; self.mode = mode; self.compat = compat; self.fx = x; self.modules = modules
         self.files = dict(x.files); self.modes = dict(x.modes)
         # secrets that must never reach host/pre-adopt or git
         self.secrets = [x.L("psk"), x.L("hash"), x.c("salt"), x.L("keyblob"), x.c("keycomment"), x.c("history"), x.L("hostkey"), x.c("ssid")]
@@ -52,7 +55,7 @@ class Pi:
                    "udp UNCONN 0 0 0.0.0.0:68 0.0.0.0:*", "tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:*"],
             "docker": {"containers": [], "images": []}, "ufw": {"active": False, "rules": [], "defaults": {}, "logging": "low"}}
         self.stubs = ["systemctl", "systemd-run", "nmcli", "apt-get", "dpkg-query", "dpkg", "docker", "ufw", "sshd", "visudo", "usermod",
-                      "curl", "gpg", "rpi-eeprom-update", "udevadm", "findmnt", "lsblk", "ss", "ip", "nft"]
+                      "dpkg-deb", "curl", "gpg", "rpi-eeprom-update", "udevadm", "findmnt", "lsblk", "ss", "ip", "nft"]
     def f(self, path, content, mode=0o644): self.files[path] = content; self.modes[path] = mode
     def rm(self, path): self.files.pop(path, None); self.modes.pop(path, None)
     def conf(self, **kw): self.setup.update(kw)
@@ -76,18 +79,19 @@ class Pi:
             for f in fn:
                 src = os.path.join(dp, f); rel = os.path.relpath(src, os.path.join(kit, "stacks")); t = os.path.join(st, rel)
                 os.makedirs(os.path.dirname(t), exist_ok=True)
-                open(t, "w").write(render(open(src).read(), self.mode))
+                open(t, "w").write(render(open(src).read(), self.mode, self.modules))
         open(os.path.join(st, "host", "setup.conf"), "w").write("".join("%s=%s\n" % kv for kv in self.setup.items()))
         subprocess.run(["chown", "-R", "1000:1000", os.path.join(r, "home", OWNER)], check=True)
         json.dump(self.state, open(os.path.join(d, "state.json"), "w"), indent=1)
         json.dump({"name": self.name, "mode": self.mode, "stubs": self.stubs, "secrets": self.secrets, "compat": self.compat},
                   open(os.path.join(d, "meta.json"), "w"), indent=1)
 
-def fresh(name="fresh", mode="new", compat=PI4):
-    return Pi(name, mode, compat)
+def fresh(name="fresh", mode="new", compat=PI4, modules=None):
+    return Pi(name, mode, compat, modules)
 
-def messy(name="messy"):
-    x = Pi(name, "adopt")
+NO_HA = "vault admin pi-base pihole reports backups harden-pc"
+def messy(name="messy", modules=None):
+    x = Pi(name, "adopt", modules=modules)
     x.conf(STORAGE="sd", USB_ID="", UAS_QUIRK="no", TRIM="none", TRIM_LIMIT="", NTP_SERVER="")
     s = x.state
     s["rootsrc"], s["rootdisk"] = "/dev/mmcblk0p2", "mmcblk0"
@@ -107,6 +111,37 @@ def messy(name="messy"):
     x.f("etc/systemd/journald.conf.d/size.conf", "[Journal]\nSystemMaxUse=50M\n")
     x.f("etc/passwd", x.files["etc/passwd"] + "bob:x:1001:1001:Bob:/home/bob:/bin/bash\n")
     x.rm("etc/ssh/sshd_config.d/50-cloud-init.conf")
+    return x
+
+def trixie_dio(name="trixie-dio"):
+    """Debian 13 with Debian's own Docker, as on the Pi of run A (2026-12-20): docker.io is split into
+    docker.io, docker-cli and docker-buildx, and docker-buildx owns a file that docker-buildx-plugin ships."""
+    x = messy(name)
+    s = x.state
+    for p in ("docker-ce", "docker-ce-cli", "containerd.io", "docker-compose-plugin", "rpi-connect-lite"): s["packages"].pop(p)
+    s["packages"].update({"docker.io": "26.1.5", "docker-cli": "26.1.5", "docker-buildx": "0.13.1", "docker-compose": "2.26.1", "containerd": "1.7.24", "runc": "1.1.15"})
+    s["upgradable"] = ["libc6"]
+    s["owns"] = {"/usr/bin/docker": "docker-cli", "/usr/libexec/docker/cli-plugins/docker-buildx": "docker-buildx",
+                 "/usr/libexec/docker/cli-plugins/docker-compose": "docker-compose", "/usr/bin/containerd": "containerd", "/usr/bin/runc": "runc",
+                 "/usr/share/zsh/vendor-completions/_docker": "docker-cli"}
+    s["debfiles"] = {"docker-ce": ["/usr/bin/dockerd", "/usr/bin/docker-proxy", "/usr/lib/systemd/system/docker.service"],
+                     "docker-ce-cli": ["/usr/bin/docker", "/usr/share/zsh/vendor-completions/_docker"],
+                     "containerd.io": ["/usr/bin/containerd", "/usr/bin/runc", "/usr/bin/ctr"],
+                     "docker-buildx-plugin": ["/usr/libexec/docker/cli-plugins/docker-buildx"],
+                     "docker-compose-plugin": ["/usr/libexec/docker/cli-plugins/docker-compose"],
+                     "docker-ce-rootless-extras": ["/usr/bin/rootlesskit"]}
+    s["docker"]["containers"].append({"name": "oneshot", "image": "busybox:1.37", "running": False, "restart": "no", "ports": []})
+    x.rm("etc/apt/sources.list.d/docker.list"); x.rm("etc/apt/keyrings/docker.asc")
+    return x
+
+def run_a(name="run-a"):
+    """The firewall and module shape of the Pi of run A (2026-12-20): no ha and no claude-ha, UFW already active with
+    SSH and Samba allowed from anywhere, the adopted Pi-hole publishing its web UI on port 80."""
+    x = messy(name, NO_HA)
+    s = x.state
+    s["ufw"] = {"active": True, "rules": ["allow 22/tcp", "allow 445/tcp", "allow from 192.168.1.0/24 to any port 1883 proto tcp", "deny 23/tcp",
+                                          "allow from 10.9.0.0/24 to any port 9100 proto tcp"], "defaults": {}, "logging": "low"}
+    s["docker"]["containers"][0]["ports"] = ["0.0.0.0:80->80/tcp", "[::]:80->80/tcp", "0.0.0.0:53->53/tcp", "0.0.0.0:53->53/udp"]
     return x
 
 def wifi(name="wifi"):

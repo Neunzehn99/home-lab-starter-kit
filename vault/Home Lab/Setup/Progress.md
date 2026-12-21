@@ -30,7 +30,7 @@ Every rule or deviation agreed with the owner in a chat that is not in the notes
 
 ## Timing
 
-Start and end of each phase and every pause longer than 15 minutes, in local time ([[Start here]], rule 12). Every time has a source (command output, a time tool, the owner); without one the cell says `not timed`. Active time = span minus the pause rows.
+Start and end of each phase and every pause longer than 15 minutes, in local time, or in UTC with the label `UTC` on every time when the time zone is not known yet or the source gives UTC ([[Start here]], rule 12). Every time has a source (command output, a time tool, the owner); without one the cell says `not timed`. Active time = span minus the pause rows; when nobody was asked about pauses, the cell says `pauses not recorded`, never "no pause".
 
 | Phase or pause | Start | End | Active time | Source, notes |
 |---|---|---|---|---|
@@ -58,6 +58,7 @@ Start and end of each phase and every pause longer than 15 minutes, in local tim
 
 | What | SHA-256 | Source |
 |---|---|---|
+| The kit zip (published) | | kickstart prompt; checked before unpacking |
 | `Kit/KIT-SHA256SUMS` (published) | | kickstart prompt (also in the release notes and the message sent separately) |
 | `Working with Claude.md` (pin in the project instructions) | | its line in the checked `Kit/KIT-SHA256SUMS`, step 1.3 |
 | `Kit/pi.tgz` | | printed by render, step 1.8 |
@@ -114,6 +115,8 @@ Hosts and devices (D.1), one row each. How documented: `audit`, `UniFi export`, 
 | Host or device | Role | Address | Kind (OS, model) | How documented | Audit (version, time, counts line) or source | Note written |
 |---|---|---|---|---|---|---|
 | | | | | | | |
+
+Device checklists (D.1): for each device without an audit, one block here with the numbered rows of `Templates/Template Device.md` and the answers, kept until D.6 has written its note.
 
 ## Checklist
 

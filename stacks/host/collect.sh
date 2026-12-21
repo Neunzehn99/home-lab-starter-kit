@@ -12,6 +12,8 @@ get() {  # get <live file> <name in host/>
   if sudo test -e "$1"; then
     sudo cp "$1" "$D/$2"
     sudo chown "$(id -u):$(id -g)" "$D/$2"
+    # The boot partition is FAT: every file there shows as executable. In the repo they are plain text files.
+    case "$1" in /boot/firmware/*) chmod 0644 "$D/$2" ;; esac
   else
     echo "collect: $1 not present, skipped"
   fi

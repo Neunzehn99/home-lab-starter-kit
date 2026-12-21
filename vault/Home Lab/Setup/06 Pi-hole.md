@@ -12,7 +12,7 @@ Start Pi-hole, set its lists and daily export, test it, then make it the network
 **Adopt** ([[Setup/Progress]], Existing Pi says how Pi-hole came in):
 - **Container swap:** every step as written; 6.2a restores the v5 export from A.1.
 - **Not there before:** every step as written.
-- **Adopted container** (named `pihole`, its compose file stays where it was): 6.1 is replaced by the check below; 6.2 only if the password in 1Password `Pi-hole web` doesn't log in (then run the 6.2 box); 6.2a is skipped; 6.3: ask whether to keep the existing lists or switch to the kit's two (as in 6.2a step 5), and use the web address the audit shows (port 80 or 8080); 6.4 to 6.8 as written (6.6 and 6.7 are usually checks: the router may point at `{{PI_IP}}` already, but the IPv6 settings still apply). Never run `docker compose up` in `~/stacks/pihole` for an adopted container: it would collide with the running one. Updates of the adopted container happen in its own compose folder, outside the kit for now: record that under Open questions.
+- **Adopted container** (named `pihole`, its compose file stays where it was): 6.1 is replaced by the check below; 6.2 only if the password in 1Password `Pi-hole web` doesn't log in (then run the 6.2 box; with the audit finding `pihole.envpassword.pihole` see the paragraph below first); 6.2a is skipped; 6.3: ask whether to keep the existing lists or switch to the kit's two (as in 6.2a step 5), and use the web address with the port the container publishes (the firewall stage printed it, the audit's Ports section shows it: often 80, not the kit's 8080; the rendered [[Pi-hole]] note still says 8080 until step 11.5 corrects it); 6.4 to 6.8 as written (6.6 and 6.7 are usually checks: the router may point at `{{PI_IP}}` already, but the IPv6 settings still apply). Never run `docker compose up` in `~/stacks/pihole` for an adopted container: it would collide with the running one. Updates of the adopted container happen in its own compose folder, outside the kit for now: record that under Open questions.
 
 ```bash
 # Adopted Pi-hole: show its state, image, version and restart policy (changes nothing)
@@ -20,6 +20,15 @@ docker ps --filter name='^pihole$' --format '{{.Names}}: {{.Status}}, {{.Image}}
 ```
 
 - **Expect (adopted):** `pihole: Up ... (healthy)`, Pi-hole v6 versions, restart `unless-stopped` or `always`. Record the versions under Existing Pi; an older version than the kit's `image:` line is noted, not changed now.
+
+**Adopted container with its web password in the environment** (audit `pihole.envpassword.pihole`, decided in 1.4c). While the key `FTLCONF_webserver_api_password` (v5: `WEBPASSWORD`) is set, the 6.2 box asks twice and then refuses with `webserver.api.password set by environment variable`: nothing is changed, and the password stays what the compose file says. If the decision was to keep it: nothing to do, and 1Password `Pi-hole web` holds that value. If the decision was a hash instead of plain text: the user takes that one line out of the container's own compose file (name the key; never print the file or the value), recreates the container in its folder with the box below (DNS on this Pi is gone for some seconds: state it first, as for every DNS downtime), then runs the 6.2 box with a new generated password from 1Password. `<folder>` is the compose folder from the audit's Containers section.
+
+```bash
+# Recreate the adopted Pi-hole container from its own compose file after the password key was removed, and show its state
+cd <folder> && docker compose up -d && sleep 20 && docker ps --filter name='^pihole$' --format '{{.Names}}: {{.Status}}'
+```
+
+- **Expect:** `pihole: Up ... (healthy)` or `(health: starting)`; then 6.2.
 
 Boxes marked "Pi session" run in `ssh {{PI_HOST}}`. The image was already downloaded in Phase 5.
 
@@ -50,13 +59,52 @@ docker exec -it pihole pihole setpassword
 
 Only with **Rebuild: yes** and a Pi-hole export recorded in [[Setup/Progress]] (step R.3 of [[Setup/04B Rebuild an existing Pi]]). Brings back the old lists, groups, clients, local DNS records and CNAMEs. The upstream servers, the listening mode and the `pi.hole` answer stay as `compose.yml` sets them: those settings are fixed by the container's environment and an import can't change them.
 
-1. Open the web UI and log in with the password from 6.2:
+1. **A Pi-hole v6 export (`.zip`): import on the command line.** Four boxes; `<export file>` is the file in `pre-rebuild` with the hash recorded in Progress.
+
+**Windows** (PowerShell, normal):
+```powershell
+# Copy the export to the Pi's home folder
+scp "$env:USERPROFILE\Backups\{{PI_HOST}}\pre-rebuild\<export file>" "{{PI_HOST}}:pihole-import.zip"; if ($LASTEXITCODE -eq 0) { "copied" }
+```
+
+**macOS** (Terminal):
+```bash
+# Copy the export to the Pi's home folder
+scp "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Home Lab Backups/{{PI_HOST}}/pre-rebuild/<export file>" "{{PI_HOST}}:pihole-import.zip" && echo copied
+```
+
+- **Where:** Pi session, for the next three boxes.
+
+```bash
+# Show the hash of the copied export
+sha256sum ~/pihole-import.zip
+```
+
+- **Expect:** the hash recorded in R.3, all 64 characters. Another hash: stop and find out which file was copied; never import it.
+
+```bash
+# Import the export into the Pi-hole container (settings, lists, groups, clients, local DNS records)
+docker cp ~/pihole-import.zip pihole:/tmp/pihole-import.zip && docker exec pihole pihole-FTL --teleporter /tmp/pihole-import.zip
+```
+
+- **Expect:** a list of what was imported: the settings (`pihole.toml`), the DHCP leases and the block database's tables (lists, groups, clients, domains). Files of the old system that the container does not use (`etc/hosts`, the query database) are skipped; that is normal. A second run is harmless.
+- **If not:** an error from `pihole-FTL`: the file is not a v6 export; use the web import in 2.
+
+- **Separate yes:** this box deletes two files, both put there by this step: `~/pihole-import.zip` on the Pi and `/tmp/pihole-import.zip` inside the container. Give it only after the import's output has been read. The export itself stays in `pre-rebuild`.
+
+```bash
+# Delete the copied export on the Pi and inside the container (two files) and show that the first is gone
+rm ~/pihole-import.zip; docker exec pihole rm /tmp/pihole-import.zip; ls ~/pihole-import.zip 2>&1
+```
+
+- **Expect:** `No such file or directory`.
+
+2. **A Pi-hole v5 export (`.tar.gz`): import in the web UI.** The command line does not read the v5 format. Open the web UI, log in with the password from 6.2, then Settings → Teleporter → **Import**: choose the export from `pre-rebuild` (the file with the hash recorded in Progress), keep every part ticked, Import. If the Mac's file dialog greys the file out, switch the dialog to all files.
 
 ```text
 http://{{PI_IP}}:8080/admin
 ```
 
-2. Settings → Teleporter → **Import**: choose the export from `pre-rebuild` (the file with the hash recorded in Progress), keep every part ticked, Import. A v5 `.tar.gz` works too; if the Mac's file dialog greys it out, switch the dialog to all files.
 3. Run the box of **6.2 again**: the archive can carry the old password hash, which would replace the one just set. Log in again with the password from 1Password.
 4. Check what came over:
 
@@ -158,7 +206,7 @@ Three settings, one at a time:
 
 **Other router:** the first setting is usually on the LAN or DHCP server page ("DNS server", sometimes two fields: put `{{PI_IP}}` in the first and leave the second empty, never a public DNS server there, or devices use it to get around Pi-hole). If the router can't hand out another DNS server at all: stop here. This kit version has no path for that (Pi-hole as the DHCP server is planned, not built); record it in [[Kit Feedback]], and until then only devices set by hand use Pi-hole, as with `ROUTER_CHANGES=no`.
 
-Reload after each Apply and check. Don't change the router's own upstream DNS (the DNS servers the router itself asks; FRITZ!Box: Internet → Account Information → DNS server).
+After each Apply, open the same page again from the menu and read the value back. Don't change the router's own upstream DNS (the DNS servers the router itself asks; FRITZ!Box: Internet → Account Information → DNS Server). Read it once, though, also with `ROUTER_CHANGES=no`, and record it in [[Network]] (DNS flow, "The router's own lookups"), for IPv4 and IPv6: the provider's servers, other servers, or this Pi. It decides how guest-network lookups travel, and when it is this Pi, conditional forwarding in Pi-hole stays off ([[Pi-hole]]). Close the page with Cancel.
 
 **IPv6 DNS announcement.** Many routers also announce themselves as DNS server over IPv6 (in router advertisements, RDNSS, or through DHCPv6). Devices that prefer that server bypass Pi-hole without any sign of it. Pi-hole can't prevent this from its side while the router keeps announcing. So:
 

@@ -92,6 +92,9 @@ if cmd == "docker":
             cf = c.get("labels", {}).get("com.docker.compose.project.config_files", "<no value>" if c.get("labels") else "")
             lines.append("|".join(["/" + c["name"], mounts, nets, cf]))
         out("\n".join(lines) + "\n")
+    if args[:2] == ["inspect", "--format"] and args[2] == "{{range .Config.Env}}{{println .}}{{end}}" and len(args) == 4:
+        c = next((c for c in cs if c["name"] == args[3]), None)
+        if c: out("".join(e + "\n" for e in c.get("env", [])) + "\n")     # with their values: the audit must print names only
     NW = D.get("networks", [{"name": "bridge", "driver": "bridge", "ipam": [("172.17.0.0/16", "172.17.0.1")]},
                             {"name": "host", "driver": "host"}, {"name": "none", "driver": "null"}])
     if args == ["network", "ls", "-q"]: out("".join(SHA_ID(n["name"]) + "\n" for n in NW))

@@ -146,6 +146,11 @@ for a in $V_ADMIN_IPS; do
 done
 [ "$n" -le 4 ] || fail "ADMIN_IPS: more than 4 addresses"
 R_ADMIN_IPS="${V_ADMIN_IPS:-none}"
+# Claude's two SSH users are allowed only when their module is chosen: an entry for a user this setup
+# does not have would let that name log in the day someone creates it.
+CLAUDE_ALLOW=""
+if has_mod reports; then CLAUDE_ALLOW="$CLAUDE_ALLOW claude-ro@$V_CLIENT_IP"; fi
+if has_mod claude-ha; then CLAUDE_ALLOW="$CLAUDE_ALLOW claude-ha@$V_CLIENT_IP"; fi
 # DHCP_POOL is optional: without it the renderer cannot compare the fixed addresses with the pool
 POOL_NOTE="DHCP pool: not given, fixed addresses not compared with it"; POOL_WARN=""
 if [ -n "$V_DHCP_POOL" ]; then
@@ -185,6 +190,8 @@ if [ "$V_MODE" = adopt ]; then
   if has_mod ha && { has_mod reports || has_mod backups; } && [ "$V_HA_CONFIG" != "/home/$V_PI_USER/stacks/homeassistant/config" ]; then fail "MODE=adopt: HA_CONFIG outside the kit's folder works with reports or backups only in a later kit version (their scripts use the kit's folder)"; fi
 fi
 TODAY="$(date +%Y-%m-%d)"
+KIT_VERSION="$(tr -d ' \r\n' < "$KIT/VERSION" 2>/dev/null || true)"
+[[ "$KIT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || fail "Kit/VERSION missing or not a version: the kit is incomplete (check step 1.2)"
 echo "   all values valid; modules: $V_MODULES"
 echo "   vault location: $LOC"
 echo "   $POOL_NOTE"
@@ -193,12 +200,12 @@ printf '%s' "$POOL_WARN"
 render_file() {  # render_file <in> <out>
   sed -e "s#{{MODE}}#$V_MODE#g" -e "s#{{MODULES}}#$V_MODULES#g" -e "s#{{PI_HOST}}#$V_PI_HOST#g" -e "s#{{PI_USER}}#$V_PI_USER#g" -e "s#{{PI_IP}}#$V_PI_IP#g" \
       -e "s#{{LAN_CIDR}}#$V_LAN_CIDR#g" -e "s#{{CLIENT_IP}}#$V_CLIENT_IP#g" -e "s#{{ROUTER_IP}}#$V_ROUTER_IP#g" \
-      -e "s#{{CLIENT_IP_HELD}}#$V_CLIENT_IP_HELD#g" -e "s#{{ADMIN_IPS}}#$R_ADMIN_IPS#g" -e "s#{{ADMIN_ALLOW}}#$ADMIN_ALLOW#g" -e "s#{{ROUTER_NAME}}#$V_ROUTER_NAME#g" -e "s#{{ROUTER_KIND}}#$V_ROUTER_KIND#g" \
+      -e "s#{{CLIENT_IP_HELD}}#$V_CLIENT_IP_HELD#g" -e "s#{{ADMIN_IPS}}#$R_ADMIN_IPS#g" -e "s#{{ADMIN_ALLOW}}#$ADMIN_ALLOW#g" -e "s#{{CLAUDE_ALLOW}}#$CLAUDE_ALLOW#g" -e "s#{{ROUTER_NAME}}#$V_ROUTER_NAME#g" -e "s#{{ROUTER_KIND}}#$V_ROUTER_KIND#g" \
       -e "s#{{ROUTER_CHANGES}}#$V_ROUTER_CHANGES#g" -e "s#{{DHCP_POOL}}#$R_DHCP_POOL#g" \
       -e "s#{{MCP_SUBNET}}#$V_MCP_SUBNET#g" -e "s#{{CLAUDE_HA_UID}}#$V_CLAUDE_HA_UID#g" -e "s#{{TZ}}#$V_TZ#g" \
       -e "s#{{PC_OS}}#$V_PC_OS#g" -e "s#{{PC_USER}}#$V_PC_USER#g" -e "s#{{VAULT}}#$V_VAULT#g" -e "s#{{VAULT_PATH}}#$V_VAULT_PATH#g" -e "s#{{OWNER}}#$V_OWNER#g" -e "s#{{OP_VAULT}}#$V_OP_VAULT#g" \
       -e "s#{{HA_BACKUP_TIME}}#$V_HA_BACKUP_TIME#g" -e "s#{{PIHOLE_CONTAINER}}#$V_PIHOLE_CONTAINER#g" -e "s#{{HA_CONTAINER}}#$V_HA_CONTAINER#g" \
-      -e "s#{{HA_CONFIG}}#$V_HA_CONFIG#g" -e "s#{{TODAY}}#$TODAY#g" "$1" > "$2"
+      -e "s#{{HA_CONFIG}}#$V_HA_CONFIG#g" -e "s#{{TODAY}}#$TODAY#g" -e "s#{{KIT_VERSION}}#$KIT_VERSION#g" "$1" > "$2"
 }
 render_tree() {  # render_tree <src dir> <dst dir>
   local f rel

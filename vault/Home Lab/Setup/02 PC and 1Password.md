@@ -24,10 +24,10 @@ $ErrorActionPreference = "Stop"; $d = "{{VAULT_PATH}}\Home Lab\Kit\pc"; $bad = 0
 **macOS:**
 ```bash
 # Check the rendered files for this computer against their list (only problems are listed), and print the list's hash
-V="{{VAULT_PATH}}/Home Lab"; ( cd "$V/Kit/pc" && shasum -a 256 -c --quiet SHA256SUMS && echo "changed: 0"; echo "pc/SHA256SUMS: $(shasum -a 256 SHA256SUMS | cut -d' ' -f1)" )
+V="{{VAULT_PATH}}/Home Lab"; ( cd "$V/Kit/pc" && { n="$(shasum -a 256 -c SHA256SUMS 2>/dev/null | grep -vc ': OK$')"; shasum -a 256 -c --quiet SHA256SUMS; echo "changed: $n"; echo "pc/SHA256SUMS: $(shasum -a 256 SHA256SUMS | cut -d' ' -f1)"; } )
 ```
 
-- **Expect:** `changed: 0`, and the hash equals `Kit/pc/SHA256SUMS` in [[Setup/Progress]]. The Mac box runs in brackets (a subshell), so the Terminal window stays in the folder it was in.
+- **Expect:** `changed: 0`, and the hash equals `Kit/pc/SHA256SUMS` in [[Setup/Progress]]. Any other number comes with one line per changed or missing file above it. The Mac box runs in brackets (a subshell), so the Terminal window stays in the folder it was in.
 - **If not:** stop; something changed the kit after rendering. Find out what before continuing.
 
 ## 2.2 Programs
@@ -52,11 +52,11 @@ foreach ($id in "AgileBits.1Password", "RaspberryPiFoundation.RaspberryPiImager"
 Then, in Terminal:
 
 ```bash
-# Put Homebrew on the PATH for new Terminal windows (once), turn its analytics off, install uv, and 1Password and Raspberry Pi Imager if missing
-grep -q 'brew shellenv' ~/.zprofile 2>/dev/null || echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile; eval "$(/opt/homebrew/bin/brew shellenv)"; brew analytics off; brew install uv; [ -d /Applications/1Password.app ] || brew install --cask 1password; [ -d "/Applications/Raspberry Pi Imager.app" ] || brew install --cask raspberry-pi-imager; brew --version | head -1; command -v uv
+# Put Homebrew on the PATH for new Terminal windows (once), turn its analytics off, install uv, 1Password and Raspberry Pi Imager, each only if missing
+grep -q 'brew shellenv' ~/.zprofile 2>/dev/null || echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile; eval "$(/opt/homebrew/bin/brew shellenv)"; brew analytics off; command -v uv >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install uv; [ -d /Applications/1Password.app ] || brew install --cask 1password; [ -d "/Applications/Raspberry Pi Imager.app" ] || brew install --cask raspberry-pi-imager; brew --version | head -1; command -v uv
 ```
 
-- **Expect:** a Homebrew version and `/opt/homebrew/bin/uv`. Installing an app may ask for the Mac's password.
+- **Expect:** a Homebrew version and the path of `uv` (`/opt/homebrew/bin/uv` when this box installed it). A `uv` that is already on the computer is kept exactly as it is, never upgraded: another setup on this computer may depend on its version (`brew install` would upgrade an outdated one). Installing an app may ask for the Mac's password.
 
 ## 2.3 1Password settings
 
@@ -94,7 +94,9 @@ Create every item now, in the 1Password vault from `OP_VAULT` ([[Setup/Progress]
 - No home lab item of this setup sits in another vault (for example Personal, or the vault of another home lab), and no test items are mixed in.
 - An item kept under another name (the `Router` row) is recorded in [[Setup/Progress]] under Deviations as "item-name mapping".
 
-**Adopt** (`MODE: adopt`): `{{PI_HOST}} admin password`, `Pi-hole web` and `HA owner` get the **existing** passwords and login of the old Pi instead of generated ones; the user types them into 1Password, never into the chat. With `user.pi` (a new admin user, [[Setup/04A Adopt existing Pi]] A.3) the admin password is generated as usual. A password the user doesn't know any more is set new in 04A (sudo) or in Phases 6 and 7.
+**Modules:** the items `HA owner`, `HA claude-mcp` and `HA MCP token` are needed only with the module `ha` (the last two only with `claude-ha`), `Pi-hole web` only with `pihole`; leave out what this setup does not have. The three SSH key items are always created, whatever the modules: 2.6, 2.7 and 2.9 handle all three.
+
+**Adopt** (`MODE: adopt`): `{{PI_HOST}} admin password`, `Pi-hole web` and `HA owner` get the **existing** passwords and login of the old Pi instead of generated ones; the user types them into 1Password, never into the chat. With `user.pi` (a new admin user, [[Setup/04A Adopt existing Pi]] A.3) the admin password is generated as usual, and the old account gets an item of its own, `{{PI_HOST}} pi password (old)`, with the password `pi` has today: A.3 needs it for `sudo`, and the item is deleted when `pi` is locked ([[Open Tasks]]). A password the user doesn't know any more: the Pi's own (sudo) is set new in 04A; the Pi-hole web password is not needed for the export (R.1, way A) and is set in Phase 6; Home Assistant's in Phase 7.
 
 ## 2.5 Windows ssh-agent service off
 
@@ -129,7 +131,7 @@ $ErrorActionPreference = "Stop"; $ssh = "$env:USERPROFILE\.ssh"; New-Item -ItemT
 mkdir -p ~/.ssh && chmod 700 ~/.ssh && for k in "{{PI_HOST}}-admin|{{PI_HOST}} admin" "{{PI_HOST}}-claude-ha|{{PI_HOST}} claude-ha" "{{PI_HOST}}-claude-ro|{{PI_HOST}} claude-ro"; do f="${k%%|*}"; item="${k#*|}"; printf "In 1Password, copy the PUBLIC key of '%s', then press Enter here " "$item"; read -r _; v="$(pbpaste | head -n 1 | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"; if ! printf '%s' "$v" | grep -Eq '^ssh-ed25519 [A-Za-z0-9+/=]+( .*)?$'; then echo "Clipboard holds no ed25519 public key for $item"; break; fi; if [ -f ~/.ssh/"$f".pub ]; then if [ "$(tr -d '\r' < ~/.ssh/"$f".pub | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')" = "$v" ]; then echo "$f.pub unchanged (same key): $(ssh-keygen -lf ~/.ssh/"$f".pub)"; continue; fi; b=~/.ssh/"$f".pub.bak-$(date +%Y%m%d-%H%M%S); mv ~/.ssh/"$f".pub "$b" && echo "old $f.pub kept as ${b##*/}"; fi; printf '%s\n' "$v" > ~/.ssh/"$f".pub; echo "$f.pub written: $(ssh-keygen -lf ~/.ssh/"$f".pub)"; done
 ```
 
-- **Expect:** three lines `... .pub written: 256 SHA256:<fingerprint> <comment> (ED25519)`. Compare each `SHA256:...` value with the **fingerprint** field of that item in 1Password: every one must match its own item, and the three must differ from each other. (The first characters of a key prove nothing: every ed25519 public key starts the same.) When run again: `unchanged (same key)` with the same fingerprint. A line `old ... .pub kept as ....bak-<date>` means a file of that name existed with another key (an earlier attempt, or another home lab with the same host name): tell the user; nothing was deleted.
+- **Expect:** three lines `... .pub written: 256 SHA256:<fingerprint> <comment> (ED25519)` (`<comment>` reads `no comment` for a key generated in 1Password, which copies the public key without one; that is not a cut-off copy). Compare each `SHA256:...` value with the **fingerprint** field of that item in 1Password: every one must match its own item, and the three must differ from each other. (The first characters of a key prove nothing: every ed25519 public key starts the same.) When run again: `unchanged (same key)` with the same fingerprint. A line `old ... .pub kept as ....bak-<date>` means a file of that name existed with another key (an earlier attempt, or another home lab with the same host name): tell the user; nothing was deleted.
 - **If not:** an error names the key; run the box again. `... is not a public key file` instead of a fingerprint: the clipboard held something that starts like a key but is not a whole one; copy the public key again and run the box again (it replaces the file and keeps the broken one as `.bak-<date>`).
 
 ## 2.7 agent.toml
@@ -192,7 +194,7 @@ ssh-add -l
 SSH_AUTH_SOCK=~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock ssh-add -l
 ```
 
-- **Expect:** three lines with `(ED25519)` and the key names.
+- **Expect:** three lines with `(ED25519)` and the key names. On a computer whose `agent.toml` already offers other keys (box C of 2.7, an existing home lab), the three new keys appear among the existing ones. The agent prints each key's fingerprint next to its item name, so this list also proves that the `.pub` files of 2.6 belong to their 1Password items.
 - **If not:**
   - "The agent has no identities": a name or the vault in `agent.toml` doesn't match 1Password exactly. Compare letter by letter, fix the item name in 1Password (not the file), restart 1Password again.
   - "Error connecting to agent": SSH agent off in 1Password (2.3), or on Windows the Windows service still running (2.5).
@@ -213,4 +215,4 @@ $ErrorActionPreference = "Stop"; $c = "$env:USERPROFILE\.ssh\config"; if ((Test-
 V="{{VAULT_PATH}}/Home Lab"; C=~/.ssh/config; touch "$C" && chmod 600 "$C" && if grep -q '^Host {{PI_HOST}}$' "$C"; then echo "already present"; else { [ ! -s "$C" ] || [ -z "$(tail -c1 "$C")" ] || echo >> "$C"; } && cat "$V/Kit/pc/ssh_config_macos.txt" >> "$C" && echo added; fi; cat "$C"
 ```
 
-- **Expect:** `added` and the three `Host` blocks, each with one `IdentityFile` and `IdentitiesOnly yes` (Mac: plus `IdentityAgent`). The connection test comes in Phase 4.
+- **Expect:** `added` and the three `Host` blocks, each with one `IdentityFile` and `IdentitiesOnly yes` (Mac: plus `IdentityAgent`). The connection test comes in Phase 4. On a computer with an existing SSH config, look once at what stands above the new blocks: ssh takes the first value it finds for each option, so a `Host *` or `Match` block further up can override a setting of the new blocks without any message. Name what such a block sets (option names only) and whether it touches `IdentityFile`, `IdentitiesOnly`, `IdentityAgent`, `User` or `Port`; if it does, decide with the user before Phase 4.

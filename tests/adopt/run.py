@@ -54,7 +54,7 @@ def run(d, args, tty="ok\n", script=SB, shell=None):
     mounts = "\n".join([
         "mount --bind %s/etc /etc" % root, "mount --bind %s/home /home" % root, "mount --bind %s/boot /boot" % root,
         "mount --bind %s/var/lib/home-lab-kit /var/lib/home-lab-kit" % root, "mount --bind %s/var/backups/home-lab-kit /var/backups/home-lab-kit" % root,
-        "mount --bind %s /usr/local/sbin" % sb, "mount -t tmpfs tmpfs /tmp", "mount -t tmpfs tmpfs /sys/firmware",
+        "mount --bind %s /usr/local/sbin" % sb, "mount -t tmpfs tmpfs /tmp", "mkdir -p /var/cache/apt/archives", "mount -t tmpfs tmpfs /var/cache/apt/archives", "mount -t tmpfs tmpfs /sys/firmware",
         "mkdir -p /sys/firmware/devicetree/base", "printf '%s' > /sys/firmware/devicetree/base/compatible" % compat,
         "mount --bind %s/tty /dev/tty" % d])
     cmdline = shell or "exec bash %s %s" % (script, " ".join("'%s'" % a for a in args))
@@ -79,7 +79,7 @@ def mutating(c):
     if n == "systemctl": return a[:1] and a[0] in ("mask", "disable", "enable", "restart", "stop", "reload", "daemon-reload")
     if n in ("systemd-run", "usermod"): return True
     if n == "nmcli": return a[:2] in (["con", "mod"], ["con", "up"])
-    if n == "apt-get": return a[:1] in (["install"], ["full-upgrade"], ["purge"], ["remove"])
+    if n == "apt-get": return a[:1] in (["install"], ["full-upgrade"], ["purge"], ["remove"]) and "--download-only" not in a
     if n == "docker": return a[:1] in (["pull"], ["restart"], ["rm"], ["stop"])
     if n == "ufw": return not (a[:1] in (["status"], ["show"]) or a == ["status", "verbose"])
     if n == "udevadm": return True
@@ -467,6 +467,207 @@ def _(c):
     check(c, not bad, "changing calls on a kit-built Pi: %s" % bad)
     unknown(c, d)
 
+# ---------------------------------------------------------------- Debian 13 with Debian's docker.io (Pi 3 run A, 2026-12-20)
+TRX = None; TRX_CODE = None
+FAMILY = ["containerd", "docker-buildx", "docker-cli", "docker-compose", "docker.io", "runc"]
+def idx(mm, prefix): return next((i for i, x in enumerate(mm) if x.startswith(prefix)), -1)
+@case("A5 docker.io: held")
+def _(c):
+    global TRX, TRX_CODE
+    d = prepare(B.trixie_dio(), "trx"); run(d, ["--snapshot"]); TRX = d
+    open(os.path.join(d, "calls.log"), "w").close()
+    for extra in ([], ["--dry-run"]):
+        r, o = run(d, ["--stage", "base", "--only", "docker"] + extra)
+        check(c, r == 0, "exit %d: %s" % (r, o[-300:]))
+        check(c, "docker.repo" in held(o), "docker.repo not held: %s" % held(o))
+        m = re.search(r"Debian packages that go: (.*)", o)
+        check(c, m and m.group(1).split() == FAMILY, "packages that go: %s" % (m and m.group(1)))
+        check(c, "The standalone command docker-compose goes with them" in o, "docker-compose command not named")
+        check(c, re.search(r"^     pihole  restart: unless-stopped$", o, re.M) and re.search(r"^     oneshot  restart: no$", o, re.M), "restart policies not listed")
+        check(c, "STAGE FAILED" not in o, "failure block on a run that did not fail")
+    m = re.search(r"--accept dns-group=([0-9a-f]{6})", o); TRX_CODE = m.group(1) if m else None
+    check(c, TRX_CODE is not None, "docker.repo is not in the DNS group")
+    check(c, not [x for x in muts(d) if not x.startswith("usermod")], "changing calls while held: %s" % muts(d))
+    unknown(c, d)
+
+@case("A5 docker.io: replaced")
+def _(c):
+    d = clone(TRX, "trx-ok")
+    r, o = run(d, ["--stage", "base", "--only", "docker", "--accept", "dns-group=%s" % TRX_CODE])
+    check(c, r == 0, "exit %d: %s" % (r, o[-600:]))
+    cl = [" ".join(x for x in k if x not in ("-q", "-y")) for k in calls(d)]
+    dl, rm, ins = idx(cl, "apt-get install --download-only"), idx(cl, "apt-get remove"), idx(cl, "apt-get install docker-ce")
+    check(c, 0 <= dl < rm < ins, "order download %d, remove %d, install %d" % (dl, rm, ins))
+    check(c, rm >= 0 and sorted(cl[rm].split()[2:]) == FAMILY, "removed: %s" % (cl[rm] if rm >= 0 else None))
+    st = json.load(open(os.path.join(d, "state.json")))
+    check(c, all(p in st["packages"] for p in ["docker-ce", "docker-ce-cli", "containerd.io", "docker-buildx-plugin", "docker-compose-plugin"]), "new packages missing")
+    check(c, not any(p in st["packages"] for p in FAMILY), "Debian packages left")
+    check(c, st["units"]["docker.service"]["active"] == "active", "Docker not running at the end")
+    check(c, "file check: no installed package other than" in o, "file check line missing")
+    check(c, "STAGE FAILED" not in o and "ok: pihole healthy" in o, "failure block, or Pi-hole not checked")
+    unknown(c, d)
+
+@case("A5 docker.io: foreign owner")
+def _(c):
+    d = clone(TRX, "trx-foreign")
+    st = json.load(open(os.path.join(d, "state.json"))); st["packages"]["othertool"] = "1.0"; st["owns"]["/usr/bin/ctr"] = "othertool"
+    json.dump(st, open(os.path.join(d, "state.json"), "w"))
+    r, o = run(d, ["--stage", "base", "--only", "docker", "--accept", "dns-group=%s" % TRX_CODE])
+    check(c, r == 1 and "own files that the new Docker packages ship: othertool" in o, "foreign owner not refused (exit %d)" % r)
+    check(c, not [x for x in muts(d) if x.startswith("apt-get")], "packages changed: %s" % muts(d))
+    s1 = json.load(open(os.path.join(d, "state.json")))
+    check(c, s1["units"]["docker.service"]["active"] == "active" and "docker.io" in s1["packages"], "Docker touched")
+    check(c, "== STAGE FAILED at: Docker from Docker's apt repository" in o and "stopped with the ERROR above" in o, "failure block missing")
+    check(c, "is NOT running now" not in o, "claims Docker is down although it runs")
+    check(c, o.index("STAGE FAILED") < o.index("== Summary"), "failure block not above the summary")
+    for mode in ("download", "missing"):
+        d = clone(TRX, "trx-" + mode); st = json.load(open(os.path.join(d, "state.json")))
+        if mode == "download": st["apt_fail"] = "download"
+        else: st["deb_missing"] = ["docker-buildx-plugin"]
+        json.dump(st, open(os.path.join(d, "state.json"), "w"))
+        r, o = run(d, ["--stage", "base", "--only", "docker", "--accept", "dns-group=%s" % TRX_CODE])
+        check(c, r == 1 and "could not list the files of the new Docker packages" in o, "%s: not stopped (exit %d)" % (mode, r))
+        check(c, not [x for x in muts(d) if x.startswith("apt-get")], "%s: packages changed: %s" % (mode, muts(d)))
+
+@case("A5 failed stage says so")
+def _(c):
+    d = clone(TRX, "trx-fail"); st = json.load(open(os.path.join(d, "state.json"))); st["apt_fail"] = "install-docker"
+    json.dump(st, open(os.path.join(d, "state.json"), "w"))
+    r, o = run(d, ["--stage", "base", "--accept", "dns-group=%s" % TRX_CODE, "--accept", "boot.cmdline", "--accept", "boot.radios", "--accept", "svc.wpa", "--accept", "svc.serial", "--accept", "trim.timer"])
+    check(c, r == 100, "exit %d" % r)
+    check(c, "== STAGE FAILED at: Docker from Docker's apt repository (key fingerprint checked) (exit 100)" in o, "no STAGE FAILED line: %s" % o[-700:])
+    check(c, "stopped because a command failed" in o, "cause line missing")
+    m = re.search(r"accepted, NOT run: (.*)", o)
+    check(c, m and m.group(1).split() == ["boot.cmdline", "boot.radios", "docker.daemonjson"], "not-run list: %s" % (m and m.group(1)))
+    m = re.search(r"accepted and started \(the last one may be half done\): (.*)", o)
+    check(c, m and m.group(1).split()[-1] == "docker.repo", "started list: %s" % (m and m.group(1)))
+    check(c, "Docker ran before this stage and is NOT running now" in o, "Docker-down line missing")
+    check(c, o.index("STAGE FAILED") < o.index("== Summary"), "failure block not above the summary")
+    check(c, "base-partial" not in open(os.path.join(d, "root/var/lib/home-lab-kit/state")).read().split("accept")[-1], "stage marked after a failure")
+    # MODE=new: the same block, without the adopt lines
+    n = prepare(B.fresh("new-fail"), "new-fail"); st = json.load(open(os.path.join(n, "state.json"))); st["apt_fail"] = "install"
+    json.dump(st, open(os.path.join(n, "state.json"), "w"))
+    r, o = run(n, ["--stage", "base"])
+    check(c, r == 100 and "== STAGE FAILED at:" in o and "accepted" not in o.split("== Summary")[0].split("STAGE FAILED")[1], "MODE=new failure block wrong (exit %d)" % r)
+    # a refused option is not a failed stage
+    r, o = run(d, ["--stage", "base", "--accept", "nothing.here"])
+    check(c, r == 1 and "STAGE FAILED" not in o, "refused option reported as a failed stage")
+
+# ---------------------------------------------------------------- run A shape: UFW active with rules from anywhere, no ha (2026-12-20)
+RA = None; WIDE = {}
+def ufw_state(d): return json.load(open(os.path.join(d, "state.json")))["ufw"]
+@case("A6 ufw: wide rules held")
+def _(c):
+    global RA
+    d = prepare(B.run_a(), "run-a"); run(d, ["--snapshot"]); RA = d
+    setconf(d, LAN_PORTS="1883/tcp 445/tcp closed:5353/udp")
+    open(os.path.join(d, "calls.log"), "w").close()
+    r, o = run(d, ["--stage", "ufw", "--dry-run"])
+    check(c, r == 0, "dry run exit %d: %s" % (r, o[-500:]))
+    check(c, "kit ports (by module): 22/tcp 53/tcp 53/udp 80/tcp" in o, "kit ports: %s" % re.findall(r"kit ports.*", o))
+    check(c, "publishes it on 80, so the rule uses that (not 8080)" in o, "adopted web port not taken from Docker")
+    for rule in ("allow 22/tcp", "allow 445/tcp", "allow from 10.9.0.0/24 to any port 9100 proto tcp"):
+        m = re.search(r"HELD (fw\.rule\.[0-9a-f]{6}): existing rule 'ufw %s' lets traffic in from (.*?), not only from 192\.168\.1\.0/24\. Accept removes the rule: (.*)" % re.escape(rule), o)
+        if check(c, m is not None, "not held: %s" % rule): WIDE[rule] = (m.group(1), m.group(2), m.group(3))
+    check(c, len(held(o)) == 3, "held: %s" % held(o))
+    if len(WIDE) == 3:
+        check(c, WIDE["allow 22/tcp"][1] == "anywhere (IPv4 and IPv6)" and "still reaches it through the rule" in WIDE["allow 22/tcp"][2], "22: %s" % (WIDE["allow 22/tcp"],))
+        check(c, "still reaches it" in WIDE["allow 445/tcp"][2], "445 is in LAN_PORTS but not named as covered")
+        check(c, WIDE["allow from 10.9.0.0/24 to any port 9100 proto tcp"][1] == "10.9.0.0/24" and "closed for everyone afterwards" in WIDE["allow from 10.9.0.0/24 to any port 9100 proto tcp"][2], "9100 text wrong")
+    check(c, "existing UFW rules: 5, wider than the home network and not decided by a closed: entry: 3" in o, "count line: %s" % re.findall(r"existing UFW rules.*", o))
+    check(c, not muts(d), "changes in a dry run: %s" % muts(d))
+    # a real run without a decision: LAN rules are added, the wide ones stay and are held, no pause
+    r, o = run(d, ["--stage", "ufw"], tty="")
+    check(c, r == 0 and len(held(o)) == 3, "exit %d, held %s" % (r, held(o)))
+    rules = ufw_state(d)["rules"]
+    check(c, "allow 22/tcp" in rules and "allow 445/tcp" in rules, "a held rule was removed: %s" % rules)
+    check(c, not any(re.search(r"port (8123|5353|8080)\b", x) for x in rules), "rule for a module that was not chosen: %s" % rules)
+    check(c, any("port 80 proto tcp comment 'Pi-hole UI" in x for x in rules) and any("port 22 proto tcp" in x and "from 192.168.1.0/24" in x for x in rules), "kit rules missing: %s" % rules)
+    check(c, "there is no pause for a login test" in o and not any(x.startswith("systemd-run") for x in muts(d)), "pause or safety net although nothing was removed")
+    check(c, "ufw-partial" in open(os.path.join(d, "root/var/lib/home-lab-kit/state")).read(), "stage not marked partial with held rules")
+    unknown(c, d)
+
+@case("A6 ufw: wide rules removed")
+def _(c):
+    d = clone(RA, "run-a-acc")
+    acc = []
+    for rule in ("allow 22/tcp", "allow 445/tcp"): acc += ["--accept", WIDE[rule][0]]
+    setconf(d, LAN_PORTS="1883/tcp 445/tcp closed:5353/udp", KEEP=WIDE["allow from 10.9.0.0/24 to any port 9100 proto tcp"][0])
+    r, o = run(d, ["--stage", "ufw"] + acc)
+    check(c, r == 0, "exit %d: %s" % (r, o[-600:]))
+    mm = muts(d); rules = ufw_state(d)["rules"]
+    check(c, "allow 22/tcp" not in rules and "allow 445/tcp" not in rules, "wide rules still there: %s" % rules)
+    check(c, "allow from 10.9.0.0/24 to any port 9100 proto tcp" in rules and "stays open wider than the home network" in o, "KEEP rule removed or not reported")
+    check(c, "deny 23/tcp" in rules and "allow from 192.168.1.0/24 to any port 1883 proto tcp" in rules, "a rule that is not wide was touched")
+    net, dele, add = idx(mm, "systemd-run --on-active=5min --unit=ufw-rollback"), idx(mm, "ufw --force delete allow 22/tcp"), max(i for i, x in enumerate(mm) if x.startswith("ufw allow from"))
+    check(c, 0 <= net < dele and add < dele, "order: safety net %d, last LAN rule %d, first removal %d" % (net, add, dele))
+    check(c, "Safety net: 2 rule(s) are removed from a running firewall" in o and "rollback timer stopped" in o, "safety net lines missing")
+    check(c, "systemctl stop ufw-rollback.timer" in mm and not any(x in ("ufw enable", "ufw disable") for x in mm), "timer not stopped, or UFW toggled: %s" % mm)
+    check(c, not held(o) and ufw_state(d)["active"], "held %s" % held(o))
+    st = open(os.path.join(d, "root/var/lib/home-lab-kit/state")).read().splitlines()
+    check(c, st[-1].startswith("ufw ") , "stage not marked done: %s" % st[-1:])
+    unknown(c, d)
+
+@case("A6 ufw: failed test puts rules back")
+def _(c):
+    d = clone(RA, "run-a-fail")
+    setconf(d, LAN_PORTS="1883/tcp 445/tcp closed:5353/udp")
+    r, o = run(d, ["--stage", "ufw", "--accept", WIDE["allow 22/tcp"][0]], tty="fail\n")
+    check(c, r == 1 and "login test failed: the removed rule(s) are back (allow 22/tcp), UFW stays active as before" in o, "exit %d: %s" % (r, o[-400:]))
+    check(c, "allow 22/tcp" in ufw_state(d)["rules"] and ufw_state(d)["active"], "rule not back, or UFW off")
+    check(c, "== STAGE FAILED at: Firewall (UFW): rules (exit 1)" in o, "no failure block")
+    r, o = run(d, ["--stage", "ufw", "--accept", "fw.rule.000000"])
+    check(c, r == 1 and "fw.rule.000000: no such rule now" in o, "stale rule ID not refused")
+    setconf(d, LAN_PORTS="1883/tcp closed:445/tcp closed:5353/udp")
+    r, o = run(d, ["--stage", "ufw", "--accept", WIDE["allow 445/tcp"][0], "--dry-run"])
+    check(c, r == 1 and "no such rule now" in o and "closed:445/tcp removes the rule: ufw allow 445/tcp" in o, "a rule decided by closed: was also held")
+
+@case("A6 ufw: rules from Docker networks on the Pi stay")
+def _(c):
+    # The real rule set of a kit-style Pi (2026-12-21), in the test's addresses: five LAN rules and the kit's own ha-mcp rule,
+    # whose source is the ha-mcp Docker network (MCP_SUBNET 172.30.50.0/24 in the test values). Plus a rule from
+    # another Docker network of this host and one from a network that is not on the Pi.
+    d = clone(RA, "run-a-local")
+    st = json.load(open(os.path.join(d, "state.json")))
+    st["ufw"]["rules"] = ["allow from 192.168.1.0/24 to any port 22 proto tcp comment 'SSH LAN'",
+                          "allow from 192.168.1.0/24 to any port 8123 proto tcp comment 'Home Assistant'",
+                          "allow from 192.168.1.0/24 to any port 53 comment 'Pi-hole DNS (Docker, informational)'",
+                          "allow from 192.168.1.0/24 to any port 8080 proto tcp comment 'Pi-hole UI (Docker, informational)'",
+                          "allow from 192.168.1.0/24 to any port 5353 proto udp comment 'mDNS for HA discovery'",
+                          "allow from 172.30.50.0/24 to 192.168.1.10 port 8123 proto tcp comment 'HA from ha-mcp container'",
+                          "allow from 172.18.5.0/24 to any port 9000 proto tcp comment 'own app network'",
+                          "allow from 10.9.0.0/24 to any port 9100 proto tcp"]
+    st["docker"]["networks"] = [{"id": "b0b0b0b0b0b0", "subnet": "172.17.0.0/16"}, {"id": "o1o1o1o1o1o1", "subnet": "172.18.0.0/16"}, {"id": "v6v6v6v6v6v6", "subnet": "fd00:1::/64"}]
+    json.dump(st, open(os.path.join(d, "state.json"), "w"))
+    setconf(d, LAN_PORTS="1883/tcp 445/tcp closed:5353/udp")
+    r, o = run(d, ["--stage", "ufw", "--dry-run"])
+    check(c, r == 0, "exit %d: %s" % (r, o[-400:]))
+    check(c, "from a Docker network on this Pi (172.30.50.0/24), not wider than the home network, stays: 'ufw allow from 172.30.50.0/24 to 192.168.1.10 port 8123 proto tcp'" in o, "ha-mcp rule not recognised (MCP_SUBNET, network not running)")
+    check(c, "from a Docker network on this Pi (172.18.0.0/16)" in o, "rule from a Docker network of the host not recognised")
+    h = held(o)
+    check(c, len(h) == 1 and "10.9.0.0/24" in o.split("HELD " + h[0])[1].split("\n")[0], "held: %s" % h)
+    check(c, "existing UFW rules: 8, wider than the home network and not decided by a closed: entry: 1" in o, "count: %s" % re.findall(r"existing UFW rules.*", o))
+    # Docker down: the kit's ha-mcp network still counts through MCP_SUBNET; the other network is unknown now and held
+    st["units"]["docker.service"]["active"] = "inactive"; json.dump(st, open(os.path.join(d, "state.json"), "w"))
+    r, o = run(d, ["--stage", "ufw", "--dry-run"])
+    check(c, "Docker network on this Pi (172.30.50.0/24)" in o and len(held(o)) == 2, "Docker down: %s" % held(o))
+    unknown(c, d)
+
+@case("A6 sshd and new: users and ports by module")
+def _(c):
+    d = clone(RA, "run-a-sshd")
+    r, o = run(d, ["--stage", "sshd", "--dry-run"])
+    m = re.search(r"HELD ssh\.allowusers: first AllowUsers: (.*?) \(a user@address", o)
+    check(c, m and m.group(1).split() == ["kitadmin@192.168.1.20", "kitadmin@192.168.1.21", "claude-ro@192.168.1.20"], "AllowUsers: %s" % (m and m.group(1)))
+    n = prepare(B.fresh("new-min", modules="vault admin pi-base pihole harden-pc"), "new-min")
+    for st in STAGES:
+        r, o = run(n, ["--stage", st]); check(c, r == 0, "%s exit %d: %s" % (st, r, o[-300:]))
+    rules = ufw_state(n)["rules"]
+    check(c, [re.search(r"port (\d+)", x).group(1) for x in rules] == ["22", "53", "8080"], "MODE=new rules without ha: %s" % rules)
+    al = re.findall(r"^AllowUsers (.*)$", open(os.path.join(n, "root/etc/ssh/sshd_config.d/10-hardening.conf")).read(), re.M)
+    check(c, al == ["kitadmin@192.168.1.20 kitadmin@192.168.1.21"], "MODE=new AllowUsers without Claude modules: %s" % al)
+    unknown(c, n)
+
 # ---------------------------------------------------------------- check-base.sh with KEEP
 @case("check-base KEEP")
 def _(c):
@@ -481,6 +682,20 @@ def _(c):
     for label in ["host DNS", "avahi-daemon.service", "sshd passwordauthentication", "sshd permitrootlogin", "NOPASSWD rules"]:
         check(c, re.search(r"^FAIL  %s" % re.escape(label), o0, re.M) is not None, "without KEEP: %s not FAIL" % label)
         check(c, re.search(r"^INFO  %s.*\(kept: KEEP=" % re.escape(label), o1, re.M) is not None, "with KEEP: %s not INFO kept" % label)
+
+@case("check-base: rules from anywhere")
+def _(c):
+    ck = "/home/%s/stacks/host/check-base.sh" % OWNER
+    for name, src, want in (("cb-wide", RA, r"^FAIL  UFW rules open to any source, not only the home network: allow 22/tcp;allow 445/tcp$"),
+                            ("cb-lan", "/var/tmp/ad/run-a-acc", None)):
+        d = clone(src, name)
+        m = json.load(open(os.path.join(d, "meta.json"))); m["extra_stubs"] = ["vcgencmd", "dmesg", "lsusb", "timedatectl", "journalctl"]
+        json.dump(m, open(os.path.join(d, "meta.json"), "w"))
+        _, o = run(d, [], script=ck)
+        if want: check(c, re.search(want, o, re.M) is not None, "%s: %s" % (name, re.findall(r".*UFW.*", o)))
+        else:
+            check(c, re.search(r"^INFO  UFW rules open to any source \(kept: KEEP=fw\.rule\.<code> in setup\.conf\): allow from any|^OK    UFW: no rule lets traffic in from anywhere$", o, re.M) is not None, "%s: %s" % (name, re.findall(r".*UFW.*", o)))
+        unknown(c, d)
 
 print("problems: %d" % len(PROBLEMS))
 sys.exit(1 if PROBLEMS else 0)

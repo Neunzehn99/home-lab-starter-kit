@@ -54,9 +54,18 @@ scp ~/.ssh/{{PI_HOST}}-claude-ha.pub {{PI_HOST}}:stacks/ha-mcp/claude-ha.pub && 
 sudo bash ~/stacks/ha-mcp/setup.sh --block-egress
 ```
 
-- **Expect:** sections `User claude-ha` (uid `{{CLAUDE_HA_UID}}`), `Bridge`, `Secret path` ("generated (not shown)"), `Token file` ("ha-mcp.env written (0600)"), `sshd` ("sshd reloaded", then `AllowUsers now:` with one line per entry, the same entries as in 5.6: `{{PI_USER}}@{{CLIENT_IP}}`, any `ADMIN_IPS` entries, `claude-ro@{{CLIENT_IP}}`, `claude-ha@{{CLIENT_IP}}`), `UFW: HA reachable from the ha-mcp network`, `UFW: block ha-mcp egress` ending with `-A DOCKER-USER -s {{MCP_SUBNET}} -j DROP`, `Done`.
+- **Expect:** sections `User claude-ha` (uid `{{CLAUDE_HA_UID}}`), `Bridge`, `Secret path` ("generated (not shown)"), `Token file` ("ha-mcp.env written (0600)"), `sshd` ("sshd reloaded", then `AllowUsers now:` with one line per entry, the same entries as in 5.6: `{{PI_USER}}@{{CLIENT_IP}}`, any `ADMIN_IPS` entries, `claude-ro@{{CLIENT_IP}}` with the module `reports`, `claude-ha@{{CLIENT_IP}}`), `UFW: HA reachable from the ha-mcp network`, `UFW: block ha-mcp egress` ending with `-A DOCKER-USER -s {{MCP_SUBNET}} -j DROP`, `Done`.
 - A line `NOTE: the live 10-hardening.conf differed ...` means the file in `/etc` was not the one in `~/stacks/host`: compare the `AllowUsers now:` lines with what 5.6 showed and with any changed copy recorded under Deviations before going on.
 - It stops with a clear error if anything is missing, and restores the previous sshd config if the test fails. The secret path lives only in `ha-mcp.env` and `/etc/ha-mcp-bridge/url`: never in git, 1Password or a chat.
+- **A wrong or renewed token** (8.4 reports that ha-mcp cannot log in to Home Assistant, or the token was created again in 7.5): the script keeps an existing `ha-mcp.env` and does not ask again. Remove that one file with the box below, then run the box of this step again: it asks for the token and writes the file new, with the secret path it already has (that one lives in `/etc/ha-mcp-bridge/url` and is kept); 8.4 then starts the container with the new file.
+- **Separate yes:** this box deletes one file on the Pi, `~/stacks/ha-mcp/ha-mcp.env` (the token and a copy of the secret path; the next run of the setup box writes it again).
+
+```bash
+# Delete the token file so the setup script asks for the token again (one file) and show that it is gone
+rm ~/stacks/ha-mcp/ha-mcp.env; ls ~/stacks/ha-mcp/ha-mcp.env 2>&1
+```
+
+- **Expect:** `No such file or directory`.
 
 ## 8.4 Start ha-mcp
 
@@ -128,7 +137,7 @@ Then on the Pi. The user gets whatever uid is free (often 1002, because Raspberr
 
 ```bash
 # Check the sudo rule file and the copied key first, then create claude-ro (if missing) and install its report script, sudo rule, key and sshd block
-sudo visudo -cf ~/stacks/host/sudoers-20-claude-ro && test -s ~/claude-ro.pub && { id claude-ro >/dev/null 2>&1 || sudo adduser --disabled-password --comment "Claude read-only reports" claude-ro; } && (sudo gpasswd -d claude-ro users 2>/dev/null || true) && sudo install -o root -g root -m 0755 ~/stacks/host/pi-report /usr/local/sbin/pi-report && sudo install -o root -g root -m 0440 ~/stacks/host/sudoers-20-claude-ro /etc/sudoers.d/20-claude-ro && sudo visudo -c && sudo install -d -o root -g root -m 0755 /etc/ssh/authorized_keys && printf 'restrict %s\n' "$(tr -d '\r' < ~/claude-ro.pub)" | sudo tee /etc/ssh/authorized_keys/claude-ro >/dev/null && sudo chmod 0644 /etc/ssh/authorized_keys/claude-ro && sudo install -o root -g root -m 0644 ~/stacks/host/20-claude-ro.conf /etc/ssh/sshd_config.d/20-claude-ro.conf && sudo sshd -t && sudo systemctl reload ssh && id claude-ro && sudo sshd -T -C user=claude-ro,host=pc,addr={{CLIENT_IP}} | grep -iE '^(forcecommand|permittty|allowtcpforwarding|passwordauthentication) '
+sudo visudo -cf ~/stacks/host/sudoers-20-claude-ro && test -s ~/claude-ro.pub && { id claude-ro >/dev/null 2>&1 || sudo adduser --disabled-password --comment "Claude read-only reports" claude-ro; } && (sudo gpasswd -d claude-ro users >/dev/null 2>&1 || true) && sudo install -o root -g root -m 0755 ~/stacks/host/pi-report /usr/local/sbin/pi-report && sudo install -o root -g root -m 0440 ~/stacks/host/sudoers-20-claude-ro /etc/sudoers.d/20-claude-ro && sudo visudo -c && sudo install -d -o root -g root -m 0755 /etc/ssh/authorized_keys && printf 'restrict %s\n' "$(tr -d '\r' < ~/claude-ro.pub)" | sudo tee /etc/ssh/authorized_keys/claude-ro >/dev/null && sudo chmod 0644 /etc/ssh/authorized_keys/claude-ro && sudo install -o root -g root -m 0644 ~/stacks/host/20-claude-ro.conf /etc/ssh/sshd_config.d/20-claude-ro.conf && sudo sshd -t && sudo systemctl reload ssh && id claude-ro && sudo sshd -T -C user=claude-ro,host=pc,addr={{CLIENT_IP}} | grep -iE '^(forcecommand|permittty|allowtcpforwarding|passwordauthentication) '
 ```
 
 - **Expect:** `parsed OK` lines from visudo, `id` showing only its own group, then `forcecommand /usr/bin/sudo -n /usr/local/sbin/pi-report`, `permittty no`, `allowtcpforwarding no`, `passwordauthentication no`. The box can be run again: it creates the user only if it is missing and installs the same files again. No output after the first `parsed OK`: the key file `~/claude-ro.pub` is missing or empty; run the key box above again.

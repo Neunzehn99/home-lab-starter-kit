@@ -69,11 +69,6 @@ http://{{PI_IP}}:8123
 1. Create the owner account: name as the user likes, username and password from 1Password `HA owner`.
 2. Location: the home address or just the town; **time zone `{{TZ}}`**, units metric, currency as the user likes.
 3. Analytics: the user's choice. Devices found automatically: skip for now.
-4. Check right away that the **time zone** is `{{TZ}}` (Settings → System → General, or the page below). If HA still shows UTC, set it now, **before** the backups in 7.3 (a backup time chosen under UTC runs an hour off).
-
-```text
-http://{{PI_IP}}:8123/config/general
-```
 
 **What is there without anyone adding it.** Onboarding sets up a few integrations by itself (seen on 2026.12: Shopping list, Radio Browser and Google Translate text-to-speech; the last two use internet services when they are used). Home Assistant may also set up **Google Cast** and **Thread** on its own when it sees such devices on the network (the firewall allows mDNS from the home network). None of this is a fault. Don't add anything else now; step 11.5 lists what is there for the [[Home Assistant]] note.
 
@@ -135,14 +130,19 @@ Settings → People → **Add person**. The page directly:
 http://{{PI_IP}}:8123/config/person
 ```
 
-| Field | Value |
-|---|---|
-| Name | `Claude MCP` |
-| Allow person to login | on |
-| Username | `claude-mcp` |
-| Password | From 1Password `HA claude-mcp` |
-| Can only log in from the local network | on |
-| Administrator | on |
+These are two dialogs, one after the other (labels as on Home Assistant 2026.12; if a label differs, ask what the user sees). The second opens only when the switch in the first is turned on.
+
+| Dialog | Field | Value |
+|---|---|---|
+| 1. Add person | Name | `Claude MCP` |
+| 1. Add person | Allow login | on: this opens the dialog "Add user" |
+| 2. Add user | Display name | `Claude MCP` (filled in already) |
+| 2. Add user | Username | `claude-mcp` |
+| 2. Add user | Password, Confirm password | From 1Password `HA claude-mcp` |
+| 2. Add user | Local access only | on |
+| 2. Add user | Administrator | on |
+
+Finish with **Create** in the second dialog, then **Add** in the first. Check: open the person again; it shows the user `claude-mcp`. Close without saving.
 
 This also creates a person "Claude MCP" without devices: harmless. Claude needs administrator rights to read and change automations; its writes still need the user's OK each time.
 

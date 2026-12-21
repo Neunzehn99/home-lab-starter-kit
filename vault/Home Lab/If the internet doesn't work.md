@@ -14,7 +14,7 @@ For everyone in the household. Print this page and keep it near the router. Back
    - On a computer or phone in the home network, open **http://{{ROUTER_IP}}** (type the numbers; a name like "fritz.box" may not work right now)
    - Log in with the {{ROUTER_NAME}} password (ask {{OWNER}} if you don't have it)
    - Find the setting **Local DNS server** (the DNS server the router gives to all devices) and change `{{PI_IP}}` to `{{ROUTER_IP}}`, then **Apply** or **Save**. On a FRITZ!Box: Home Network → Network → Network Settings → **IPv4 settings**. On another router: TODO (the path from [[Network]], written in here before printing)
-   - Press **F5** to reload the page and check that the field now shows `{{ROUTER_IP}}` (the router sometimes drops a change on the first try; if so, enter it again)
+   - Open the same page again from the menu and check that the field now shows `{{ROUTER_IP}}` (the router sometimes drops a change on the first try; if so, enter it again)
    - Turn Wi-Fi off and on again on your devices (or restart them)
 3. **Tell {{OWNER}}.** Ad blocking is off until the Pi works again and the setting is changed back to `{{PI_IP}}`.
 

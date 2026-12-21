@@ -68,7 +68,7 @@ SSD (with adapter) into a **blue USB 3 port** of the Pi (NVMe: already on the HA
 - **Find the Pi** in the router's device list, by its name `{{PI_HOST}}` (it appears a minute or two after the first boot; note its current address). Never scan the network to find it.
 - **FRITZ!Box:** Home Network → Network → Network Connections → the entry `{{PI_HOST}}` → edit (pencil) → "Always assign this network device the same IPv4 address" on, address `{{PI_IP}}` → OK. On some models (seen on a 6690 Pro with FRITZ!OS 8.51) the setting is in the device's details on the Home Network tab and is called "Assign permanent IPv4 address".
 - **Other router:** the DHCP reservation (also called static lease, fixed or reserved address) for the Pi's entry ([[Setup/03 Router#Your router]]). A router without reservations can't be used with this kit version: stop and say so.
-- **Check:** reload the page; the entry still shows the setting with `{{PI_IP}}`.
+- **Check:** open the entry again (pencil); it still shows the setting with `{{PI_IP}}`. Close with Cancel.
 - **With `ROUTER_CHANGES=no`:** this is the one router change the setup needs. The router's owner makes it or agrees to it first; record who and when in [[Setup/Progress]].
 
 A new board means a new MAC address, so the reservation must be rebound.
@@ -105,7 +105,7 @@ ssh {{PI_HOST}} "hostname; hostname -I; tr -d '\0' < /proc/device-tree/model; ec
 
 - **Expect:** `{{PI_HOST}}`, `{{PI_IP}}` first in the address list (IPv6 addresses may follow: normal), the board model, `throttled=0x0`, and for a USB SSD the adapter line (tested adapter: `14b0:0206 ... StarTech`) and `Driver=uas` (changed in Phase 5).
 - **If not:**
-  - "REMOTE HOST IDENTIFICATION HAS CHANGED": the address was used by another device before. Run `ssh-keygen -R {{PI_IP}}` (and `ssh-keygen -R {{PI_HOST}}`) in the same window, then the box again.
+  - "REMOTE HOST IDENTIFICATION HAS CHANGED": the address was used by another device before. Run `ssh-keygen -R {{PI_IP}}` (and `ssh-keygen -R {{PI_HOST}}`) in the same window, then the box again. In a rebuild at the old Pi's address this is not an exception but certain: the new system has a new host key, so run the two lines before the first connection.
   - Permission denied: the agent check (2.8) and the `IdentityFile` lines in the SSH config (2.9).
   - `throttled` not `0x0`: the power supply or its cable is too weak; stop and fix that first. Reading the value: `0x50005` = under-voltage and throttling right now, and both have happened since boot; `0x50000` = both happened since boot but not at this moment (still a stop: it comes back under load). Any value with the last digit not `0` means it is happening now. Supplies: [[Setup/Hardware]] (Pi 5: 27W USB-C, Pi 4: 15W USB-C, Pi 3: 5.1V 2.5A micro-USB; a phone charger or a multi-port charger is usually the cause). Before swapping the supply, shut the Pi down cleanly, in the same window: `ssh {{PI_HOST}} "sudo poweroff"`, wait until the green light stops blinking, then unplug. After the swap run the box again: it must show `0x0`.
   - Adapter ID differs from what [[Setup/Progress]] expects: note it; detection in Phase 5 decides.

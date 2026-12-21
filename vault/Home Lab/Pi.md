@@ -9,7 +9,7 @@ Raspberry Pi `{{PI_HOST}}` running Docker. Back to [[Home Lab]].
 
 ## Hardware
 
-The hardware profile (boot disk, adapter, TRIM, network, Bluetooth) is in `~/stacks/host/setup.conf`, tracked in the config repo. [[Setup/Hardware]] lists what the kit was tested with.
+The hardware profile (boot disk, adapter, TRIM, network, Bluetooth) is in `~/stacks/host/setup.conf`, tracked in the config repo. Which kit version this setup was made with, and the values it was rendered with, are in `~/stacks/host/kit-install.conf` (no secrets): a later kit update or a restore starts from it. [[Setup/Hardware]] lists what the kit was tested with.
 
 | Item | Value |
 |---|---|
@@ -63,7 +63,7 @@ NVMe (`native`): no rule, no check; `fstrim.timer` only.
 ## Access
 
 - `ssh {{PI_HOST}}` from the admin computer; keys in 1Password (SSH agent). The SSH config has one key per host (`IdentitiesOnly yes`), because sshd allows only 3 attempts
-- `/etc/ssh/sshd_config.d/10-hardening.conf`: no root login, `MaxAuthTries 3`, no X11 or agent forwarding, `AllowUsers {{ADMIN_ALLOW}} claude-ro@{{CLIENT_IP}} claude-ha@{{CLIENT_IP}}` (the admin user logs in only from the admin computer, like Claude's two users; further admin computers from `ADMIN_IPS` in `site.conf`: {{ADMIN_IPS}}. A replacement admin computer takes over `{{CLIENT_IP}}`; from any other address the admin login is refused, and the way back in is a screen and keyboard on the Pi), `PasswordAuthentication no`, `KbdInteractiveAuthentication no`. Key-only login is set here, not only by Imager's `50-cloud-init.conf` (which stays), so a rebuild without Imager's option can't allow passwords
+- `/etc/ssh/sshd_config.d/10-hardening.conf`: no root login, `MaxAuthTries 3`, no X11 or agent forwarding, `AllowUsers {{ADMIN_ALLOW}}{{CLAUDE_ALLOW}}` (the admin user logs in only from the admin computer, like Claude's users, which are listed only with their module: `claude-ro` with `reports`, `claude-ha` with `claude-ha`; further admin computers from `ADMIN_IPS` in `site.conf`: {{ADMIN_IPS}}. A replacement admin computer takes over `{{CLIENT_IP}}`; from any other address the admin login is refused, and the way back in is a screen and keyboard on the Pi), `PasswordAuthentication no`, `KbdInteractiveAuthentication no`. Key-only login is set here, not only by Imager's `50-cloud-init.conf` (which stays), so a rebuild without Imager's option can't allow passwords
 - No access from outside the home network (no port forwarding, no VPN, no cloud connector)
 
 ### Claude HA access (claude-ha)

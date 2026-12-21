@@ -17,8 +17,8 @@ ALLOW = {
     "ufw": r"status|status numbered", "nft": r"list tables", "iptables": r"-S DOCKER-USER",
     "pihole": r"-v", "pihole-FTL": r"--config (dhcp\.active|dns\.upstreams)",
     "docker": r"version --format \{\{\.Server\.Version\}\}|compose version --short|ps -aq|inspect --format .+|image inspect --format \{\{range \.RepoDigests\}\}\{\{\.\}\} \{\{end\}\} \S+|exec \S+ (pihole -v|pihole-FTL --config (dhcp\.active|dns\.upstreams)|sed -n s/\^DHCP_ACTIVE=//p /etc/pihole/setupVars\.conf|sed -n s/\^PIHOLE_DNS_\[0-9\]\*=//p /etc/pihole/setupVars\.conf)|network ls -q|network inspect --format .+",
-    "git": r"--no-optional-locks -C \S+ (rev-parse --is-inside-work-tree|rev-parse --show-toplevel|status --porcelain|remote -v)",
-    "runuser": r"-u [a-z0-9_-]+ -- env HOME=\S+ git --no-optional-locks -C \S+ (rev-parse --is-inside-work-tree|rev-parse --show-toplevel|status --porcelain|remote -v)",
+    "git": r"--no-optional-locks -C \S+ (rev-parse --is-inside-work-tree|rev-parse --show-toplevel|status --porcelain|remote -v|tag -l pre-adopt)",
+    "runuser": r"-u [a-z0-9_-]+ -- env HOME=\S+ git --no-optional-locks -C \S+ (rev-parse --is-inside-work-tree|rev-parse --show-toplevel|status --porcelain|remote -v|tag -l pre-adopt)",
 }
 
 def manifest(root):

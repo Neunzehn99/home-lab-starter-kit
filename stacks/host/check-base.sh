@@ -106,6 +106,11 @@ kchk sudo.nopasswd.owner "NOPASSWD rules for $OWNER_EXPECTED" "${nop:-none}" non
 if [ -f /etc/sudoers.d/90-timestamp-tty ]; then okl "sudo timestamp per terminal (90-timestamp-tty)"; else bad "90-timestamp-tty missing"; fi
 if grep -q '^Status: active' <<<"$(ufw status)"; then okl "UFW active"; else bad "UFW not active"; fi
 if systemctl is-active --quiet ufw-rollback.timer; then bad "ufw-rollback.timer still active"; else okl "no UFW rollback pending"; fi
+# "LAN only": no allow or limit rule without a source address (one such rule covers IPv4 and IPv6)
+w="$( { ufw show added 2>/dev/null || true; } | grep -E '^ufw (route )?(allow|limit) ' | grep -vE ' from ([0-9]+\.|[0-9a-fA-F]*:)' | grep -v ' on lo' | sed -E "s/^ufw //; s/ comment '[^']*'\$//" | tr '\n' ';' || true)"
+if [ -z "$w" ]; then okl "UFW: no rule lets traffic in from anywhere"
+elif grep -q 'fw\.rule\.' <<<"${C[KEEP]:-}"; then info "UFW rules open to any source (kept: KEEP=fw.rule.<code> in setup.conf): ${w%;}"
+else bad "UFW rules open to any source, not only the home network: ${w%;}"; fi
 
 # Services
 for u in avahi-daemon.service avahi-daemon.socket; do kchk svc.avahi "$u" "$(systemctl is-enabled "$u" 2>/dev/null)" masked; done

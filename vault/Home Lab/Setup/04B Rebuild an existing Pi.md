@@ -11,14 +11,74 @@ Only when [[Setup/Progress]] says **Rebuild: yes** (decided in step 1.4 after th
 
 **What comes back:** Pi-hole's settings, lists, groups, clients, local DNS records and CNAMEs; Home Assistant's settings, users, integrations, automations, dashboards and history. **What doesn't:** Pi-hole's query history, add-ons (called apps in current Home Assistant) and their data, other services of the old system, Home Assistant backup locations on network storage. What happens to each add-on and service was decided in step 1.5 ([[Setup/Progress]], Existing Pi). If Pi-hole was the home's DHCP server, step 3.3 has already moved DHCP to the router.
 
-**Before R.1:** the backup folder on the admin computer gets a `pre-rebuild` folder for the files of this note. Windows: `%USERPROFILE%\Backups\{{PI_HOST}}\pre-rebuild`. Mac: iCloud Drive → `Home Lab Backups/{{PI_HOST}}/pre-rebuild`. Create it in Explorer or Finder. Nothing in it goes into the chat, git or a note.
+**Before R.1:** the backup folder on the admin computer gets a `pre-rebuild` folder for the files of this note. Windows: `%USERPROFILE%\Backups\{{PI_HOST}}\pre-rebuild`. Mac: iCloud Drive → `Home Lab Backups/{{PI_HOST}}/pre-rebuild`. Nothing in it goes into the chat, git or a note. An owner who keeps backups somewhere else (no iCloud Drive, a folder off the cloud) says so now: record the folder under Agreed for this setup in [[Setup/Progress]], and use it in place of the path in the boxes of this note; that is the one change to these boxes that needs no further OK. R.5 then follows that choice.
+
+**Windows** (PowerShell, normal):
+```powershell
+# Create the pre-rebuild folder for this note's files and show its path
+$p = "$env:USERPROFILE\Backups\{{PI_HOST}}\pre-rebuild"; New-Item -ItemType Directory -Force $p | Out-Null; (Get-Item $p).FullName
+```
+
+**macOS** (Terminal):
+```bash
+# Create the pre-rebuild folder for this note's files and show its path
+p="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Home Lab Backups/{{PI_HOST}}/pre-rebuild"; mkdir -p "$p" && ls -d "$p"
+```
+
+- **Expect:** the folder's path.
 
 ## R.1 Pi-hole export
+
+The export holds the web password hash and the client list. Two ways; the command line is the first choice for a Pi-hole v6 in a container (the audit's Pi-hole section shows version and container name), because it needs no browser and no web password.
+
+**A. Pi-hole v6 in a container, on the command line.** Three boxes: export on the Pi, copy to the admin computer, remove the copy on the Pi. Pi-hole itself is not changed.
+
+- **Where:** an SSH session on the old Pi, as the user the audit ran as. `<container>` is the container's name from the audit.
+
+```bash
+# Export the Pi-hole settings into ~/pihole-export.zip (Pi-hole is not changed) and show the file's size and hash
+sudo docker exec <container> sh -c 'd=$(mktemp -d) && trap "rm -rf $d" EXIT && cd "$d" && pihole-FTL --teleporter >/dev/null && cat ./*.zip' > ~/pihole-export.zip && chmod 600 ~/pihole-export.zip && ls -l ~/pihole-export.zip && sha256sum ~/pihole-export.zip
+```
+
+- **Expect:** one line for a file of some tens of kilobytes or more, then its SHA-256. The export is made in a temporary folder inside the container, which the same command removes again.
+- **If not:** a file of 0 bytes, or an error from `pihole-FTL`: the export failed (an older v6 build, or the container is not v6). Remove the empty file with the deletion box below and use way B.
+
+Then, on the admin computer (`<login>` is the old Pi's user and address as used in step 1.4b, for example `pi@192.168.1.5`):
+
+**Windows** (PowerShell, normal):
+```powershell
+# Copy the export into pre-rebuild under a name with the Pi's name, and show its hash
+$t = "$env:USERPROFILE\Backups\{{PI_HOST}}\pre-rebuild\pi-hole_{{PI_HOST}}_teleporter.zip"; scp "<login>:pihole-export.zip" $t; if ($LASTEXITCODE -eq 0) { (Get-FileHash -Algorithm SHA256 -LiteralPath $t).Hash.ToLower() }
+```
+
+**macOS** (Terminal):
+```bash
+# Copy the export into pre-rebuild under a name with the Pi's name, and show its hash
+t="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Home Lab Backups/{{PI_HOST}}/pre-rebuild/pi-hole_{{PI_HOST}}_teleporter.zip"; scp "<login>:pihole-export.zip" "$t" && shasum -a 256 "$t"
+```
+
+- **Expect:** the same hash as on the Pi, all 64 characters.
+
+Then remove the copy on the Pi (it holds the password hash and the client list).
+
+- **Where:** the SSH session on the old Pi.
+- **Separate yes:** this box deletes one file on the Pi, `~/pihole-export.zip`, which the first box of this step wrote. Give it only after the hashes matched.
+
+```bash
+# Delete the export from the Pi's home folder (one file) and show that it is gone
+rm ~/pihole-export.zip; ls ~/pihole-export.zip 2>&1
+```
+
+- **Expect:** `No such file or directory`.
+
+**B. In the browser** (Pi-hole v5, a native Pi-hole, or when way A fails).
 
 - **Where:** browser on the admin computer, the old Pi-hole's web interface (address and password as the user knows them, usually `http://<old Pi address>/admin`).
 - **Pi-hole v6:** Settings → Teleporter → **Export**. The browser saves `pi-hole_<name>_teleporter_<date>.zip`.
 - **Pi-hole v5:** Settings → Teleporter → **Backup**. The browser saves `pi-hole-<name>-teleporter_<date>.tar.gz`.
-- Move the file from Downloads into `pre-rebuild`. It holds the web password hash and the client list.
+- For a Pi-hole in a container, `<name>` is the container's ID (twelve characters), not the Pi's name. If Downloads holds exports of other Pi-holes, take the one with the time of this export.
+- Move the file from Downloads into `pre-rebuild` and put the Pi's name into the file name (for example `pi-hole_{{PI_HOST}}_<date>.zip`), so it cannot be mixed up later.
+- **Web password not known** (a 1Password item that does not log in, or none): never guess and never reset it here, because nothing on the Pi changes before the backups are proven. Use way A. If the audit shows `pihole.envpassword.<name>`, the password is the value of that key in the container's compose file: the owner reads it there and saves it in 1Password; Claude never prints the file or the value.
 
 ## R.2 Home Assistant backup
 
@@ -33,18 +93,18 @@ Copies the read-only backup checker from `Kit/pc` (checked against its hashes fi
 **Windows** (PowerShell, normal):
 ```powershell
 # Check Kit\pc, copy the backup checker to %USERPROFILE%\mcp, then check every file in pre-rebuild
-$ErrorActionPreference = "Stop"; $d = "{{VAULT_PATH}}\Home Lab\Kit\pc"; $bad = 0; foreach ($l in Get-Content "$d\SHA256SUMS") { $h, $p = $l -split '  ', 2; if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d $p.Substring(2))).Hash.ToLower() -ne $h) { "CHANGED: $p"; $bad++ } }; if ($bad) { throw "Kit\pc changed: stop" }; $m = "$env:USERPROFILE\mcp"; New-Item -ItemType Directory -Force $m | Out-Null; Copy-Item "$d\check-backup.ps1" $m -Force; $f = @(Get-ChildItem -File "$env:USERPROFILE\Backups\{{PI_HOST}}\pre-rebuild" | ForEach-Object { $_.FullName }); if (-not $f.Count) { throw "pre-rebuild is empty" }; powershell -ExecutionPolicy Bypass -File "$m\check-backup.ps1" $f
+$ErrorActionPreference = "Stop"; $d = "{{VAULT_PATH}}\Home Lab\Kit\pc"; $bad = 0; foreach ($l in Get-Content "$d\SHA256SUMS") { $h, $p = $l -split '  ', 2; if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $d $p.Substring(2))).Hash.ToLower() -ne $h) { "CHANGED: $p"; $bad++ } }; if ($bad) { throw "Kit\pc changed: stop" }; $m = "$env:USERPROFILE\mcp"; New-Item -ItemType Directory -Force $m | Out-Null; $t = "$m\check-backup.ps1"; if ((Test-Path -LiteralPath $t) -and ((Get-FileHash -Algorithm SHA256 -LiteralPath $t).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath "$d\check-backup.ps1").Hash)) { throw "STOP: $t exists and differs from the kit's copy: nothing was copied" }; Copy-Item "$d\check-backup.ps1" $m -Force; $f = @(Get-ChildItem -File "$env:USERPROFILE\Backups\{{PI_HOST}}\pre-rebuild" | ForEach-Object { $_.FullName }); if (-not $f.Count) { throw "pre-rebuild is empty" }; powershell -ExecutionPolicy Bypass -File "$m\check-backup.ps1" $f
 ```
 
 **macOS** (Terminal):
 ```bash
 # Check Kit/pc, copy the backup checker to ~/mcp, then check every file in pre-rebuild
-V="{{VAULT_PATH}}/Home Lab"; cd "$V/Kit/pc" && shasum -a 256 -c --quiet SHA256SUMS && mkdir -p ~/mcp && cp check-backup.sh ~/mcp/ && bash ~/mcp/check-backup.sh "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Home Lab Backups/{{PI_HOST}}/pre-rebuild/"*
+V="{{VAULT_PATH}}/Home Lab"; D="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Home Lab Backups/{{PI_HOST}}/pre-rebuild"; cd "$V/Kit/pc" && shasum -a 256 -c --quiet SHA256SUMS && mkdir -p ~/mcp && { [ ! -e ~/mcp/check-backup.sh ] || cmp -s check-backup.sh ~/mcp/check-backup.sh || { echo "STOP: ~/mcp/check-backup.sh exists and differs from the kit's copy: nothing was copied"; false; }; } && cp check-backup.sh ~/mcp/ && { [ -n "$(ls -A "$D" 2>/dev/null)" ] || { echo "pre-rebuild is empty or missing"; false; }; } && bash ~/mcp/check-backup.sh "$D"/*
 ```
 
 - **Expect:** one block per file, each ending in `RESULT: OK`. Pi-hole: `type: pihole-v6` or `pihole-v5`, `content: every member decompresses`. Home Assistant: `type: ha-backup`, today's `date`, `home assistant version`, `encrypted: yes` with `SecureTar v2` or `v3`, `database included: yes`, and the add-ons decided on in step 1.5.
 - **Record in [[Setup/Progress]] (Existing Pi):** per file its name, type and `sha256`, and for Home Assistant the version and encryption. A restore later uses only a file with exactly this hash (rule 17).
-- **If not:** `RESULT: FAIL` or a missing file means the download is broken or incomplete: delete it, repeat R.1 or R.2, check again. An add-on in the list that step 1.5 didn't decide on: decide it now. Never go on to R.8 with a FAIL.
+- **If not:** `STOP: ... check-backup ... exists and differs`: this computer already has a checker in `mcp` from another home lab or an earlier kit version, and the box did not overwrite it. Compare the two with the user (which version, changed on purpose?) before deciding which one stays. `pre-rebuild is empty`: R.1 and R.2 first. `RESULT: FAIL` or a missing file means the download is broken or incomplete: delete it, repeat R.1 or R.2, check again. An add-on in the list that step 1.5 didn't decide on: decide it now. Never go on to R.8 with a FAIL.
 - Mac: iCloud may keep only a placeholder of a file; the check downloads it first, which can take a moment.
 
 ## R.4 Key check (encrypted Home Assistant backup)
@@ -77,7 +137,7 @@ Compare `home assistant version` from R.3 with the tag in the `image:` line of `
 - **Other router:** the DNS server its DHCP server hands to devices, set back to the router's own address or to automatic ([[Setup/03 Router#Your router]]).
 - **With `ROUTER_CHANGES=no`:** the router was never changed, so there is nothing to set here. Devices with the old Pi's address typed in as DNS server go back to automatic, on each device.
 
-Reload (F5) and check. The IPv6 DNS options stay as they are. Devices with the old Pi's address typed in by hand as their DNS server (rare: some smart TVs, game consoles) lose name lookups until Phase 6; change them to automatic.
+Open the same page again from the menu and read the value back. The IPv6 DNS options stay as they are. Devices with the old Pi's address typed in by hand as their DNS server (rare: some smart TVs, game consoles) lose name lookups until Phase 6; change them to automatic.
 
 **Windows** (PowerShell, normal):
 ```powershell

@@ -17,6 +17,15 @@ All boxes run in the **Pi session** (`ssh {{PI_HOST}}`). The first `sudo` asks f
 
 No DNS impact for the household yet: Pi-hole doesn't run until Phase 6.
 
+**Optional, once, before 5.1: `cls` on the Pi.** Offer it and give the box only on the user's yes. It adds one line to the admin user's `~/.bashrc` (a small change on the Pi, the user's own choice), so `cls` empties the window on the Pi as it does on the admin computer. Without it, the hint next to each Pi box says `clear`. Record the answer in [[Setup/Progress]] (Decisions on site).
+
+```bash
+# Add a cls command to this account's shell (like cls on Windows), unless one exists, load it and show it
+grep -q "^alias cls=" ~/.bashrc 2>/dev/null || printf '%s\n' "alias cls='clear'" >> ~/.bashrc; source ~/.bashrc; type cls
+```
+
+- **Expect:** `cls is aliased to `clear'`. A second run adds nothing.
+
 ## 5.1 Detection
 
 - **What it does:** installs the SCSI tools needed to read the SSD adapter's facts, then runs the read-only detection. The detection changes nothing.
@@ -44,10 +53,10 @@ Then give the box that writes the file: the complete content of `setup.conf.exam
 cat > ~/stacks/host/setup.conf <<'EOF'
 <content of setup.conf with the agreed values>
 EOF
-cat ~/stacks/host/setup.conf
+cat ~/stacks/host/setup.conf; sha256sum ~/stacks/host/setup.conf
 ```
 
-- **Expect:** the file as agreed.
+- **Expect:** the file as agreed, then its SHA-256. A terminal can show a pasted block of many lines scrambled although the file is right (seen on macOS Terminal over SSH). The hash decides: with a shell of your own, compute the SHA-256 of the agreed content (with a final newline) and compare all 64 characters; without one, go through the `cat` output line by line with the user.
 
 ## 5.3 Dry run
 
@@ -56,7 +65,7 @@ cat ~/stacks/host/setup.conf
 sudo bash ~/stacks/host/setup-base.sh --stage base --dry-run
 ```
 
-- **Expect:** first line `setup.conf: ...` with the profile, `DRY RUN: nothing will be changed.`, then per step what it would do (`[dry-run] would ...`, file contents and diffs). A `would run:` line shows every argument the way the shell would need it typed: an argument with spaces has backslashes (`Wired\ connection\ 1` is one argument). An `ERROR:` about setup.conf names the wrong value: fix the file (5.2) and repeat.
+- **Expect:** first line `setup.conf: ...` with the profile, `DRY RUN: nothing will be changed.`, then per step what it would do (`[dry-run] would ...`, file contents and diffs). A `would run:` line shows every argument the way the shell would need it typed: an argument with spaces has backslashes (`Wired\ connection\ 1` is one argument). An `ERROR:` about setup.conf names the wrong value: fix the file (5.2) and repeat. `ok: smartmontools.service already disabled` in a dry run on a fresh system only means the package is not installed yet; the real run installs it and then decides about the service.
 - Walk through it with the user in plain words before 5.4.
 
 ## 5.4 Stage base
@@ -68,7 +77,8 @@ Takes 10 to 20 minutes (system update, Docker, image downloads); on a Raspberry 
 sudo bash ~/stacks/host/setup-base.sh --stage base
 ```
 
-- **Expect:** sections in this order: Host DNS (the session may freeze for a few seconds), Updates and packages, Automatic security updates, Unused services (Raspberry Pi Connect purged if it was installed, with the list of packages; with a USB-SATA adapter or an SD card also `smartmontools.service disabled`, because smartd finds no disk there), Journal, TRIM ("The limit is checked after the reboot"), Time server, Docker (`Docker key fingerprint 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 matches`, then the Docker version), Boot settings (old and new `cmdline.txt` line), Bootloader, Pull the pinned container images. Summary with no unexplained warnings. Last line: `Next: ... --stage sshd`.
+- **Expect:** sections in this order: Host DNS (the session may freeze for a few seconds), Updates and packages, Automatic security updates, Unused services (Raspberry Pi Connect purged if it was installed, with the list of packages; with a USB-SATA adapter or an SD card also `smartmontools.service disabled`, because smartd finds no disk there), Journal, TRIM ("The limit is checked after the reboot"), Time server, Docker (`Docker key fingerprint 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 matches`, then the Docker version), Boot settings (old and new `cmdline.txt` line), Bootloader, Pull the pinned container images. Summary with no unexplained warnings. Last line: `Next: ... --stage sshd`. One line from the package installation is harmless on a system without a SMART disk (an SD card, most USB adapters): `Could not execute systemctl:  at /usr/bin/deb-systemd-invoke`, printed while smartmontools is installed and its service cannot start.
+- **If a block `== STAGE FAILED at: <step>` appears** (in this or any later stage): the stage stopped in that step and nothing after it ran, whatever the summary below the block says. Stop, read the command output right above the block with the user and find the cause before running the box again.
 - **If the SSH connection drops** (usually during Host DNS or a large update): reconnect (`ssh {{PI_HOST}}`) and run the same box again.
 - **If the Docker key fingerprint doesn't match:** the script stops before installing Docker. Don't work around it; stop and ask for help.
 - Warnings to explain: "bootloader update available" (5.5); "containers already exist" (shouldn't happen on a fresh install).
@@ -98,7 +108,7 @@ From this stage on, `{{PI_USER}}` may log in over SSH only from the admin comput
 from="${SSH_CONNECTION%% *}"; case " {{CLIENT_IP}} {{ADMIN_IPS}} " in *" $from "*) sudo bash ~/stacks/host/setup-base.sh --stage sshd ;; *) echo "STOP: this session comes from ${from:-an unknown address}, not from {{CLIENT_IP}}. Nothing was changed." ;; esac
 ```
 
-- **Expect:** the diff of `10-hardening.conf`, then the effective settings: `permitrootlogin no`, `passwordauthentication no`, `kbdinteractiveauthentication no`, `maxauthtries 3`, `x11forwarding no`, `allowagentforwarding no`, and one `allowusers` line per entry: `allowusers {{PI_USER}}@{{CLIENT_IP}}` (one more `allowusers {{PI_USER}}@<address>` for each address in `ADMIN_IPS`), `allowusers claude-ro@{{CLIENT_IP}}`, `allowusers claude-ha@{{CLIENT_IP}}`. Then the pause: the user runs `ssh {{PI_HOST}} true` in a new PowerShell or Terminal window; no output = works → type `ok`.
+- **Expect:** the diff of `10-hardening.conf`, then the effective settings: `permitrootlogin no`, `passwordauthentication no`, `kbdinteractiveauthentication no`, `maxauthtries 3`, `x11forwarding no`, `allowagentforwarding no`, and one `allowusers` line per entry: `allowusers {{PI_USER}}@{{CLIENT_IP}}` (one more `allowusers {{PI_USER}}@<address>` for each address in `ADMIN_IPS`), `allowusers claude-ro@{{CLIENT_IP}}` only with the module `reports`, `allowusers claude-ha@{{CLIENT_IP}}` only with the module `claude-ha` (a Claude user whose module was not chosen has no entry). Then the pause: the user runs `ssh {{PI_HOST}} true` in a new PowerShell or Terminal window; no output = works → type `ok`.
 - **`STOP: this session comes from ...`:** the admin computer is not on `{{CLIENT_IP}}` right now (the reservation of 3.4 is not in effect yet, the computer is on Wi-Fi and cable with two addresses, or `CLIENT_IP` in `site.conf` is wrong). Nothing was changed. Fix the address first (3.4; renew the lease or reconnect, then open a new Pi session); don't widen the list to make the box pass.
 - **On `fail`:** the script restores the previous config and reloads sshd. Find out why with the user before trying again.
 - Imager's `50-cloud-init.conf` stays; the hardening file sorts first and wins anyway.
@@ -121,7 +131,7 @@ sudo bash ~/stacks/host/setup-base.sh --stage sudo
 sudo bash ~/stacks/host/setup-base.sh --stage ufw
 ```
 
-- **Expect:** `IPv6 filtered too (IPV6=yes)`, rules added, "Safety net: UFW switches itself off again in 5 minutes", `UFW enabled`, then the pause: in a new PowerShell or Terminal window `ssh {{PI_HOST}} true` → `ok` → `rollback timer stopped` and the rule list (22, 8123, 53, 8080, 5353 from `{{LAN_CIDR}}`).
+- **Expect:** `IPv6 filtered too (IPV6=yes)`, rules added, "Safety net: UFW switches itself off again in 5 minutes", `UFW enabled`, then the pause: in a new PowerShell or Terminal window `ssh {{PI_HOST}} true` → `ok` → `rollback timer stopped` and the rule list, all from `{{LAN_CIDR}}`: 22 always, 53 and 8080 with the module `pihole`, 8123 and 5353 only with the module `ha`. A port whose module was not chosen has no rule.
 - **If the connection hangs:** wait 5 minutes; UFW turns itself off, then reconnect and find the cause with help.
 - Docker-published ports (Pi-hole 53 and 8080) bypass UFW; their rules are for documentation. Home Assistant uses the host network, so UFW does filter 8123.
 
@@ -165,7 +175,7 @@ sudo bash ~/stacks/host/check-base.sh
   - `memory cgroup off`: check `cat /boot/firmware/cmdline.txt` ends with `cgroup_enable=memory`; some kernels had regressions. Note it in [[Open Tasks]]; ha-mcp then runs without its memory limit.
   - `wlan interfaces` not 0 on a Pi 5: the overlays need the `-pi5` variants; get help.
   - `failed units`: show `systemctl --failed` and `journalctl -u <unit> -n 30` with the user.
-- "boots in the journal: 1" is normal now; the earlier boot shows only from the next reboot on.
+- "boots in the journal: 1" is normal now; the earlier boot shows only from the next reboot on. On an adopted system the number can be higher: Debian kept its journal on disk before the kit's setting, so earlier boots are there already.
 
 ## 5.11 First commit
 
@@ -174,5 +184,5 @@ sudo bash ~/stacks/host/check-base.sh
 cd ~/stacks && git init -q -b main && git config --global user.name "{{PI_USER}}" && git config --global user.email "{{PI_USER}}@{{PI_HOST}}.local" && ./save.sh "Base setup: profile, sshd, sudo, UFW, journal, TRIM, Docker, boot settings" && git log --oneline
 ```
 
-- **Expect:** `collect: ... not present, skipped` lines for files of later phases, then one commit in `git log`.
+- **Expect:** `collect: ... not present, skipped` lines for files of later phases, then one commit in `git log`. The commit includes `host/kit-install.conf`, the record of the kit version and the site values (see [[Pi]]).
 - From now on, every change under `~/stacks` ends with `cd ~/stacks && ./save.sh "<what changed>"`: double quotes, no single quotes and no `!` in the message.

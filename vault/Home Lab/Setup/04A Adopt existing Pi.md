@@ -9,6 +9,8 @@ Only with `MODE: adopt` in [[Setup/Progress]] (decided in step 1.4). Takes over 
 
 **Module · Needs:** `pi-base`, needs `admin`. A.1 parts as in [[Setup/04B Rebuild an existing Pi]]; A.3 only with `user.pi`; A.5 only with `stacks.foreign`; A.16 only for a container swap.
 
+**Before A.1:** Phase 3 comes first, also in adopt. Its steps 3.1, 3.3 and 3.4 belong to `pi-base` (with `ROUTER_CHANGES=no` all three only read); a plan that lists Phases 1 and 2 and then this note has left them out.
+
 **How held items work.** Each stage prints `HELD <ID>: <what it would do>` for every change it didn't make, and a summary. For each one, the user decides:
 - **accept:** the next run of that stage gets `--accept <ID>` and makes the change (recorded on the Pi).
 - **keep:** the ID goes into `KEEP=` in `~/stacks/host/setup.conf`; the stage leaves it alone from then on, and `check-base.sh` reports it as `INFO kept` instead of `FAIL`.
@@ -19,7 +21,7 @@ A stage is done when its summary shows `held: 0`. Items that can interrupt the h
 
 ## A.1 Backups off the Pi
 
-Steps R.1 to R.5 of [[Setup/04B Rebuild an existing Pi]] as written, for what runs on the old Pi (R.1 if Pi-hole runs there, R.2 and R.4 if Home Assistant runs there). The folder is the same `pre-rebuild` folder. R.6 to R.8 are not part of adopt.
+Steps R.1 to R.5 of [[Setup/04B Rebuild an existing Pi]] as written, for what runs on the old Pi (R.1 if Pi-hole runs there, R.2 and R.4 if Home Assistant runs there). The folder is the same `pre-rebuild` folder. R.6 to R.8 are not part of adopt. R.1's way A runs over the login the Pi has today (with `user.pi`: as `pi`); the export file it writes into that home folder and removes again is the only thing on the Pi that this step touches.
 
 - **Record** in [[Setup/Progress]] (Existing Pi): each file with `RESULT: OK` and its SHA-256, the key check. Rule 18: nothing on the Pi changes before this is recorded.
 
@@ -28,7 +30,7 @@ Steps R.1 to R.5 of [[Setup/04B Rebuild an existing Pi]] as written, for what ru
 - **Goal:** the router reserves `{{PI_IP}}` for the old Pi, so no other device can be given its address.
 - **FRITZ!Box:** Home Network → Network → Network Connections → the old Pi's entry (by name or by address `{{PI_IP}}`) → edit → "Always assign this network device the same IPv4 address" on (some models: "Assign permanent IPv4 address" in the device's details), address `{{PI_IP}}` → OK.
 - **Other router:** the DHCP reservation for the Pi's entry ([[Setup/03 Router#Your router]]).
-- **Check:** reload and check. With `ROUTER_CHANGES=no` the router's owner makes this one change or agrees to it first.
+- **Check:** open the entry again; it shows the setting with `{{PI_IP}}`. Close with Cancel. With `ROUTER_CHANGES=no` the router's owner makes this one change or agrees to it first.
 
 The Pi keeps its address; nothing restarts. If the audit showed `net.static.*` (address set on the Pi), that setting stays as it is; the reservation keeps the router from handing the address to another device.
 
@@ -44,7 +46,9 @@ sudo useradd -m -s /bin/bash -G sudo {{PI_USER}} && sudo passwd {{PI_USER}}
 ```
 
 - **Run once:** a second run stops with `useradd: user '{{PI_USER}}' already exists` and does not ask for the password. If the password still has to be set, the user runs `sudo passwd {{PI_USER}}` in that session.
-- **Expect:** `password updated successfully`. Then `exit`.
+- **Expect:** `password updated successfully`. Then `exit`. sudo does not ask for pi's password when `pi` has a rule for sudo without a password (the audit's `sudo.nopasswd.owner`, or the old default file `010_pi-nopasswd`); then only `passwd` asks, twice.
+- **Record now** in [[Setup/Progress]] (Existing Pi, decisions): "`pi` and its sudo rule stay as they are until `pi` is locked ([[Open Tasks]], added in A.11)". After this step the audit calls that rule `sudo.nopasswd.pi` (DECIDE); the sudo stage leaves other accounts alone, so this line is the decision the second audit in A.15 is compared with.
+- `{{PI_USER}}` is in the group `sudo` only. It is not in `video`, so `vcgencmd` without sudo fails for it with `Can't open device file`; the kit's checks that need it run with sudo.
 
 ## A.4 The kit's key on the Pi
 
@@ -69,13 +73,25 @@ ssh {{PI_USER}}@{{PI_IP}} "umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_
 Then the check through the kit's SSH config (same box on both systems; 1Password asks to approve the `{{PI_HOST}} admin` key):
 
 ```powershell
-# Connect by name with the kit's key and show name, address, model, power state and boot disk
-ssh {{PI_HOST}} "hostname; hostname -I; tr -d '\0' < /proc/device-tree/model; echo; vcgencmd get_throttled; lsblk -d -o NAME,TRAN,SIZE"
+# Connect by name with the kit's key only (no password fallback) and show name, address, model, power state and boot disk
+ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no {{PI_HOST}} "hostname; hostname -I; tr -d '\0' < /proc/device-tree/model; echo; vcgencmd get_throttled 2>&1; lsblk -d -o NAME,TRAN,SIZE"
 ```
 
-- **Expect:** `{{PI_HOST}}`, `{{PI_IP}}` first, the board from the audit, `throttled=0x0`, the boot disk. "REMOTE HOST IDENTIFICATION HAS CHANGED" can't be right here (same Pi): stop and find out why. Permission denied: the agent check (2.8) and the SSH config (2.9).
+- **Why the two options:** on an adopted Pi password logins stay on until A.10. Without the options, ssh falls back to the password when the key is not accepted, and the check prints every expected line although the key was never used (seen in the kit's first adopt run).
+- **Expect:** no password prompt; `{{PI_HOST}}`, `{{PI_IP}}` first, the board from the audit, `throttled=0x0`, the boot disk. `Can't open device file: /dev/vcio_gencmd` in place of the `throttled` line is fine: the account is not in the group `video` (a new admin user from A.3 is not), and `check-base.sh` reads the power state with sudo in A.13. `Permission denied (publickey)`: the key was not accepted; go back to box 1 of this step, never on with a password. "REMOTE HOST IDENTIFICATION HAS CHANGED" can't be right here (same Pi): stop and find out why. Permission denied: the agent check (2.8) and the SSH config (2.9).
 
 From now on the Pi steps run in a **Pi session**: `ssh {{PI_HOST}}` in its own window.
+
+**Optional, once: `cls` on the Pi.** Not before this point: the backups of A.1 are proven and the admin session exists. Offer it and give the box only on the user's yes. It adds one line to `{{PI_USER}}`'s `~/.bashrc`, so `cls` empties the window on the Pi as it does on the admin computer; without it, the hint next to each Pi box says `clear`. Record the answer in [[Setup/Progress]] (Existing Pi).
+
+- **Where:** Pi session.
+
+```bash
+# Add a cls command to this account's shell (like cls on Windows), unless one exists, load it and show it
+grep -q "^alias cls=" ~/.bashrc 2>/dev/null || printf '%s\n' "alias cls='clear'" >> ~/.bashrc; source ~/.bashrc; type cls
+```
+
+- **Expect:** `cls is aliased to `clear'`. A second run adds nothing.
 
 ## A.5 A foreign ~/stacks (only with `stacks.foreign`)
 
@@ -111,7 +127,7 @@ sudo apt-get install -y -q git && sudo bash ~/stacks/host/setup-base.sh --snapsh
 
 ## A.9 Stage base
 
-1. Dry run: shows what would run, every held item with its diff, and the DNS group with its code and downtime.
+1. Dry run: shows what would run, every held item with its diff, and the DNS group with its code and downtime. With Debian's own Docker (`docker.io`), the `docker.repo` item also names every Debian package that goes, says when the standalone command `docker-compose` goes with them, and lists each container with its restart policy.
 
 ```bash
 # Show what the base stage would do and which items it would hold, changing nothing
@@ -119,7 +135,8 @@ sudo bash ~/stacks/host/setup-base.sh --stage base --dry-run
 ```
 
 2. Go through every `HELD` line with the user, one at a time, with the reference table below. Record each answer (accept or keep) under Existing Pi in [[Setup/Progress]]. Kept items: setup.conf box of 5.2 with the IDs in `KEEP=`.
-3. **DNS group.** Tell the household before it runs and state the downtime the dry run printed. If the group contains `docker.repo` or `apt.upgrade` (Docker restarts or is reinstalled, Pi-hole is down for minutes): move the household DNS to the router first, with the table of R.7 in [[Setup/04B Rebuild an existing Pi]], and back to `{{PI_IP}}` after step 4 (first row of the table in 6.6). Otherwise announcing it is enough.
+3. **DNS group.** The downtime the dry run prints assumes that this Pi-hole is the network's DNS server. Check that first ([[Network]], or what the router hands out): if the devices get another DNS server, nobody but this Pi notices the gap, and the rest of this step does not apply. If it is the network's DNS: tell the household before it runs and state the downtime. If the group contains `docker.repo` or `apt.upgrade` (Docker restarts or is reinstalled, Pi-hole is down for minutes): move the household DNS to the router first, with the table of R.7 in [[Setup/04B Rebuild an existing Pi]], and back to `{{PI_IP}}` after step 4 (first row of the table in 6.6). Otherwise announcing it is enough.
+   With `docker.repo` on `docker.io`, also go through its two lists with the user before accepting: a container whose restart policy is `no` stays stopped after the change until it is started by hand, and anything that calls `docker-compose` (a script, a cron job) has to be changed to `docker compose`.
 4. The run, with every accepted item. Replace `<accept options>` with `--accept <ID>` for each accepted ID and `--accept dns-group=<code>` if the group was accepted (the code from the dry run).
 
 ```bash
@@ -127,8 +144,8 @@ sudo bash ~/stacks/host/setup-base.sh --stage base --dry-run
 sudo bash ~/stacks/host/setup-base.sh --stage base <accept options>
 ```
 
-- **Expect:** the sections of 5.4, `accepted:` with exactly the IDs given, `held: 0`, and with the DNS group a wait for Pi-hole's health status that ends healthy. Last line: `Next: ... --stage sshd`.
-- **If not:** "the DNS group is now <other code>": its items changed since the dry run (for example new Docker packages in the update list); show the list again, decide again. Held items left: decide them, run the box again (it is idempotent). Pi-hole not healthy after the wait: [[If the internet doesn't work]], then find the cause before anything else.
+- **Expect:** the sections of 5.4, `accepted:` with exactly the IDs given (count them: an ID that is missing did not run), `held: 0`, no block that starts with `== STAGE FAILED`, and with the DNS group a wait for Pi-hole's health status that ends healthy. With `docker.repo` on `docker.io`: `ok: file check: ...`, then `changed: removed ...` with the packages the dry run named, then `changed: Docker installed`. Last line: `Next: ... --stage sshd`.
+- **If not:** `== STAGE FAILED at: <step>`: the stage stopped in that step and nothing after it ran. Stop here, whatever the summary below it says. The block names the accepted items that did not run and says when Docker ran before and is down now (then every container on this Pi is down: if this Pi-hole is the network's DNS, [[If the internet doesn't work]] first). Read the command output right above the block with the user, find the cause, and only then run the box again. "these installed packages own files that the new Docker packages ship" or "could not list the files of the new Docker packages": nothing was removed and Docker runs as before; decide with the user what the named package is for before anything else. "the DNS group is now <other code>": its items changed since the dry run (for example new Docker packages in the update list); show the list again, decide again. Held items left: decide them, run the box again (it is idempotent). Pi-hole not healthy after the wait: [[If the internet doesn't work]], then find the cause before anything else.
 - Bootloader warning: step 5.5 as written.
 
 ## A.10 Stage sshd
@@ -167,22 +184,27 @@ sudo bash ~/stacks/host/setup-base.sh --stage sudo <accept options>
 
 The firewall turns on only when every port reachable from the network is decided.
 
-1. First run: it stops before changing anything and prints a line `LAN_PORTS=... DECIDE:<port>`.
+1. First run, as a dry run: it changes nothing and prints the plan. `kit ports (by module):` lists what the kit opens for the home network with this setup's modules (SSH always; 53 and the Pi-hole web port with `pihole`; 8123 and 5353 only with `ha`). For an adopted Pi-hole container the web port is the one Docker publishes (a line says so), not 8080. A line `LAN_PORTS=... DECIDE:<port>` names every other port that needs a decision. If UFW has rules already (the audit's `fw.ufw.on`), every existing rule that lets traffic in from more than `{{LAN_CIDR}}` is a `HELD fw.rule.<code>` line, with what happens to the port when the rule is removed. A rule whose source is a Docker network on this Pi (the kit's own ha-mcp network `{{MCP_SUBNET}}`, or a network of a container here) is not held: that traffic starts on the Pi itself. It gets a line `from a Docker network on this Pi (...) ... stays`.
 
 ```bash
-# List the network ports the firewall needs a decision for, changing nothing
-sudo bash ~/stacks/host/setup-base.sh --stage ufw
+# Show the firewall plan: kit ports, ports to decide and existing rules wider than the home network, changing nothing
+sudo bash ~/stacks/host/setup-base.sh --stage ufw --dry-run
 ```
 
 2. For each `DECIDE:` entry: which program listens (Ports section of the audit), what it is for, and the user's choice: `N/proto` (reachable from the home network) or `closed:N/proto` (not reachable; existing allow rules for it are removed). `closed:` is refused for a port Docker publishes: that container's port mapping decides, not the firewall. Write the line into `LAN_PORTS=` with the box of 5.2.
-3. Run the stage again: as in 5.8, with the 5-minute automatic rollback and the login test.
+3. For each `HELD fw.rule.<code>` line: show the user the rule and where it lets traffic in from (a rule without a source means from anywhere, over IPv4 and IPv6, which matters as soon as the Pi has a public IPv6 address or a port is forwarded). The kit's promise is "home network only", so the default is to remove it: `--accept fw.rule.<code>`. The line says whether the home network still reaches the port afterwards through a kit rule or a `LAN_PORTS` entry; if it says the port is closed for everyone afterwards and the home network needs it, add the port to `LAN_PORTS` first. To leave a rule open on purpose: its ID into `KEEP=` (5.2 box) and an accepted-risk line in [[Decisions]]. Record each answer under Existing Pi in [[Setup/Progress]]. Run the dry run of step 1 again until it shows no `DECIDE:` entry and only the held rules that were just decided.
+4. The run. Replace `<accept options>` with `--accept fw.rule.<code>` for each rule to remove (nothing if there is none).
 
 ```bash
-# Turn on the firewall with the decided ports and a 5-minute automatic rollback, pauses for a login test
-sudo bash ~/stacks/host/setup-base.sh --stage ufw
+# Apply the firewall: LAN rules for the kit ports and LAN_PORTS, accepted wide rules removed, pauses for a login test
+sudo bash ~/stacks/host/setup-base.sh --stage ufw <accept options>
 ```
 
-- **Expect:** as in 5.8, plus one rule per `LAN_PORTS` entry and removed rules for `closed:` ports. A second firewall (`fw.nft` and the others) stops the stage unless it is in `KEEP=`: one firewall is enough; decide with the user which stays.
+- **Expect, UFW was off:** as in 5.8 (safety net, `UFW enabled`, the login test, `rollback timer stopped`), plus one rule per `LAN_PORTS` entry.
+- **Expect, UFW was already active:** `logging left as it is`, the LAN rules (`Skipping adding existing rule` for those that exist), then one of two endings. Rules are removed (accepted `fw.rule.<code>` or `closed:` ports): "Safety net: <n> rule(s) are removed from a running firewall", one `changed: ufw rule removed: ...` per rule, the pause for the login test from a new window → `ok` → `rollback timer stopped`. Nothing is removed: `UFW already active: rules were only added, so there is no pause for a login test`. In both cases UFW is never switched off and on.
+- **Expect, always:** `held: 0`, and in the rule list at the end no `ALLOW IN` line whose source is `Anywhere` or `Anywhere (v6)` except for rules in `KEEP=`. Read that list with the user line by line; it is the proof of "home network only".
+- **If not:** `held:` above 0: a wide rule is not decided; decide it and run again. `fw.rule.<code>: no such rule now`: the rules changed since the dry run, or a `closed:` entry decides that rule; take the ID out and run the dry run again. "login test failed: the removed rule(s) are back": the stage restored them and UFW runs as before; find out why the login failed (is this computer inside `{{LAN_CIDR}}`?) before trying again. If the session hangs after rules were removed: wait 5 minutes, UFW switches itself off, reconnect and find the cause.
+- A second firewall (`fw.nft` and the others) stops the stage unless it is in `KEEP=`: one firewall is enough; decide with the user which stays.
 
 ## A.13 Bootloader, reboot, check
 
@@ -192,10 +214,10 @@ Steps 5.5 (only if offered; a Pi 3 has no bootloader EEPROM and shows INFO), 5.9
 
 ```bash
 # Record the adopted base in the config repo and show the history
-cd ~/stacks && ./save.sh "Adopt: base, sshd, sudo and UFW stages, kept items in setup.conf" && git log --oneline --decorate
+cd ~/stacks && ./save.sh "Adopt: base, sshd, sudo and UFW stages" && git log --oneline --decorate
 ```
 
-- **Expect:** a third commit above `pre-adopt`. No `git init` here: A.8 created the repo.
+- **Expect:** a third commit above `pre-adopt`. No `git init` here: A.8 created the repo. Kept items, if there are any, are in `host/setup.conf` (`KEEP=`), which this commit includes, as it includes `host/kit-install.conf`, the record of the kit version and the site values (see [[Pi]]).
 
 ## A.15 Audit again
 
@@ -234,7 +256,7 @@ rm ~/audit-after.txt; ls ~/audit-after.txt 2>&1
 
 - **Expect:** `No such file or directory`.
 
-- Compare `audit-after.txt` with `audit-before.txt` and tell the user what changed. **Expect:** every remaining DECIDE finding is a kept item, a port in `LAN_PORTS` or a decision recorded in [[Setup/Progress]]. Anything else: explain and decide before Phase 6.
+- Compare `audit-after.txt` with `audit-before.txt` and tell the user what changed. **Expect:** `stacks.adopted` in place of `stacks.none`; `ports.lan`, `fw.ufw.on` and `docker.daemonjson` now say that the kit's stage has run; no `fw.ufw.wide` unless a wide rule is in `KEEP=`; no `run.leftover`. Every remaining DECIDE finding is a kept item, a port in `LAN_PORTS` or a decision recorded in [[Setup/Progress]] (with `user.pi`, the `sudo.nopasswd.pi` decision recorded in A.3; a `pihole.envpassword.<name>` decision from 1.4c). Anything else: explain and decide before Phase 6.
 
 ## A.16 Container swap (only for a Pi-hole v5 container)
 
@@ -274,7 +296,7 @@ Only when a stage failed or the user asks (rule 4); never as a box next to a ste
 | `svc.serial` | Masks the serial console | accept, unless a cable console is used |
 | `remote.rpi-connect`, `remote.rpi-connect-lite` | Removes Raspberry Pi Connect (remote access from outside) | accept; keep only with an accepted-risk line |
 | `trim.timer` | Disables the TRIM timer (`TRIM=none`) | as the profile says |
-| `docker.repo` (DNS group when replacing `docker.io`) | Docker from Docker's checked repository; `docker.io` means a reinstall with a restart (images, containers and volumes stay) | accept |
+| `docker.repo` (DNS group when replacing `docker.io`) | Docker from Docker's checked repository. With `docker.io`: Debian's Docker packages (named in the item) are removed and Docker's are installed, Docker stops and starts, images, containers and volumes stay. Before anything is removed the stage downloads the new packages and checks that no other installed package owns one of their files. The standalone `docker-compose` command goes; containers with restart policy `no` stay stopped | accept, after going through the two lists (A.9 step 3) |
 | `docker.daemonjson` | The kit's `/etc/docker/daemon.json` (log limits); Docker restarts | accept, unless the diff shows a setting in use (data folder, registry) |
 | `boot.cmdline` | `cmdline.txt` (memory cgroup, UAS quirk) at the next reboot | accept |
 | `boot.radios` | Wi-Fi and Bluetooth off in `config.txt` | as `NET` and `BLUETOOTH` say |

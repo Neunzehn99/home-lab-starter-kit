@@ -6,7 +6,7 @@ What you keep is more than the Pi: a Claude that knows your setup from precise n
 
 ## Status
 
-**Pre-release, partially tested.** `v2.0.0-beta.1` has been tested on mock systems, on Linux, macOS and Windows PowerShell 5.1, and in one full `new` run on a real Raspberry Pi 3 with a Mac as the admin computer. `adopt` has never run on a real Pi, `new` has not run on a Pi 4 or 5 with this version, and nobody has taken `docs` mode from start to finish yet. Expect rough edges: untested means you may be the first on that path, which usually costs time rather than the result. Claude says so at the start of the setup, and more strongly before it touches an existing Pi. What has and hasn't been tested is listed in [Tested](#tested).
+**Pre-release, partially tested.** `v2.0.0-beta.2` fixes what the first real runs of `v2.0.0-beta.1` found: one `new` and one `adopt` run on a real Raspberry Pi 3 with a Mac as the admin computer, and one `docs` run by an outside owner on Windows. The fixes were tested against mock systems, on Linux, macOS and Windows PowerShell 5.1, and the riskiest one also against real packages; no full run has used beta.2 yet, and `new` has not run on a Pi 4 or 5 with v2. Expect rough edges: untested means you may be the first on that path, which usually costs time rather than the result. Claude says so at the start of the setup, and more strongly before it touches an existing Pi. What has and hasn't been tested is listed in [Tested](#tested).
 
 Use it if a few hours of troubleshooting on a Pi that's in use doesn't worry you. Don't use it to learn Linux from scratch on the one device your household depends on.
 
@@ -178,12 +178,22 @@ Accepted risks, stated so you can decide:
 
 ## Tested
 
-Tested with this release:
+Tested with this release (beta.2):
 
 - Renderers on Linux, macOS (bash 3.2) and Windows PowerShell 5.1, with identical output
 - `setup-base.sh`, `audit.sh`, the backup checks, the UniFi export and the Claude Desktop config tools against mock systems with stubbed tools and planted secrets that must never appear in the output
 - The command boxes in the notes: all of them parse under bash, zsh and Windows PowerShell 5.1, and the boxes that move the kit folder away at the end ran for real on macOS and Windows
-- One full `new` run on a real Raspberry Pi 3 Model B (1GB, SD card, Raspberry Pi OS Lite 64-bit Trixie), with an Apple Silicon Mac (macOS 27.3) as the admin computer and Claude Opus 5.5: all four stages of `setup-base.sh`, Pi-hole, Home Assistant, ha-mcp with the SSH bridge, the health reports, backups with a restore check, and the handover. The run's findings were fixed afterwards. The fixes were tested on mock systems and in part on the same Pi; the full run was not repeated
+- The replacement of Debian's own Docker by Docker's packages in `adopt` (the step that failed in the `adopt` run below) with real `apt` and `dpkg`: on Ubuntu 24.04, whose Docker is split the same way, and against the real package contents of Debian 13 and Docker for 64-bit ARM. Not on a Pi, and without containers running
+- The firewall rule check of `adopt` against the real rule set of a running kit-style Pi (it found and now leaves alone the kit's own rule for the ha-mcp container)
+
+Tested with `v2.0.0-beta.1`, findings fixed in beta.2:
+
+- One full `new` run on a real Raspberry Pi 3 Model B (1GB, SD card, Raspberry Pi OS Lite 64-bit Trixie), with an Apple Silicon Mac (macOS 27.3) as the admin computer and Claude Opus 5.5: all four stages of `setup-base.sh`, Pi-hole, Home Assistant, ha-mcp with the SSH bridge, the health reports, backups with a restore check, and the handover
+- One `adopt` run on the same Pi 3, made messy by hand (Debian's own Docker, password logins, a firewall open to any address, a Pi-hole container, Samba, an MQTT broker), through the four base stages and the second audit. It found two serious problems: the Docker replacement failed on Debian 13 and left Docker down, and existing firewall rules open to any address were kept. Both are fixed in beta.2; the `adopt` run was not repeated
+- A rebuild of the same Pi from the backups of the `new` run: the Pi-hole export imported on the command line, Home Assistant from a fresh backup with the manual restore script (the original backups could not be opened because their key had not been kept), Claude's access and the backup pull working again unchanged
+- One `docs` run from start to finish by an outside owner: Windows 11 Home with Windows PowerShell 5.1; `audit.sh --docs` on a Raspberry Pi 4 and a Pi 5 (Raspberry Pi OS on Debian 12) and a Pi 3B+ with a 32-bit appliance image (Raspbian 11); the UniFi export on a UDM Pro; a FRITZ!Box 7590 AX documented from screenshots
+- `check-backup` and the manual restore script on real Home Assistant Container backups (2026.12, encrypted)
+- Claude Desktop downloading and checking the zip by itself, on a Mac and on Windows 11
 - `audit.sh` (both modes) and the hardware detection read-only on a real Raspberry Pi 4 (Trixie, USB SSD), and `audit.sh --docs` on the Pi 3
 - The Windows UniFi export against a real UniFi gateway (UDM Pro, UniFi Network 11.1.61)
 - FRITZ!Box 7690 (FRITZ!OS 8.51) for all router steps and a Windows admin computer from start to finish, both in a real setup of the previous kit version. The router steps have since been rewritten by goal and the Windows scripts have changed. With this version, a FRITZ!Box 6690 Pro (FRITZ!OS 8.51) was used for the Pi's address reservation only
@@ -191,28 +201,38 @@ Tested with this release:
 **What "not tested" means here.** Not "doesn't work", and not "will work": nobody has run that path on real hardware with this version, so you would be the first. The list holds two kinds:
 
 - **No prepared path** (another router, another USB adapter, a host that isn't Raspberry Pi OS in `docs` mode). The kit states the goal of each step and Claude works out the way for your device from the manufacturer's documentation. Expect more manual steps and more time, not a dead end.
-- **A prepared path that has only run against mock systems** (`adopt` on a real Pi, `new` on a Pi 4 or 5, the automatic undo). The scripts exist and pass their tests, but real hardware finds what mocks don't.
+- **A prepared path that has only run against mock systems** (the beta.2 fixes to `adopt` on a real Pi, `new` on a Pi 4 or 5, the automatic undo). The scripts exist and pass their tests, but real hardware finds what mocks don't.
 
-The one full run with this version reached the end, and its findings were fixed afterwards. What protects you either way: one step per message, an expected result for each, a stop on any mismatch, a dry run and a second-window test before the risky stages, and in `adopt` backups off the Pi before the first change. When a step doesn't fit your setup, Claude adapts it with you and drafts a report. That is how an entry moves from this list to the one above.
+The real runs above used beta.1 and their findings were fixed in beta.2; no full run has used beta.2 yet. What protects you either way: one step per message, an expected result for each, a stop on any mismatch, a dry run and a second-window test before the risky stages, and in `adopt` backups off the Pi before the first change. When a step doesn't fit your setup, Claude adapts it with you and drafts a report. That is how an entry moves from this list to the one above.
 
 Not tested yet:
 
-- `adopt` on a real Pi
-- `docs` mode from start to finish, and `audit.sh --docs` on anything but Raspberry Pi OS Trixie (Bookworm, 32-bit, Ubuntu and other Debian-family hosts)
+- The beta.2 changes to `adopt` on a real Pi (the Docker replacement with running containers, removing firewall rules from a running firewall), and `adopt` beyond that one Pi 3: on a Pi 4 or 5, with Home Assistant, Phases 6 to 12 on an adopted Pi
+- The beta.2 changes to `docs` mode (one checklist per device, the device note template), `docs` mode from a Mac, and `audit.sh --docs` on Ubuntu and other Debian-family hosts
 - A `new` run on a Raspberry Pi 4 or 5 with this version: USB boot, the USB adapter handling, TRIM and the bootloader check. Also NVMe and other USB adapters, and a Raspberry Pi 3 as a Pi-hole host only
 - The automatic undo of the SSH, sudo and firewall stages when the second-window test fails
 - Any router other than a FRITZ!Box, and the `router` module with this version
 - A Windows admin computer in a real run with this version (`render.ps1`, the PowerShell boxes, the scheduled tasks)
 - On the Mac: the hardening phase (Phase 12), and the vault or the backups in iCloud
-- `check-backup` on a real Home Assistant backup, a restore from Home Assistant OS to the container, and an import from Pi-hole v5
+- The Windows `check-backup` on a real Home Assistant backup, a restore from Home Assistant OS to the container, and an import from Pi-hole v5
 - The Mac UniFi export against a real console
-- Whether Claude Desktop can download the zip from GitHub by itself in your setup. If it can't, the kickstart prompt says what to do
+- Updating an existing kit setup to a newer kit version: there is no guided path yet (see [Updating](#updating-an-existing-setup))
 
 If you hit one of these, your feedback is especially useful.
 
+## Updating an existing setup
+
+There is no guided update yet: the kit sets up, adopts or documents, but it doesn't bring a setup made with an earlier kit version up to date. A guided update is planned for a later release. Setups made with beta.2 or later keep a record of the kit version and their values in `~/stacks/host/kit-install.conf` on the Pi, which that update will start from.
+
+If your setup was made with beta.1, the changes in beta.2 that matter for a finished setup:
+
+- **Pi-hole security release.** beta.2 pins Pi-hole `2026.12.0`, which fixes 21 vulnerabilities, some of them reachable without a login. Ask Claude to update your Pi-hole with the runbook in your notes (pull the new tag, take its digest, write both, recreate, check the running version).
+- **New rules for Claude.** `Working with Claude.md` changed (routers are checked by opening the entry again instead of reloading the page; feedback is asked for once at the end; notes are re-read right before every write; grouped questions are numbered). To take them over, replace the note with the one from the beta.2 zip, and the pin in your Claude project instructions with the note's new SHA-256 (its line in `Kit/KIT-SHA256SUMS` of the zip, or ask Claude to compute it).
+- **Everything else** (the `adopt` fixes, the phase and `docs` notes, the audit) matters only for a setup that hasn't run yet.
+
 ## Feedback
 
-The maintainer asks for feedback to make the kit better and to work on more hardware for everyone. By default Claude keeps a short feedback note in your vault while you work: steps that were unclear, wrong or slow, and what fixed them. At the end of each phase, and after anything goes wrong, it writes a draft issue for this repository into your vault, with your IPs, hostnames, names, keys and screenshots removed. Nothing is sent anywhere. Read a draft, then post it yourself [here](https://github.com/Neunzehn99/home-lab-starter-kit/issues/new/choose) if you like. Claude never posts for you, and you can switch the feedback note off at the start or at any time.
+The maintainer asks for feedback to make the kit better and to work on more hardware for everyone. By default Claude keeps a short feedback note in your vault while you work: steps that were unclear, wrong or slow, and what fixed them. At the end of each phase, and after anything goes wrong, it writes a draft issue for this repository into your vault, with your IPs, hostnames, names, keys and screenshots removed. Nothing is sent anywhere. At the end of the setup Claude asks once whether you want to post them; read a draft, then post it yourself [here](https://github.com/Neunzehn99/home-lab-starter-kit/issues/new/choose) if you like. Claude never posts for you, and you can switch the feedback note off at the start or at any time.
 
 At the end of the setup, Claude also offers a short **tested setup report** (kit version, Pi model, storage, router, admin computer, phases completed), even when everything worked. Those reports are how the list of tested hardware grows.
 
@@ -222,7 +242,7 @@ Security problems: see [SECURITY.md](SECURITY.md). Please don't report them in p
 
 ## Contributing
 
-Fixes and ideas are welcome as issues, with a diff if you have one: Claude drafts that for you after a local fix (see `Working with Claude.md`). Only the maintainer commits to this repository. A fix from an issue is read, checked and rewritten by the maintainer, never merged as it is, and pull requests from others are closed with a pointer to the issue form. This keeps every line that runs on owners' Pis under one review, which matters because the scripts run as root.
+Fixes and ideas are welcome as issues, with a diff if you have one: Claude drafts that for you after a local fix (see `Working with Claude.md`). Only the maintainer commits to this repository. A fix from an issue is read, checked and rewritten by the maintainer, never merged as it is, and pull requests can only be opened by collaborators: please use the issue form. This keeps every line that runs on owners' Pis under one review, which matters because the scripts run as root.
 
 ## Support
 

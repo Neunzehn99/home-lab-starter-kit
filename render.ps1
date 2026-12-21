@@ -188,6 +188,9 @@ if ($Vals["MODE"] -ceq "adopt") {
   if (($mods -ccontains "ha") -and (($mods -ccontains "reports") -or ($mods -ccontains "backups")) -and ($Vals["HA_CONFIG"] -cne "/home/$($Vals['PI_USER'])/stacks/homeassistant/config")) { Fail "MODE=adopt: HA_CONFIG outside the kit's folder works with reports or backups only in a later kit version (their scripts use the kit's folder)" }
 }
 $Vals["TODAY"] = (Get-Date -Format "yyyy-MM-dd")
+$kv = P $Kit "VERSION"
+$Vals["KIT_VERSION"] = if (Test-Path -LiteralPath $kv) { ([IO.File]::ReadAllText($kv) -replace '[\s]', '') } else { "" }
+if ($Vals["KIT_VERSION"] -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$') { Fail "Kit\VERSION missing or not a version: the kit is incomplete (check step 1.2)" }
 Write-Host "   all values valid; modules: $($Vals['MODULES'])"
 Write-Host "   vault location: $loc"
 Write-Host "   $poolNote"
@@ -195,6 +198,12 @@ foreach ($w in $poolWarn) { Write-Host $w }
 $Vals["DHCP_POOL"] = $rPool
 if ($Vals["ADMIN_IPS"] -eq "") { $Vals["ADMIN_IPS"] = "none" }
 $Vals["ADMIN_ALLOW"] = $adminAllow
+# Claude's two SSH users are allowed only when their module is chosen: an entry for a user this setup
+# does not have would let that name log in the day someone creates it.
+$claudeAllow = ""
+if ($mods -ccontains "reports") { $claudeAllow += " claude-ro@$($Vals['CLIENT_IP'])" }
+if ($mods -ccontains "claude-ha") { $claudeAllow += " claude-ha@$($Vals['CLIENT_IP'])" }
+$Vals["CLAUDE_ALLOW"] = $claudeAllow
 
 function Render([string]$text) {
   foreach ($k in $Vals.Keys) { $text = $text.Replace("{{" + $k + "}}", $Vals[$k]) }
