@@ -24,7 +24,7 @@ b7c342fa8813bdebbcc53ce708c4c6975a56c68d4ba500aeb24d2a5b282a8f99  ./stacks/host/
 61f15558015e72d3d80579aad3d3247dbef1bfcf55826e6dca262c2690905991  ./stacks/host/20-claude-ro.conf
 b81a3a01864d5ed7f8d023f3fa86d65087ad6b85706d399dc229a60b1c784807  ./stacks/host/20auto-upgrades
 a09d8ac9a2938b27e92ddfb888f35b7bff7f36c787e4ec7d7425e108f64db670  ./stacks/host/21-claude-ha.conf
-abf444cea0c1797a35a4813c4c79aa47a45f47f381d9de92e9d6b73478deede6  ./stacks/host/audit.sh
+141188cf0426aa9988043f53c27e1b0221398304ef3e98133f314ca94cb09c51  ./stacks/host/audit.sh
 fbdbb4c4887e9801831355924495e99181e3e29e14b932a66ad466d9a3c64e11  ./stacks/host/check-base.sh
 25f554de37018bbd1e6d4c373d07b7eb99d2bc3877e561b58c28d181a9ed7a38  ./stacks/host/collect.sh
 f2ed05c6f5934a15f12571139bdc225804f67b8c83561cc39868f7b2296d2697  ./stacks/host/docker-daemon.json
@@ -60,11 +60,11 @@ c073502d080ad3397a90827c8ebecc7851f66d1eb5e7e5f5ce5ecaa7e95b7b3f  ./vault/Home L
 e5f516bbd0dfef095dcf7fafee9d10852128ae09b35fe53db95671645e24e075  ./vault/Home Lab/Pi-hole.md
 6e701b12d9c5171899e5159db39def8f6ade7a3505e8cd1518689be9e5b3c09a  ./vault/Home Lab/Pi.md
 15b69703c4c31bfada67f8bb678f3c8f83bee3fbb1aab40eda0dedeb58246235  ./vault/Home Lab/Runbooks.md
-9c9ab1fee982a013cd4a860f7d82ecaaf70c10e70575894fa18772b6583d6f30  ./vault/Home Lab/Setup/01 Start.md
+591a7b12d3468201f7f37e7ba6ce36fba4db0480d19f6a2559aa236d3d0cd9c4  ./vault/Home Lab/Setup/01 Start.md
 d3e9ee19047512b1d56977aaa1f060b1e0537cc176d7a595a2be9b6de44fc1a2  ./vault/Home Lab/Setup/02 PC and 1Password.md
 91b8a1434a6349fef0f88651084a819d850615a9607ad6f361214ef0e0699248  ./vault/Home Lab/Setup/03 Router.md
 629616278153b7456784170f91b5e00efe562c488078bb040fdc827c8cb741ae  ./vault/Home Lab/Setup/04 Flash and first boot.md
-b8e93241b693353e83c11d4e4fb8231592646ad6c60890ea07ccac23a3b5ebd9  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
+3a56d917cf78f144583234efdeb5fa782b7454998aad3b01f1b7a8f041720376  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
 dba221ac16cbb9e45278b3a035ea3beb6f91481814c56a5382f1585ce914edf7  ./vault/Home Lab/Setup/04B Rebuild an existing Pi.md
 486e119ceed275d6ae9c20d11cf2646cde10ed1f6998ce0088e944dfcfa09474  ./vault/Home Lab/Setup/05 Pi base.md
 919e004c35dc69dc666ddef9939ca5ca59ea3505d1ca3aeb8a080d0ac2561d88  ./vault/Home Lab/Setup/06 Pi-hole.md

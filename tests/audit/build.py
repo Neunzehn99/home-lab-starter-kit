@@ -163,6 +163,29 @@ def fixtures():
     y.expected = x.expected + ["DECIDE|stacks.owner"]
     F.append(y)
 
+    # ---------------- S7 (audit 1.1.2, from Pi 3 run A): UFW open to anywhere, the Pi-hole web password in the container's
+    # environment, audit files left in another account's home
+    z = copy.deepcopy(x); z.name = "S7"
+    z.cmd("ufw", "status numbered", "Status: active\n\n     To                         Action      From\n     --                         ------      ----\n"
+          "[ 1] 22/tcp                     ALLOW IN    Anywhere\n"
+          "[ 2] 445/tcp                    ALLOW IN    Anywhere                   # %s\n"
+          "[ 3] 1883/tcp                   ALLOW IN    192.168.1.0/24\n"
+          "[ 4] Anywhere on lo             ALLOW IN    Anywhere\n"
+          "[ 5] 23/tcp                     DENY IN     Anywhere\n"
+          "[ 6] 22/tcp (v6)                ALLOW IN    Anywhere (v6)\n"
+          "[ 7] 445/tcp (v6)               ALLOW IN    Anywhere (v6)\n" % z.c("ufwcomment7"))
+    pc = next(c for c in z.spec["docker"]["containers"] if c["name"] == "pihole")
+    pc["env"] = ["TZ=Europe/Berlin", "FTLCONF_webserver_api_password=" + z.c("envwebpw"), "FTLCONF_dns_upstreams=9.9.9.9;149.112.112.112", "PATH=/usr/bin"]
+    z.f("home/pi/audit.sh", "#!/bin/bash\n"); z.f("home/pi/audit.txt", "earlier audit %s\n" % z.c("oldaudit"))
+    z.f("home/alex/audit.txt", "this run\n")
+    z.expected = x.expected + ["INFO|fw.ufw.wide", "DECIDE|pihole.envpassword.pihole", "INFO|run.leftover"]
+    z.lines_re = [r"^INFO     fw\.ufw\.wide +UFW lets traffic in from anywhere, not only from the home network, to: 22/tcp, 22/tcp \(v6\), 445/tcp, 445/tcp \(v6\)\. ",
+                  r"^   container pihole settings from the environment \(names only\): FTLCONF_dns_upstreams FTLCONF_webserver_api_password $",
+                  r"^INFO     run\.leftover +audit files of an earlier run are still in another account's home: /home/pi/audit\.sh /home/pi/audit\.txt\. ",
+                  r"^   container homeassistant\b|^   Home Assistant|homeassistant"]
+    z.lines_absent = ["/home/alex/audit.txt", "1883/tcp,"]
+    F.append(z)
+
     # ---------------- S1: Docker mess
     x = base("S1", "pi")
     x.f("etc/sudoers.d/010_pi-nopasswd", "pi ALL=(ALL) NOPASSWD: ALL\n", 0o440)
@@ -400,6 +423,7 @@ def docs_fixtures(F):
                "NOTE|storage.sd", "RISK|storage.full", "NOTE|storage.netfs"],
         "S3": ["NOTE|os.bookworm.lts", "NOTE|ports.lan", "RISK|ha.supervised", "RISK|remote.rpi-connect-lite"],
         "S5": ["NOTE|docker.down", "NOTE|ports.lan"],
+        "S7": ["NOTE|ports.lan", "NOTE|fw.ufw.on", "NOTE|fw.dockeruser", "NOTE|fw.ufw.wide", "RISK|pihole.envpassword.pihole", "NOTE|run.leftover"],
         "P1": ["NOTE|ports.lan", "NOTE|fw.ufw.on", "NOTE|fw.dockeruser", "NOTE|sudo.nopasswd.claude-ro", "NOTE|sudo.nopasswd.svc",
                "RISK|sudo.nopasswd.ops", "RISK|sudo.nopasswd.bk"],
     }
@@ -410,6 +434,8 @@ def docs_fixtures(F):
         "S2": ["native upstream DNS: 127.0.0.1#5335", "compose folders: none"],
         "S3": ["Supervised: yes"],
         "S5": ["containers: not checked", "networks: not checked", "compose folders: none"],
+        "S7": ["UFW lets traffic in from any source address (not limited to the local network) to: 22/tcp, 22/tcp (v6), 445/tcp, 445/tcp (v6)",
+               "container pihole gets its Pi-hole web password from the environment (FTLCONF_webserver_api_password)"],
         "P1": ["listening on network addresses:", "(UFW and Docker decide what is reachable)",
                "svc may run only these commands with sudo without password: /usr/bin/journalctl /usr/bin/systemctl"],
     }
@@ -417,6 +443,7 @@ def docs_fixtures(F):
         if x.name in exp:
             y = copy.deepcopy(x); y.name = x.name + "d"; y.args = ["--docs"]; y.docs = True
             y.expected = exp[x.name]; y.docs_expect = lines[x.name]
+            if x.name == "S7": y.lines_re = [r"to: 22/tcp, 22/tcp \(v6\), 445/tcp, 445/tcp \(v6\)$"]; y.lines_absent = ["/home/alex/audit.txt", "1883/tcp,"]
             y.blocker_only = False; y.inventory_only = False; y.no_docker_calls = (x.name == "S5")
             G.append(y)
 

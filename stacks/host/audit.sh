@@ -31,7 +31,7 @@ set -uo pipefail
 export LC_ALL=C
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
-AUDIT_VERSION=1.1.1
+AUDIT_VERSION=1.1.2
 DOCS=no
 
 case "${1:-}" in
@@ -64,6 +64,9 @@ finding() {          # category, id, text [, docs: "RISK|text" or "NOTE|text"] (
   FIND+=("$1|$2|$3")
 }
 sec()  { printf '\n== %s\n' "$1"; }
+# kit_stage_done <stage>: 0 when the kit's setup-base.sh has finished that stage on this Pi (second audit after adopt)
+kit_stage_done() { [ -r /var/lib/home-lab-kit/state ] && awk -v s="$1" '$1 == s || $1 == s "-partial" { l = $1 } END { exit !(l == s) }' /var/lib/home-lab-kit/state 2>/dev/null; }
+HA_SEEN=no
 kv()   { printf '   %s: %s\n' "$1" "$2"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 osr()  { sed -nE "s/^$1=\"?([^\"]*)\"?\$/\\1/p" /etc/os-release 2>/dev/null | head -n 1; }
@@ -120,7 +123,7 @@ s_system() {
     bookworm) finding DECIDE os.bookworm "Bookworm: adopt only detects it and is untested there. Continue knowingly, or rebuild on Trixie" ;;
     *) finding BLOCKER os.release "release ${code:-unknown}: adopt supports Trixie (tested path) and Bookworm (detection only), so this means a rebuild on Trixie"; return 2 ;;
   esac
-  if [ -n "$memmb" ] && [ "$memmb" -lt 1900 ]; then finding INFO hw.ram "${memmb} MB RAM: Pi-hole plus Home Assistant is tight; fine for a test board"; fi
+  if [ -n "$memmb" ] && [ "$memmb" -lt 1900 ]; then finding INFO hw.ram "${memmb} MB RAM: enough for Pi-hole alone, tight once Home Assistant runs next to it; fine for a test board"; fi
   tgt="$(systemctl get-default 2>/dev/null)"
   kv "default target" "${tgt:-?}"
   [ "$tgt" = graphical.target ] && finding INFO os.desktop "desktop system (graphical.target): the kit is built for Lite; the desktop stays but adds packages and services"
@@ -168,6 +171,14 @@ s_users() {
   akf="$(sshd -T 2>/dev/null | awk '$1 == "authorizedkeysfile" { $1 = ""; sub(/^ /, ""); print; exit }')"
   if [ -n "$akf" ]; then sshd_ok=yes; else akf=".ssh/authorized_keys .ssh/authorized_keys2"; fi
   kv "audit run by (sudo)" "${OWNER:-root directly, admin user unknown}"
+  # An audit file describes this system in detail: one left in another account's home is forgotten there
+  local lf=""
+  for f in /home/*/audit.sh /home/*/audit.txt; do
+    [ -e "$f" ] || continue
+    case "$f" in "${OWNER_HOME:-/nonexistent}"/*) continue ;; esac
+    lf="$lf $f"
+  done
+  [ -z "$lf" ] || finding INFO run.leftover "audit files of an earlier run are still in another account's home:$lf. Remove them in a deletion box of their own (they describe this system)" "NOTE|audit files of an earlier run are still in another account's home:$lf (they describe this host in detail)"
   [ -n "$OWNER" ] || finding DECIDE run.owner "the audit ran as root directly: run it again as the admin user with sudo, so the admin user and ~/stacks can be checked" "NOTE|the audit ran as root directly: run it again as the admin user with sudo, so the admin user and its compose folders can be checked"
   printf '   %-16s %6s  %-8s %-14s %-18s %s\n' user uid password shell groups "authorized keys"
   while IFS=: read -r u _ uid _ _ home shell; do
@@ -342,7 +353,9 @@ s_ports() {
   printf '%s\n' "$out" | awk '{ printf "   %-4s %-26s %-6s %s\n", $1, $2, $3, $4 }'
   lan="$(printf '%s\n' "$out" | awk '$2 !~ /^(127\.|\[::1\]|::1)/ && $2 !~ /%lo$/ { print $1 "/" $3 }' | sort -u | tr '\n' ' ')"
   printf '   (ports published by Docker without docker-proxy do not show here: see Containers)\n'
-  [ -n "$lan" ] && finding INFO ports.lan "listening on network addresses: ${lan% } (UFW and Docker decide what is reachable). Each one goes to LAN_PORTS= or closed: before the firewall stage" "NOTE|listening on network addresses: ${lan% } (UFW and Docker decide what is reachable)"
+  local lantext="Each one goes to LAN_PORTS= or closed: before the firewall stage"
+  if kit_stage_done ufw; then lantext="The kit's firewall stage has run: the decisions are LAN_PORTS in setup.conf, and only a port that is new since then needs one"; fi
+  [ -n "$lan" ] && finding INFO ports.lan "listening on network addresses: ${lan% } (UFW and Docker decide what is reachable). $lantext" "NOTE|listening on network addresses: ${lan% } (UFW and Docker decide what is reachable)"
   while read -r p; do
     finding DECIDE "ports.plain.${p%%(*}" "port $p: remote desktop or plain-text login service" "RISK|port $p: remote desktop or plain-text login service"
   done < <(printf '%s\n' "$out" | awk '$2 !~ /^(127\.|\[::1\]|::1)/ && ($3 == 21 || $3 == 23 || $3 == 3389 || ($3 >= 5900 && $3 <= 5903)) { print $3 "(" $4 ")" }' | sort -u)
@@ -351,14 +364,19 @@ s_ports() {
 # ---------------------------------------------------------------- firewall
 s_firewall() {
   sec "Firewall"
-  local st tabs n
+  local st tabs n num wide
   if have ufw; then
     st="$(ufw status 2>/dev/null | head -n 1)"
     kv "ufw" "${st:-unknown}"
     kv "ufw IPv6 (IPV6= in /etc/default/ufw)" "$(sed -nE 's/^IPV6=([a-z]+).*/\1/p' /etc/default/ufw 2>/dev/null | head -n 1)"
     if [ "$st" = "Status: active" ]; then
-      ufw status numbered 2>/dev/null | grep -E '^\[' | sed -E 's/[[:space:]]*#.*$//; s/^/   /'
-      finding INFO fw.ufw.on "UFW is active: the firewall stage shows its rules next to the kit's and asks per port" "NOTE|UFW is active (rules above)"
+      num="$(ufw status numbered 2>/dev/null | grep -E '^\[' | sed -E 's/[[:space:]]*#.*$//')"
+      [ -z "$num" ] || printf '%s\n' "$num" | sed 's/^/   /'
+      if kit_stage_done ufw; then finding INFO fw.ufw.on "UFW is active and the kit's firewall stage has run: the rules above are its result" "NOTE|UFW is active (rules above)"
+      else finding INFO fw.ufw.on "UFW is active: the firewall stage keeps its rules, adds the kit's rules for the home network and asks per listening port; every existing rule that lets traffic in from more than the home network is held there (fw.rule.<code>)" "NOTE|UFW is active (rules above)"; fi
+      # Rules without a source address let traffic in from every network the host is on, over IPv4 and IPv6
+      wide="$(printf '%s\n' "$num" | sed -E 's/^\[ *[0-9]+\] *//' | awk -F'  +' '$2 ~ /^(ALLOW|LIMIT)/ && $3 ~ /^Anywhere/ && $1 !~ / on lo/ && $3 !~ / on lo/ { print $1 }' | sort -u | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
+      [ -z "$wide" ] || finding INFO fw.ufw.wide "UFW lets traffic in from anywhere, not only from the home network, to: $wide. The firewall stage holds each such rule until it is decided" "NOTE|UFW lets traffic in from any source address (not limited to the local network) to: $wide"
     else
       finding INFO fw.ufw.off "UFW is installed but not active" "NOTE|UFW is installed but not active"
     fi
@@ -416,7 +434,8 @@ except Exception:
     print("not readable as JSON")' /etc/docker/daemon.json 2>/dev/null)"
     else keys="(python3 missing: key names not read)"; fi
     kv "daemon.json keys" "${keys:-none}"
-    finding INFO docker.daemonjson "daemon.json exists: the base stage shows the kit's version as a diff and replaces it only with --accept"
+    if kit_stage_done base; then finding INFO docker.daemonjson "daemon.json exists and the kit's base stage has run: it is the kit's version, or the one kept on purpose (KEEP in setup.conf)"
+    else finding INFO docker.daemonjson "daemon.json exists: the base stage shows the kit's version as a diff and replaces it only with --accept"; fi
   else kv "daemon.json" "none"; fi
   kv "docker.service" "$(unit_state docker.service)"
   kv "docker.socket" "$(unit_state docker.socket)"
@@ -528,7 +547,7 @@ pihole_upstreams() {  # $1 = version major, $2 = container name or empty -> upst
 
 s_pihole() {
   sec "Pi-hole"
-  local e name img state ver major dhcp found=no count=0
+  local e name img state ver major dhcp found=no count=0 envk k
   if have pihole && [ -d /etc/pihole ] && [ -n "$(unit_state pihole-FTL.service)" ]; then
     found=yes; count=$((count + 1))
     ver="$(timeout 20 pihole -v </dev/null 2>/dev/null | grep -i 'version' | head -n 3 | sed 's/^[[:space:]]*//' | tr '\n' ';')"
@@ -552,6 +571,14 @@ s_pihole() {
     else ver="not running"; major="?"; dhcp=unknown; fi
     kv "container $name" "${ver:-version unknown}"
     kv "container $name DHCP server" "$dhcp"
+    # Settings given through the environment: key names only, never a value
+    envk="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$name" 2>/dev/null | sed -nE 's/^(FTLCONF_[A-Za-z0-9_]+|WEBPASSWORD|WEBPASSWORD_FILE)=.*/\1/p' | sort -u | tr '\n' ' ')"
+    kv "container $name settings from the environment (names only)" "${envk:-none}"
+    for k in $envk; do
+      case "$k" in FTLCONF_webserver_api_password|WEBPASSWORD)
+        finding DECIDE "pihole.envpassword.$name" "container $name gets its web password from the environment ($k): the password stands in plain text in the compose file or run command, 'pihole setpassword' is refused while the key is set, and the value is the only copy if 1Password has none. Decide before A.1: keep it, or take the key out and set the password with setpassword (stored as a hash)" "RISK|container $name gets its Pi-hole web password from the environment ($k): it stands in plain text in the compose file or run command" ;;
+      esac
+    done
     [ "$DOCS" = yes ] && [ "$state" = running ] && kv "container $name upstream DNS" "$(pihole_upstreams "$major" "$name")"
     if [ "$major" = 5 ]; then finding REBUILD "pihole.v5.$name" "container $name runs Pi-hole v5: the kit uses v6 (rebuild path)" "RISK|container $name runs Pi-hole v5, the previous major version: current development and fixes go into v6"
     elif [ "$INVENTORY" = yes ]; then finding INFO "pihole.container.$name" "Pi-hole container $name: the rebuild restores its Teleporter export"
@@ -602,6 +629,7 @@ s_ha() {
     done
     finding REBUILD ha.core "Home Assistant Core: documented and connected, not migrated in place; the rebuild path restores a backup into HA Container" "RISK|Home Assistant Core (Python install): no longer a supported installation method since Home Assistant 2025.12"
   fi
+  if [ "$kinds" -gt 0 ]; then HA_SEEN=yes; fi
   [ "$kinds" -gt 0 ] || { kv "Home Assistant" "not found"; finding INFO ha.none "no Home Assistant on this Pi"; }
   [ "$kinds" -gt 1 ] && finding DECIDE ha.multiple "more than one Home Assistant on this Pi" "NOTE|more than one Home Assistant on this host"
   return 0
@@ -685,7 +713,9 @@ s_storage() {
   printf '   fstab (mount point and type only):\n'
   awk '!/^[[:space:]]*(#|$)/ { printf "     %s %s\n", $2, $3 }' /etc/fstab 2>/dev/null
   kv "swap" "$(swapon --noheadings --show=NAME,SIZE 2>/dev/null | awk '{ printf "%s %s; ", $1, $2 }')"
-  [ "$kind" = "SD card" ] && finding INFO storage.sd "the Pi boots from an SD card: cards wear out under Home Assistant's database; an SSD is recommended (fine for a test board)" "NOTE|the host boots from an SD card: cards wear out under constant writes (logs, databases); keep backups current"
+  local sdtext="cards wear out under constant writes (logs, databases); an SSD is recommended before Home Assistant is added (fine for a Pi-hole host or a test board)"
+  if [ "$HA_SEEN" = yes ]; then sdtext="cards wear out under Home Assistant's database; an SSD is recommended (fine for a test board)"; fi
+  [ "$kind" = "SD card" ] && finding INFO storage.sd "the Pi boots from an SD card: $sdtext" "NOTE|the host boots from an SD card: cards wear out under constant writes (logs, databases); keep backups current"
   [ "${use:-0}" -ge 85 ] 2>/dev/null && finding DECIDE storage.full "root filesystem ${use}% full: free space before backups and image pulls" "RISK|root filesystem ${use}% full: image pulls, logs and backups can fail"
   awk '!/^[[:space:]]*(#|$)/ && $3 ~ /^(cifs|smb3|nfs|nfs4|sshfs|fuse\.sshfs)$/ { f = 1 } END { exit !f }' /etc/fstab 2>/dev/null \
     && finding INFO storage.netfs "network mounts in fstab: options are not shown; make sure any credentials sit in a root-only file" "NOTE|network mounts in fstab: options are not shown; make sure any credentials sit in a root-only file"
@@ -727,7 +757,9 @@ s_stacks() {
   n="$(grep -rlsF -e "$d" -e '~/stacks' /etc/systemd/system /etc/crontab /etc/cron.d 2>/dev/null | wc -l)"
   e="$(crontab -l -u "$OWNER" 2>/dev/null | grep -cF -e "$d" -e '~/stacks')"
   kv "used by" "$used container(s), $n system file(s) (units, cron), $e entry/entries in $OWNER's crontab"
-  if [ "$kit" = yes ]; then
+  if [ "$kit" = yes ] && have git && [ -n "$(g tag -l pre-adopt 2>/dev/null)" ]; then
+    finding INFO stacks.adopted "~/stacks is this kit's config repo, made by the adopt path (rollback point: tag pre-adopt)"
+  elif [ "$kit" = yes ]; then
     finding INFO stacks.kit "~/stacks has the kit's layout (an earlier kit setup): Claude compares it with this kit version"
   elif [ $((used + n + e)) -gt 0 ]; then
     finding DECIDE stacks.foreign.used "a foreign ~/stacks is in use: adopt stops here until it is moved together with what uses it"

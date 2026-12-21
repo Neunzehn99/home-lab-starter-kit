@@ -240,7 +240,7 @@ rm ~/audit-after.txt; ls ~/audit-after.txt 2>&1
 
 - **Expect:** `No such file or directory`.
 
-- Compare `audit-after.txt` with `audit-before.txt` and tell the user what changed. **Expect:** every remaining DECIDE finding is a kept item, a port in `LAN_PORTS` or a decision recorded in [[Setup/Progress]]. Anything else: explain and decide before Phase 6.
+- Compare `audit-after.txt` with `audit-before.txt` and tell the user what changed. **Expect:** `stacks.adopted` in place of `stacks.none`; `ports.lan`, `fw.ufw.on` and `docker.daemonjson` now say that the kit's stage has run; no `fw.ufw.wide` unless a wide rule is in `KEEP=`; no `run.leftover`. Every remaining DECIDE finding is a kept item, a port in `LAN_PORTS` or a decision recorded in [[Setup/Progress]] (with `user.pi`, the `sudo.nopasswd.pi` decision recorded in A.3; a `pihole.envpassword.<name>` decision from 1.4c). Anything else: explain and decide before Phase 6.
 
 ## A.16 Container swap (only for a Pi-hole v5 container)
 
