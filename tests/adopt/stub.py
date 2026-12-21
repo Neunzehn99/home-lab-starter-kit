@@ -155,6 +155,14 @@ if cmd == "docker":
     if args[:2] == ["version", "--format"]: out(args[2].replace("{{.Server.Version}}", "29.1.2") + "\n")
     if not docker_up(): out("", 1, "Cannot connect to the Docker daemon (stub)\n")
     def ctr(n): return next((c for c in cs if c["name"] == n), None)
+    if len(args) == 2 and args[0] == "port":
+        c = ctr(args[1])
+        if not c: out("", 1, "Error: No such container\n")
+        o = ""
+        for pm in c.get("ports", []):
+            m = re.match(r"(.*):(\d+)->(\d+)/(tcp|udp)$", pm)
+            if m: o += "%s/%s -> %s:%s\n" % (m.group(3), m.group(4), m.group(1), m.group(2))
+        out(o)
     if args == ["ps", "-aq"]: out("".join(c["name"][:12] + "\n" for c in cs))
     if args == ["ps", "--format", "{{.Ports}}"]: out("".join(", ".join(c.get("ports", [])) + "\n" for c in cs if c.get("running", True)))
     if args == ["ps", "-a", "--format", "{{.Names}} {{.Image}} {{.Status}}"]: out("".join("%s %s Up\n" % (c["name"], c.get("image", "x")) for c in cs))

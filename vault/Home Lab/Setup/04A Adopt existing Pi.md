@@ -168,22 +168,27 @@ sudo bash ~/stacks/host/setup-base.sh --stage sudo <accept options>
 
 The firewall turns on only when every port reachable from the network is decided.
 
-1. First run: it stops before changing anything and prints a line `LAN_PORTS=... DECIDE:<port>`.
+1. First run, as a dry run: it changes nothing and prints the plan. `kit ports (by module):` lists what the kit opens for the home network with this setup's modules (SSH always; 53 and the Pi-hole web port with `pihole`; 8123 and 5353 only with `ha`). For an adopted Pi-hole container the web port is the one Docker publishes (a line says so), not 8080. A line `LAN_PORTS=... DECIDE:<port>` names every other port that needs a decision. If UFW has rules already (the audit's `fw.ufw.on`), every existing rule that lets traffic in from more than `{{LAN_CIDR}}` is a `HELD fw.rule.<code>` line, with what happens to the port when the rule is removed.
 
 ```bash
-# List the network ports the firewall needs a decision for, changing nothing
-sudo bash ~/stacks/host/setup-base.sh --stage ufw
+# Show the firewall plan: kit ports, ports to decide and existing rules wider than the home network, changing nothing
+sudo bash ~/stacks/host/setup-base.sh --stage ufw --dry-run
 ```
 
 2. For each `DECIDE:` entry: which program listens (Ports section of the audit), what it is for, and the user's choice: `N/proto` (reachable from the home network) or `closed:N/proto` (not reachable; existing allow rules for it are removed). `closed:` is refused for a port Docker publishes: that container's port mapping decides, not the firewall. Write the line into `LAN_PORTS=` with the box of 5.2.
-3. Run the stage again: as in 5.8, with the 5-minute automatic rollback and the login test.
+3. For each `HELD fw.rule.<code>` line: show the user the rule and where it lets traffic in from (a rule without a source means from anywhere, over IPv4 and IPv6, which matters as soon as the Pi has a public IPv6 address or a port is forwarded). The kit's promise is "home network only", so the default is to remove it: `--accept fw.rule.<code>`. The line says whether the home network still reaches the port afterwards through a kit rule or a `LAN_PORTS` entry; if it says the port is closed for everyone afterwards and the home network needs it, add the port to `LAN_PORTS` first. To leave a rule open on purpose: its ID into `KEEP=` (5.2 box) and an accepted-risk line in [[Decisions]]. Record each answer under Existing Pi in [[Setup/Progress]]. Run the dry run of step 1 again until it shows no `DECIDE:` entry and only the held rules that were just decided.
+4. The run. Replace `<accept options>` with `--accept fw.rule.<code>` for each rule to remove (nothing if there is none).
 
 ```bash
-# Turn on the firewall with the decided ports and a 5-minute automatic rollback, pauses for a login test
-sudo bash ~/stacks/host/setup-base.sh --stage ufw
+# Apply the firewall: LAN rules for the kit ports and LAN_PORTS, accepted wide rules removed, pauses for a login test
+sudo bash ~/stacks/host/setup-base.sh --stage ufw <accept options>
 ```
 
-- **Expect:** as in 5.8, plus one rule per `LAN_PORTS` entry and removed rules for `closed:` ports. A second firewall (`fw.nft` and the others) stops the stage unless it is in `KEEP=`: one firewall is enough; decide with the user which stays.
+- **Expect, UFW was off:** as in 5.8 (safety net, `UFW enabled`, the login test, `rollback timer stopped`), plus one rule per `LAN_PORTS` entry.
+- **Expect, UFW was already active:** `logging left as it is`, the LAN rules (`Skipping adding existing rule` for those that exist), then one of two endings. Rules are removed (accepted `fw.rule.<code>` or `closed:` ports): "Safety net: <n> rule(s) are removed from a running firewall", one `changed: ufw rule removed: ...` per rule, the pause for the login test from a new window → `ok` → `rollback timer stopped`. Nothing is removed: `UFW already active: rules were only added, so there is no pause for a login test`. In both cases UFW is never switched off and on.
+- **Expect, always:** `held: 0`, and in the rule list at the end no `ALLOW IN` line whose source is `Anywhere` or `Anywhere (v6)` except for rules in `KEEP=`. Read that list with the user line by line; it is the proof of "home network only".
+- **If not:** `held:` above 0: a wide rule is not decided; decide it and run again. `fw.rule.<code>: no such rule now`: the rules changed since the dry run, or a `closed:` entry decides that rule; take the ID out and run the dry run again. "login test failed: the removed rule(s) are back": the stage restored them and UFW runs as before; find out why the login failed (is this computer inside `{{LAN_CIDR}}`?) before trying again. If the session hangs after rules were removed: wait 5 minutes, UFW switches itself off, reconnect and find the cause.
+- A second firewall (`fw.nft` and the others) stops the stage unless it is in `KEEP=`: one firewall is enough; decide with the user which stays.
 
 ## A.13 Bootloader, reboot, check
 

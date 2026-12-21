@@ -553,6 +553,90 @@ def _(c):
     r, o = run(d, ["--stage", "base", "--accept", "nothing.here"])
     check(c, r == 1 and "STAGE FAILED" not in o, "refused option reported as a failed stage")
 
+# ---------------------------------------------------------------- run A shape: UFW active with rules from anywhere, no ha (2026-12-20)
+RA = None; WIDE = {}
+def ufw_state(d): return json.load(open(os.path.join(d, "state.json")))["ufw"]
+@case("A6 ufw: wide rules held")
+def _(c):
+    global RA
+    d = prepare(B.run_a(), "run-a"); run(d, ["--snapshot"]); RA = d
+    setconf(d, LAN_PORTS="1883/tcp 445/tcp closed:5353/udp")
+    open(os.path.join(d, "calls.log"), "w").close()
+    r, o = run(d, ["--stage", "ufw", "--dry-run"])
+    check(c, r == 0, "dry run exit %d: %s" % (r, o[-500:]))
+    check(c, "kit ports (by module): 22/tcp 53/tcp 53/udp 80/tcp" in o, "kit ports: %s" % re.findall(r"kit ports.*", o))
+    check(c, "publishes it on 80, so the rule uses that (not 8080)" in o, "adopted web port not taken from Docker")
+    for rule in ("allow 22/tcp", "allow 445/tcp", "allow from 10.9.0.0/24 to any port 9100 proto tcp"):
+        m = re.search(r"HELD (fw\.rule\.[0-9a-f]{6}): existing rule 'ufw %s' lets traffic in from (.*?), not only from 192\.168\.1\.0/24\. Accept removes the rule: (.*)" % re.escape(rule), o)
+        if check(c, m is not None, "not held: %s" % rule): WIDE[rule] = (m.group(1), m.group(2), m.group(3))
+    check(c, len(held(o)) == 3, "held: %s" % held(o))
+    if len(WIDE) == 3:
+        check(c, WIDE["allow 22/tcp"][1] == "anywhere (IPv4 and IPv6)" and "still reaches it through the rule" in WIDE["allow 22/tcp"][2], "22: %s" % (WIDE["allow 22/tcp"],))
+        check(c, "still reaches it" in WIDE["allow 445/tcp"][2], "445 is in LAN_PORTS but not named as covered")
+        check(c, WIDE["allow from 10.9.0.0/24 to any port 9100 proto tcp"][1] == "10.9.0.0/24" and "closed for everyone afterwards" in WIDE["allow from 10.9.0.0/24 to any port 9100 proto tcp"][2], "9100 text wrong")
+    check(c, "existing UFW rules: 5, wider than the home network and not decided by a closed: entry: 3" in o, "count line: %s" % re.findall(r"existing UFW rules.*", o))
+    check(c, not muts(d), "changes in a dry run: %s" % muts(d))
+    # a real run without a decision: LAN rules are added, the wide ones stay and are held, no pause
+    r, o = run(d, ["--stage", "ufw"], tty="")
+    check(c, r == 0 and len(held(o)) == 3, "exit %d, held %s" % (r, held(o)))
+    rules = ufw_state(d)["rules"]
+    check(c, "allow 22/tcp" in rules and "allow 445/tcp" in rules, "a held rule was removed: %s" % rules)
+    check(c, not any(re.search(r"port (8123|5353|8080)\b", x) for x in rules), "rule for a module that was not chosen: %s" % rules)
+    check(c, any("port 80 proto tcp comment 'Pi-hole UI" in x for x in rules) and any("port 22 proto tcp" in x and "from 192.168.1.0/24" in x for x in rules), "kit rules missing: %s" % rules)
+    check(c, "there is no pause for a login test" in o and not any(x.startswith("systemd-run") for x in muts(d)), "pause or safety net although nothing was removed")
+    check(c, "ufw-partial" in open(os.path.join(d, "root/var/lib/home-lab-kit/state")).read(), "stage not marked partial with held rules")
+    unknown(c, d)
+
+@case("A6 ufw: wide rules removed")
+def _(c):
+    d = clone(RA, "run-a-acc")
+    acc = []
+    for rule in ("allow 22/tcp", "allow 445/tcp"): acc += ["--accept", WIDE[rule][0]]
+    setconf(d, LAN_PORTS="1883/tcp 445/tcp closed:5353/udp", KEEP=WIDE["allow from 10.9.0.0/24 to any port 9100 proto tcp"][0])
+    r, o = run(d, ["--stage", "ufw"] + acc)
+    check(c, r == 0, "exit %d: %s" % (r, o[-600:]))
+    mm = muts(d); rules = ufw_state(d)["rules"]
+    check(c, "allow 22/tcp" not in rules and "allow 445/tcp" not in rules, "wide rules still there: %s" % rules)
+    check(c, "allow from 10.9.0.0/24 to any port 9100 proto tcp" in rules and "stays open wider than the home network" in o, "KEEP rule removed or not reported")
+    check(c, "deny 23/tcp" in rules and "allow from 192.168.1.0/24 to any port 1883 proto tcp" in rules, "a rule that is not wide was touched")
+    net, dele, add = idx(mm, "systemd-run --on-active=5min --unit=ufw-rollback"), idx(mm, "ufw --force delete allow 22/tcp"), max(i for i, x in enumerate(mm) if x.startswith("ufw allow from"))
+    check(c, 0 <= net < dele and add < dele, "order: safety net %d, last LAN rule %d, first removal %d" % (net, add, dele))
+    check(c, "Safety net: 2 rule(s) are removed from a running firewall" in o and "rollback timer stopped" in o, "safety net lines missing")
+    check(c, "systemctl stop ufw-rollback.timer" in mm and not any(x in ("ufw enable", "ufw disable") for x in mm), "timer not stopped, or UFW toggled: %s" % mm)
+    check(c, not held(o) and ufw_state(d)["active"], "held %s" % held(o))
+    st = open(os.path.join(d, "root/var/lib/home-lab-kit/state")).read().splitlines()
+    check(c, st[-1].startswith("ufw ") , "stage not marked done: %s" % st[-1:])
+    unknown(c, d)
+
+@case("A6 ufw: failed test puts rules back")
+def _(c):
+    d = clone(RA, "run-a-fail")
+    setconf(d, LAN_PORTS="1883/tcp 445/tcp closed:5353/udp")
+    r, o = run(d, ["--stage", "ufw", "--accept", WIDE["allow 22/tcp"][0]], tty="fail\n")
+    check(c, r == 1 and "login test failed: the removed rule(s) are back (allow 22/tcp), UFW stays active as before" in o, "exit %d: %s" % (r, o[-400:]))
+    check(c, "allow 22/tcp" in ufw_state(d)["rules"] and ufw_state(d)["active"], "rule not back, or UFW off")
+    check(c, "== STAGE FAILED at: Firewall (UFW): rules (exit 1)" in o, "no failure block")
+    r, o = run(d, ["--stage", "ufw", "--accept", "fw.rule.000000"])
+    check(c, r == 1 and "fw.rule.000000: no such rule now" in o, "stale rule ID not refused")
+    setconf(d, LAN_PORTS="1883/tcp closed:445/tcp closed:5353/udp")
+    r, o = run(d, ["--stage", "ufw", "--accept", WIDE["allow 445/tcp"][0], "--dry-run"])
+    check(c, r == 1 and "no such rule now" in o and "closed:445/tcp removes the rule: ufw allow 445/tcp" in o, "a rule decided by closed: was also held")
+
+@case("A6 sshd and new: users and ports by module")
+def _(c):
+    d = clone(RA, "run-a-sshd")
+    r, o = run(d, ["--stage", "sshd", "--dry-run"])
+    m = re.search(r"HELD ssh\.allowusers: first AllowUsers: (.*?) \(a user@address", o)
+    check(c, m and m.group(1).split() == ["kitadmin@192.168.1.20", "kitadmin@192.168.1.21", "claude-ro@192.168.1.20"], "AllowUsers: %s" % (m and m.group(1)))
+    n = prepare(B.fresh("new-min", modules="vault admin pi-base pihole harden-pc"), "new-min")
+    for st in STAGES:
+        r, o = run(n, ["--stage", st]); check(c, r == 0, "%s exit %d: %s" % (st, r, o[-300:]))
+    rules = ufw_state(n)["rules"]
+    check(c, [re.search(r"port (\d+)", x).group(1) for x in rules] == ["22", "53", "8080"], "MODE=new rules without ha: %s" % rules)
+    al = re.findall(r"^AllowUsers (.*)$", open(os.path.join(n, "root/etc/ssh/sshd_config.d/10-hardening.conf")).read(), re.M)
+    check(c, al == ["kitadmin@192.168.1.20 kitadmin@192.168.1.21"], "MODE=new AllowUsers without Claude modules: %s" % al)
+    unknown(c, n)
+
 # ---------------------------------------------------------------- check-base.sh with KEEP
 @case("check-base KEEP")
 def _(c):
@@ -567,6 +651,20 @@ def _(c):
     for label in ["host DNS", "avahi-daemon.service", "sshd passwordauthentication", "sshd permitrootlogin", "NOPASSWD rules"]:
         check(c, re.search(r"^FAIL  %s" % re.escape(label), o0, re.M) is not None, "without KEEP: %s not FAIL" % label)
         check(c, re.search(r"^INFO  %s.*\(kept: KEEP=" % re.escape(label), o1, re.M) is not None, "with KEEP: %s not INFO kept" % label)
+
+@case("check-base: rules from anywhere")
+def _(c):
+    ck = "/home/%s/stacks/host/check-base.sh" % OWNER
+    for name, src, want in (("cb-wide", RA, r"^FAIL  UFW rules open to any source, not only the home network: allow 22/tcp;allow 445/tcp$"),
+                            ("cb-lan", "/var/tmp/ad/run-a-acc", None)):
+        d = clone(src, name)
+        m = json.load(open(os.path.join(d, "meta.json"))); m["extra_stubs"] = ["vcgencmd", "dmesg", "lsusb", "timedatectl", "journalctl"]
+        json.dump(m, open(os.path.join(d, "meta.json"), "w"))
+        _, o = run(d, [], script=ck)
+        if want: check(c, re.search(want, o, re.M) is not None, "%s: %s" % (name, re.findall(r".*UFW.*", o)))
+        else:
+            check(c, re.search(r"^INFO  UFW rules open to any source \(kept: KEEP=fw\.rule\.<code> in setup\.conf\): allow from any|^OK    UFW: no rule lets traffic in from anywhere$", o, re.M) is not None, "%s: %s" % (name, re.findall(r".*UFW.*", o)))
+        unknown(c, d)
 
 print("problems: %d" % len(PROBLEMS))
 sys.exit(1 if PROBLEMS else 0)

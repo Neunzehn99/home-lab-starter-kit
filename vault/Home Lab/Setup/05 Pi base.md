@@ -99,7 +99,7 @@ From this stage on, `{{PI_USER}}` may log in over SSH only from the admin comput
 from="${SSH_CONNECTION%% *}"; case " {{CLIENT_IP}} {{ADMIN_IPS}} " in *" $from "*) sudo bash ~/stacks/host/setup-base.sh --stage sshd ;; *) echo "STOP: this session comes from ${from:-an unknown address}, not from {{CLIENT_IP}}. Nothing was changed." ;; esac
 ```
 
-- **Expect:** the diff of `10-hardening.conf`, then the effective settings: `permitrootlogin no`, `passwordauthentication no`, `kbdinteractiveauthentication no`, `maxauthtries 3`, `x11forwarding no`, `allowagentforwarding no`, and one `allowusers` line per entry: `allowusers {{PI_USER}}@{{CLIENT_IP}}` (one more `allowusers {{PI_USER}}@<address>` for each address in `ADMIN_IPS`), `allowusers claude-ro@{{CLIENT_IP}}`, `allowusers claude-ha@{{CLIENT_IP}}`. Then the pause: the user runs `ssh {{PI_HOST}} true` in a new PowerShell or Terminal window; no output = works → type `ok`.
+- **Expect:** the diff of `10-hardening.conf`, then the effective settings: `permitrootlogin no`, `passwordauthentication no`, `kbdinteractiveauthentication no`, `maxauthtries 3`, `x11forwarding no`, `allowagentforwarding no`, and one `allowusers` line per entry: `allowusers {{PI_USER}}@{{CLIENT_IP}}` (one more `allowusers {{PI_USER}}@<address>` for each address in `ADMIN_IPS`), `allowusers claude-ro@{{CLIENT_IP}}` only with the module `reports`, `allowusers claude-ha@{{CLIENT_IP}}` only with the module `claude-ha` (a Claude user whose module was not chosen has no entry). Then the pause: the user runs `ssh {{PI_HOST}} true` in a new PowerShell or Terminal window; no output = works → type `ok`.
 - **`STOP: this session comes from ...`:** the admin computer is not on `{{CLIENT_IP}}` right now (the reservation of 3.4 is not in effect yet, the computer is on Wi-Fi and cable with two addresses, or `CLIENT_IP` in `site.conf` is wrong). Nothing was changed. Fix the address first (3.4; renew the lease or reconnect, then open a new Pi session); don't widen the list to make the box pass.
 - **On `fail`:** the script restores the previous config and reloads sshd. Find out why with the user before trying again.
 - Imager's `50-cloud-init.conf` stays; the hardening file sorts first and wins anyway.
@@ -122,7 +122,7 @@ sudo bash ~/stacks/host/setup-base.sh --stage sudo
 sudo bash ~/stacks/host/setup-base.sh --stage ufw
 ```
 
-- **Expect:** `IPv6 filtered too (IPV6=yes)`, rules added, "Safety net: UFW switches itself off again in 5 minutes", `UFW enabled`, then the pause: in a new PowerShell or Terminal window `ssh {{PI_HOST}} true` → `ok` → `rollback timer stopped` and the rule list (22, 8123, 53, 8080, 5353 from `{{LAN_CIDR}}`).
+- **Expect:** `IPv6 filtered too (IPV6=yes)`, rules added, "Safety net: UFW switches itself off again in 5 minutes", `UFW enabled`, then the pause: in a new PowerShell or Terminal window `ssh {{PI_HOST}} true` → `ok` → `rollback timer stopped` and the rule list, all from `{{LAN_CIDR}}`: 22 always, 53 and 8080 with the module `pihole`, 8123 and 5353 only with the module `ha`. A port whose module was not chosen has no rule.
 - **If the connection hangs:** wait 5 minutes; UFW turns itself off, then reconnect and find the cause with help.
 - Docker-published ports (Pi-hole 53 and 8080) bypass UFW; their rules are for documentation. Home Assistant uses the host network, so UFW does filter 8123.
 

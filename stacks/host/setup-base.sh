@@ -142,9 +142,10 @@ stage_of() {
   elif in_list "$1" "$IDS_SSHD"; then echo sshd
   elif in_list "$1" "$IDS_SUDO $FILES_SUDO"; then echo sudo
   elif in_list "$1" "$IDS_KEEP_ONLY"; then echo ufw
+  elif [[ "$1" =~ ^fw\.rule\.[0-9a-f]{6}$ ]]; then echo ufw   # an existing UFW rule wider than the home network
   fi
 }
-ids_of() { case "$1" in base) echo "$IDS_BASE, or a file path" ;; sshd) echo "$IDS_SSHD" ;; sudo) echo "$IDS_SUDO $FILES_SUDO" ;; *) echo "none" ;; esac; }
+ids_of() { case "$1" in base) echo "$IDS_BASE, or a file path" ;; sshd) echo "$IDS_SSHD" ;; sudo) echo "$IDS_SUDO $FILES_SUDO" ;; ufw) echo "fw.rule.<code> as the stage prints it" ;; *) echo "none" ;; esac; }
 declare -A ACC=() KEEPS=() DECIDED=() DNSI=()
 DNSA=""; DNS_GROUP_CODE=""; DNS_GROUP_ACCEPTED=no; APT_UPDATED=no
 
@@ -272,7 +273,7 @@ load_conf() {
   local t id p n
   for t in ${C[KEEP]}; do
     id="$(canon "$t")"
-    [ -n "$(stage_of "$id")" ] || fail "setup.conf: KEEP=$t is not a known item (IDs: $IDS_BASE $IDS_SSHD $IDS_SUDO $IDS_KEEP_ONLY, or a file path from setup-base's output)"
+    [ -n "$(stage_of "$id")" ] || fail "setup.conf: KEEP=$t is not a known item (IDs: $IDS_BASE $IDS_SSHD $IDS_SUDO $IDS_KEEP_ONLY, fw.rule.<code> or a file path from setup-base's output)"
     KEEPS[$id]=1
   done
   for t in ${C[LAN_PORTS]}; do
@@ -1134,7 +1135,12 @@ ufw_adopt_plan() {
     dports="$(docker ps --format '{{.Ports}}' 2>/dev/null | tr ',' '\n' | sed -nE 's/^ *(\[?[0-9a-f.:]*\]?):([0-9]+)->[0-9]+\/(tcp|udp).*/\1 \2\/\3/p' \
       | awk '$1 !~ /^(127\.|\[::1\])/ { print $2 }' | sort -u | tr '\n' ' ')"
   fi
-  kit="53/tcp 53/udp 8080/tcp 8123/tcp 5353/udp"; for p in $UFW_SSH; do kit="$kit $p/tcp"; done
+  # The kit's ports follow MODULES; an adopted Pi-hole keeps the web port its container publishes.
+  if has_mod pihole && docker_up; then
+    t="$( { docker port "$PIHOLE_CONTAINER" 2>/dev/null || true; } | awk '$1 ~ /^(80|443)\/tcp$/ && $3 !~ /^(127\.|\[::1\])/ { p = $3; sub(/.*:/, "", p); print p }' | sort -un | tr '\n' ' ')"
+    if [ -n "${t% }" ]; then PIHOLE_UI="${t% }"; [ "$PIHOLE_UI" = 8080 ] || printf '   Pi-hole web UI: the container %s publishes it on %s, so the rule uses that (not 8080)\n' "$PIHOLE_CONTAINER" "$PIHOLE_UI"; fi
+  fi
+  kit="$(kit_ports)"
   client="68/udp 546/udp"   # DHCP clients: replies pass the firewall as part of the connection, no rule needed
   for p in $LAN_OPEN $LAN_CLOSED; do
     in_list "$p" "$kit $client" && fail "LAN_PORTS: $p is handled by the kit already; take it out of LAN_PORTS"
@@ -1149,14 +1155,16 @@ ufw_adopt_plan() {
   [ -z "$stale" ] || warn "LAN_PORTS lists port(s) nothing listens on now:$stale"
   printf '   listening on the network: %s\n' "${listen:-none}"
   [ -z "$dports" ] || printf '   published by Docker (UFW does not filter these): %s\n' "$dports"
-  printf '   kit ports: %s\n   LAN_PORTS open:%s  closed:%s\n' "$kit" "${LAN_OPEN:- none}" "${LAN_CLOSED:- none}"
+  printf '   kit ports (by module): %s\n   LAN_PORTS open:%s  closed:%s\n' "$kit" "${LAN_OPEN:- none}" "${LAN_CLOSED:- none}"
+  ufw_closed
+  ufw_wide_plan "$kit"
   if [ -n "$undecided" ]; then
     t="${C[LAN_PORTS]}"; for p in $undecided; do t="$t DECIDE:$p"; done
     printf '\n   Undecided port(s):%s\n   Each one goes into LAN_PORTS in setup.conf: N/proto = reachable from the home network,\n   closed:N/proto = not reachable. Start from this line and replace every DECIDE: entry:\n\n   LAN_PORTS=%s\n' "$undecided" "${t# }"
     fail "ports not decided yet: UFW was not changed"
   fi
 }
-ufw_closed() {  # remove existing allow rules for the closed: ports
+ufw_closed() {  # existing allow rules for the closed: ports go on the removal list
   local p n pr r
   for p in $LAN_CLOSED; do
     n="${p%/*}"; pr="${p#*/}"
@@ -1164,10 +1172,79 @@ ufw_closed() {  # remove existing allow rules for the closed: ports
       [ -n "$r" ] || continue
       r="${r#ufw }"; r="$(sed -E "s/ comment '[^']*'\$//" <<<"$r")"
       printf '   closed:%s removes the rule: ufw %s\n' "$p" "$r"
-      # shellcheck disable=SC2086  # the rule words are separate arguments
-      run ufw --force delete $r >/dev/null
-      dry || chg "ufw rule removed: $r"
+      in_array "$r" "${UFW_DEL[@]}" || UFW_DEL+=("$r")
     done < <(ufw show added 2>/dev/null | grep -E '^ufw allow' | grep -E "(port $n proto $pr( |\$)|port $n( comment|\$)| $n/$pr( |\$)| $n( comment|\$))" || true)
+  done
+}
+in_array() { local x="$1" y; shift; for y in "$@"; do [ "$x" = "$y" ] && return 0; done; return 1; }
+PIHOLE_UI="8080"; UFW_DEL=()
+kit_ports() {  # the ports the kit opens for the home network, by module
+  local k="" p
+  for p in $UFW_SSH; do k="$k $p/tcp"; done
+  if has_mod pihole; then k="$k 53/tcp 53/udp"; for p in $PIHOLE_UI; do k="$k $p/tcp"; done; fi
+  if has_mod ha; then k="$k 8123/tcp 5353/udp"; fi
+  printf '%s' "${k# }"
+}
+ip4_int() {
+  local a b c d x
+  IFS=. read -r a b c d <<<"$1"
+  for x in "$a" "$b" "$c" "$d"; do [[ "$x" =~ ^[0-9]{1,3}$ ]] && [ "$x" -le 255 ] || return 1; done
+  printf '%s' $(( (a << 24) | (b << 16) | (c << 8) | d ))
+}
+# src_in_lan <address or network>: 0 when it is IPv4 and lies inside LAN_CIDR
+src_in_lan() {
+  local src="$1" spre=32 lpre si li mask
+  case "$src" in *:*) return 1 ;; esac
+  case "$src" in */*) spre="${src#*/}" ;; esac
+  lpre="${LAN_CIDR#*/}"
+  [[ "$spre" =~ ^[0-9]{1,2}$ && "$lpre" =~ ^[0-9]{1,2}$ ]] || return 1
+  { [ "$spre" -le 32 ] && [ "$lpre" -le 32 ] && [ "$spre" -ge "$lpre" ]; } || return 1
+  si="$(ip4_int "${src%/*}")" || return 1; li="$(ip4_int "${LAN_CIDR%/*}")" || return 1
+  if [ "$lpre" -eq 0 ]; then mask=0; else mask=$(( (0xFFFFFFFF << (32 - lpre)) & 0xFFFFFFFF )); fi
+  [ $(( si & mask )) -eq $(( li & mask )) ]
+}
+# Existing UFW rules that let traffic in from more than the home network. The kit promises "LAN only",
+# so each of them is a held item: --accept removes the rule (the kit's own rule, or LAN_PORTS, then
+# decides who reaches the port), KEEP leaves it. Rules for closed: ports are decided by LAN_PORTS already.
+# One "ufw allow 22/tcp" stands for IPv4 and IPv6: removing it removes both.
+ufw_wide_plan() {
+  local kit="$1" r act src i id n=0 wide=0 port covered seen=" "
+  local -a words
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    r="${r#ufw }"; r="$(sed -E "s/ comment '[^']*'\$//" <<<"$r")"; n=$((n+1))
+    read -r -a words <<<"$r"
+    act="${words[0]}"; if [ "$act" = route ]; then act="${words[1]:-}"; fi
+    case "$act" in allow|limit) ;; *) continue ;; esac
+    case " $r " in *" on lo "*) continue ;; esac
+    src=""
+    for i in "${!words[@]}"; do if [ "${words[$i]}" = from ]; then src="${words[$((i+1))]:-}"; fi; done
+    if [ -n "$src" ] && [ "$src" != any ] && src_in_lan "$src"; then continue; fi
+    if in_array "$r" "${UFW_DEL[@]}"; then continue; fi   # a closed: port: LAN_PORTS decided it already
+    port=""
+    if [[ "$r" =~ \ port\ ([0-9]+)(\ proto\ (tcp|udp))? ]]; then port="${BASH_REMATCH[1]}${BASH_REMATCH[3]:+/${BASH_REMATCH[3]}}"
+    elif [[ "$r" =~ ^(allow|limit)\ ([0-9]+)(/(tcp|udp))?$ ]]; then port="${BASH_REMATCH[2]}${BASH_REMATCH[4]:+/${BASH_REMATCH[4]}}"; fi
+    wide=$((wide+1))
+    covered="nothing else allows it, so it is closed for everyone afterwards (put it into LAN_PORTS first if the home network needs it)"
+    if [ -z "$port" ]; then covered="check with Claude what it covers before removing it"
+    elif [[ "$port" == */* ]]; then
+      if in_list "$port" "$kit $LAN_OPEN"; then covered="the home network still reaches it through the rule for $LAN_CIDR"; fi
+    elif in_list "$port/tcp" "$kit $LAN_OPEN" || in_list "$port/udp" "$kit $LAN_OPEN"; then
+      covered="the home network still reaches it through the rule for $LAN_CIDR (only for the protocol named there)"
+    fi
+    if [ "$src" = any ]; then src=""; fi
+    id="fw.rule.$(printf '%s' "$r" | sha256sum | cut -c1-6)"
+    seen="$seen$id "
+    if gate "$id" "existing rule 'ufw $r' lets traffic in from ${src:-anywhere (IPv4 and IPv6)}, not only from $LAN_CIDR. Accept removes the rule: $covered"; then
+      UFW_DEL+=("$r")
+    elif [ -n "${KEEPS[$id]:-}" ]; then
+      printf "   stays open wider than the home network: 'ufw %s'\n" "$r"
+    fi
+  done < <(ufw show added 2>/dev/null | grep -E '^ufw ' || true)
+  printf '   existing UFW rules: %s, wider than the home network and not decided by a closed: entry: %s\n' "$n" "$wide"
+  for id in "${!ACC[@]}" "${!KEEPS[@]}"; do
+    [[ "$id" =~ ^fw\.rule\. ]] || continue
+    in_list "$id" "$seen" || fail "$id: no such rule now (the rules changed since it was shown, or a closed: entry decides it): take it out of --accept or KEEP and run the stage again"
   done
 }
 stage_ufw() {
@@ -1177,6 +1254,7 @@ stage_ufw() {
   if adopt; then
     grep -q '^Status: active' <<<"$(ufw status)" && active=yes
     ufw_adopt_plan
+    step "Firewall (UFW): rules"
   fi
   grep -q '^IPV6=yes' /etc/default/ufw && ok "IPv6 filtered too (IPV6=yes)" || warn "IPV6 is not yes in /etc/default/ufw"
   run ufw default deny incoming >/dev/null
@@ -1184,17 +1262,43 @@ stage_ufw() {
   run ufw default deny routed >/dev/null
   if adopt && [ "$active" = yes ]; then ok "logging left as it is (UFW was already active)"; else run ufw logging off >/dev/null; fi
   for p in $UFW_SSH; do run ufw allow from "$LAN_CIDR" to any port "$p" proto tcp comment 'SSH LAN'; done
-  run ufw allow from "$LAN_CIDR" to any port 8123 proto tcp comment 'Home Assistant'
-  run ufw allow from "$LAN_CIDR" to any port 53 comment 'Pi-hole DNS (Docker, informational)'
-  run ufw allow from "$LAN_CIDR" to any port 8080 proto tcp comment 'Pi-hole UI (Docker, informational)'
-  run ufw allow from "$LAN_CIDR" to any port 5353 proto udp comment 'mDNS for HA discovery'
+  if has_mod ha; then run ufw allow from "$LAN_CIDR" to any port 8123 proto tcp comment 'Home Assistant'; fi
+  if has_mod pihole; then
+    run ufw allow from "$LAN_CIDR" to any port 53 comment 'Pi-hole DNS (Docker, informational)'
+    for p in $PIHOLE_UI; do run ufw allow from "$LAN_CIDR" to any port "$p" proto tcp comment 'Pi-hole UI (Docker, informational)'; done
+  fi
+  if has_mod ha; then run ufw allow from "$LAN_CIDR" to any port 5353 proto udp comment 'mDNS for HA discovery'; fi
   if adopt; then
     for p in $LAN_OPEN; do run ufw allow from "$LAN_CIDR" to any port "${p%/*}" proto "${p#*/}" comment 'LAN_PORTS'; done
-    ufw_closed
   else
     grep -q '^Status: active' <<<"$(ufw status)" && active=yes
   fi
-  if [ "$active" = yes ]; then ok "UFW already active"
+  # Removals come after the LAN rules exist, so the home network never loses a port in between.
+  local r net=no
+  if [ "$active" = yes ] && [ "${#UFW_DEL[@]}" -gt 0 ]; then
+    # UFW is live, so removing a rule acts at once: the same safety net and login test as for a first enable.
+    systemctl is-active --quiet ufw-rollback.timer || run systemd-run --on-active=5min --unit=ufw-rollback /usr/sbin/ufw disable >/dev/null
+    printf '   Safety net: %s rule(s) are removed from a running firewall. UFW switches itself off in 5 minutes unless the test below passes.\n' "${#UFW_DEL[@]}"
+    net=yes
+  fi
+  for r in "${UFW_DEL[@]}"; do
+    # shellcheck disable=SC2086  # the rule words are separate arguments
+    run ufw --force delete $r >/dev/null
+    dry || chg "ufw rule removed: $r"
+  done
+  if [ "$net" = yes ]; then
+    if ! confirm "Keep THIS session open. In a NEW PowerShell or Terminal window run:  ssh $HOST_ALIAS true   (no error = works)"; then
+      # shellcheck disable=SC2086
+      for r in "${UFW_DEL[@]}"; do ufw $r >/dev/null || true; done
+      systemctl stop ufw-rollback.timer 2>/dev/null || true
+      fail "login test failed: the removed rule(s) are back (${UFW_DEL[*]}), UFW stays active as before"
+    fi
+    run systemctl stop ufw-rollback.timer
+    ok "rollback timer stopped"
+  fi
+  if [ "$active" = yes ]; then
+    if adopt && [ "$net" = no ]; then ok "UFW already active: rules were only added, so there is no pause for a login test"
+    elif ! adopt; then ok "UFW already active"; fi
   else
     systemctl is-active --quiet ufw-rollback.timer || run systemd-run --on-active=5min --unit=ufw-rollback /usr/sbin/ufw disable >/dev/null
     printf '   Safety net: UFW switches itself off again in 5 minutes unless the test below passes.\n'
@@ -1208,7 +1312,7 @@ stage_ufw() {
     ok "rollback timer stopped"
   fi
   dry || ufw status verbose | sed 's/^/   /'
-  mark_done ufw
+  finish_stage ufw
   printf '\nNext: reboot (sudo reboot), then: sudo bash ~/stacks/host/check-base.sh\n'
 }
 

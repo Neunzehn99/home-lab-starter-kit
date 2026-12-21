@@ -84,6 +84,9 @@ audit_ids = set(re.findall(r'finding (?:BLOCKER|REBUILD|DECIDE|INFO) "?([a-z0-9]
 audit_prefixes = set(re.findall(r'finding (?:BLOCKER|REBUILD|DECIDE|INFO) "([a-z0-9]+\.[a-z0-9]+\.)\$', audit))
 audit_prefixes |= {i.rsplit(".", 1)[0] + "." for i in re.findall(r'finding [A-Z]+ "([a-z0-9]+\.[a-z0-9]+)\.\$', audit)}
 held_ids = set(re.findall(r'[a-z]+\.[a-z0-9-]+', " ".join(re.findall(r'^(?:IDS_[A-Z_]+|DNS_IDS)="([^"]+)"', base, re.M))))
+# beta.2: existing UFW rules wider than the home network are held items with a computed ID (fw.rule.<code>)
+if 'id="fw.rule.$(printf \'%s\' "$r" | sha256sum | cut -c1-6)"' in base: held_ids.add("fw.rule.<code>")
+else: bad.append("stacks/host/setup-base.sh: wide UFW rules are not held as fw.rule.<code>")
 
 def known_finding(i):
     i = re.sub(r"<[^>]+>$", "", i).rstrip(".*")
@@ -425,7 +428,7 @@ for k in ("ROUTER_NAME", "ROUTER_KIND", "ROUTER_CHANGES", "CLIENT_IP_HELD", "DHC
     for name, src in (("render.sh", rsh), ("render.ps1", rps)):
         if not re.search(r'[Cc]heck "?%s"? ' % k, src):
             bad.append("%s: no check for %s" % (name, k))
-known = set(sh_keys) | {"TODAY", "ADMIN_ALLOW"}   # ADMIN_ALLOW is made by the renderers from PI_USER, CLIENT_IP and ADMIN_IPS
+known = set(sh_keys) | {"TODAY", "ADMIN_ALLOW", "CLAUDE_ALLOW"}   # ADMIN_ALLOW is made by the renderers from PI_USER, CLIENT_IP and ADMIN_IPS
 used = {}
 for rel, text in notes.items():
     for k in re.findall(r"\{\{([A-Z_]+)\}\}", text):
@@ -480,8 +483,13 @@ def must_not(rel, *texts):
 
 # F22: the admin user logs in only from the admin computer
 hard = open(os.path.join(kit, "stacks", "host", "10-hardening.conf")).read()
-if re.findall(r"^AllowUsers .*$", hard, re.M) != ["AllowUsers {{ADMIN_ALLOW}} claude-ro@{{CLIENT_IP}} claude-ha@{{CLIENT_IP}}"]:
-    bad.append("stacks/host/10-hardening.conf: the AllowUsers line is not the admin entries plus the two Claude users at CLIENT_IP")
+if re.findall(r"^AllowUsers .*$", hard, re.M) != ["AllowUsers {{ADMIN_ALLOW}}{{CLAUDE_ALLOW}}"]:
+    bad.append("stacks/host/10-hardening.conf: the AllowUsers line is not the admin entries plus Claude's users by module")
+# beta.2: Claude's users are in AllowUsers only with their module (reports: claude-ro, claude-ha: claude-ha), in both renderers
+for want in ('if has_mod reports; then CLAUDE_ALLOW="$CLAUDE_ALLOW claude-ro@$V_CLIENT_IP"; fi', 'if has_mod claude-ha; then CLAUDE_ALLOW="$CLAUDE_ALLOW claude-ha@$V_CLIENT_IP"; fi', '-e "s#{{CLAUDE_ALLOW}}#$CLAUDE_ALLOW#g"'):
+    if want not in rsh: bad.append("render.sh: CLAUDE_ALLOW is not built from MODULES (%s)" % want)
+for want in ('if ($mods -ccontains "reports") { $claudeAllow += " claude-ro@$($Vals[\'CLIENT_IP\'])" }', 'if ($mods -ccontains "claude-ha") { $claudeAllow += " claude-ha@$($Vals[\'CLIENT_IP\'])" }', '$Vals["CLAUDE_ALLOW"] = $claudeAllow'):
+    if want not in rps: bad.append("render.ps1: CLAUDE_ALLOW is not built from MODULES (%s)" % want)
 if "s#{{ADMIN_ALLOW}}#$ADMIN_ALLOW#g" not in rsh or '$Vals["ADMIN_ALLOW"] = $adminAllow' not in rps:
     bad.append("render.sh or render.ps1: ADMIN_ALLOW is not rendered")
 if 'ADMIN_ALLOW="$V_PI_USER@$V_CLIENT_IP"' not in rsh or '$adminAllow = "$($Vals[\'PI_USER\'])@$($Vals[\'CLIENT_IP\'])"' not in rps:

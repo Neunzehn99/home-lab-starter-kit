@@ -44,6 +44,8 @@ Default: deny incoming, allow outgoing, deny routed. Logging off. IPv6 filtered 
 | 5353 | udp | LAN | mDNS for HA discovery |
 | 8123 | tcp | `{{MCP_SUBNET}}` | HA for the ha-mcp container |
 
+The table shows the full kit. The firewall stage opens a port only with its module: 53 and the Pi-hole UI with `pihole`, 8123 and 5353 with `ha`, the ha-mcp row with `claude-ha`. An adopted Pi-hole container keeps the web port it publishes (often 80) instead of 8080. `sudo ufw status` on the Pi shows what is really set; step 11.5 corrects this table.
+
 `/etc/ufw/after.rules` ends with a `DOCKER-USER` block that drops everything forwarded from `{{MCP_SUBNET}}`: the ha-mcp container reaches only HA, not the LAN or the internet. The rule survives a reboot (`sudo iptables -S DOCKER-USER`). The ha-mcp network has no IPv6, so the IPv4 drop covers all its traffic. Docker's internal resolver is not covered by that block; `dns: 192.0.2.1` in the ha-mcp compose file (TEST-NET-1, no resolver) closes that path.
 
 > [!warning] Docker bypasses UFW

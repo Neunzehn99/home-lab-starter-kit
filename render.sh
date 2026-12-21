@@ -146,6 +146,11 @@ for a in $V_ADMIN_IPS; do
 done
 [ "$n" -le 4 ] || fail "ADMIN_IPS: more than 4 addresses"
 R_ADMIN_IPS="${V_ADMIN_IPS:-none}"
+# Claude's two SSH users are allowed only when their module is chosen: an entry for a user this setup
+# does not have would let that name log in the day someone creates it.
+CLAUDE_ALLOW=""
+if has_mod reports; then CLAUDE_ALLOW="$CLAUDE_ALLOW claude-ro@$V_CLIENT_IP"; fi
+if has_mod claude-ha; then CLAUDE_ALLOW="$CLAUDE_ALLOW claude-ha@$V_CLIENT_IP"; fi
 # DHCP_POOL is optional: without it the renderer cannot compare the fixed addresses with the pool
 POOL_NOTE="DHCP pool: not given, fixed addresses not compared with it"; POOL_WARN=""
 if [ -n "$V_DHCP_POOL" ]; then
@@ -193,7 +198,7 @@ printf '%s' "$POOL_WARN"
 render_file() {  # render_file <in> <out>
   sed -e "s#{{MODE}}#$V_MODE#g" -e "s#{{MODULES}}#$V_MODULES#g" -e "s#{{PI_HOST}}#$V_PI_HOST#g" -e "s#{{PI_USER}}#$V_PI_USER#g" -e "s#{{PI_IP}}#$V_PI_IP#g" \
       -e "s#{{LAN_CIDR}}#$V_LAN_CIDR#g" -e "s#{{CLIENT_IP}}#$V_CLIENT_IP#g" -e "s#{{ROUTER_IP}}#$V_ROUTER_IP#g" \
-      -e "s#{{CLIENT_IP_HELD}}#$V_CLIENT_IP_HELD#g" -e "s#{{ADMIN_IPS}}#$R_ADMIN_IPS#g" -e "s#{{ADMIN_ALLOW}}#$ADMIN_ALLOW#g" -e "s#{{ROUTER_NAME}}#$V_ROUTER_NAME#g" -e "s#{{ROUTER_KIND}}#$V_ROUTER_KIND#g" \
+      -e "s#{{CLIENT_IP_HELD}}#$V_CLIENT_IP_HELD#g" -e "s#{{ADMIN_IPS}}#$R_ADMIN_IPS#g" -e "s#{{ADMIN_ALLOW}}#$ADMIN_ALLOW#g" -e "s#{{CLAUDE_ALLOW}}#$CLAUDE_ALLOW#g" -e "s#{{ROUTER_NAME}}#$V_ROUTER_NAME#g" -e "s#{{ROUTER_KIND}}#$V_ROUTER_KIND#g" \
       -e "s#{{ROUTER_CHANGES}}#$V_ROUTER_CHANGES#g" -e "s#{{DHCP_POOL}}#$R_DHCP_POOL#g" \
       -e "s#{{MCP_SUBNET}}#$V_MCP_SUBNET#g" -e "s#{{CLAUDE_HA_UID}}#$V_CLAUDE_HA_UID#g" -e "s#{{TZ}}#$V_TZ#g" \
       -e "s#{{PC_OS}}#$V_PC_OS#g" -e "s#{{PC_USER}}#$V_PC_USER#g" -e "s#{{VAULT}}#$V_VAULT#g" -e "s#{{VAULT_PATH}}#$V_VAULT_PATH#g" -e "s#{{OWNER}}#$V_OWNER#g" -e "s#{{OP_VAULT}}#$V_OP_VAULT#g" \

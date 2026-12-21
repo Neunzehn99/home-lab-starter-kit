@@ -101,7 +101,11 @@ grep -q '^MODULES=" vault admin pi-base pihole harden-pc "' "$H2/Kit/pc/pull-bac
 H3="$(unpack test-bad)"; with_modules "$H3" "vault admin pi-base claude-ha harden-pc"
 if bash "$H3/Kit/source/render.sh" "$H3" > "$TMP/render-bad.log" 2>&1; then fail "self-test: claude-ha without ha was accepted"; fi
 grep -q 'MODULES: claude-ha needs ha' "$TMP/render-bad.log" || { cat "$TMP/render-bad.log"; fail "self-test: wrong error for claude-ha without ha"; }
-echo "   module checks OK (minimal set renders, claude-ha without ha refused)"
+grep -qx 'AllowUsers admin@192.168.178.20' "$H2/Kit/pi/stacks/host/10-hardening.conf" || fail "self-test: AllowUsers of the minimal set names a Claude user whose module was not chosen"
+H2b="$(unpack test-reports)"; with_modules "$H2b" "vault admin pi-base pihole reports harden-pc"
+bash "$H2b/Kit/source/render.sh" "$H2b" > "$TMP/render-reports.log" 2>&1 || { cat "$TMP/render-reports.log"; fail "self-test render (reports without claude-ha) failed"; }
+grep -qx 'AllowUsers admin@192.168.178.20 claude-ro@192.168.178.20' "$H2b/Kit/pi/stacks/host/10-hardening.conf" || fail "self-test: AllowUsers with reports and without claude-ha is not the admin user plus claude-ro"
+echo "   module checks OK (minimal set renders, claude-ha without ha refused, AllowUsers follows the modules)"
 H4="$(unpack test-adopt)"; sed -E 's/^MODE=.*/MODE=adopt/' "$H4/Kit/source/site.conf.example" > "$H4/Transfer/site.conf"
 bash "$H4/Kit/source/render.sh" "$H4" > "$TMP/render-adopt.log" 2>&1 || { cat "$TMP/render-adopt.log"; fail "self-test: MODE=adopt with the example values was refused"; }
 grep -q '^KIT_MODE="adopt"$' "$H4/Kit/pi/stacks/host/setup-base.sh" || fail "self-test: MODE=adopt not rendered into setup-base.sh"

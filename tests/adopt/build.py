@@ -17,17 +17,19 @@ UUID = "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
 HOSTCOPY = ["alternatives", "pam.d", "security", "nsswitch.conf", "login.defs", "ld.so.cache", "ld.so.conf", "ld.so.conf.d",
             "environment", "default/locale", "localtime", "gitconfig"]
 
-def render(text, mode):
+def render(text, mode, modules=None):
     v = dict(SITE, MODE=mode)
+    if modules is not None: v["MODULES"] = modules
+    v["CLAUDE_ALLOW"] = "".join(" %s@%s" % (u, v["CLIENT_IP"]) for m, u in (("reports", "claude-ro"), ("claude-ha", "claude-ha")) if m in v["MODULES"].split())
     for k, x in v.items(): text = text.replace("{{%s}}" % k, x)
     left = re.findall(r"\{\{[A-Z_]+\}\}", text)
     if left: raise SystemExit("unrendered placeholders: %s" % left)
     return text
 
 class Pi:
-    def __init__(self, name, mode, compat=PI4):
+    def __init__(self, name, mode, compat=PI4, modules=None):
         x = audit.base(name, OWNER)
-        self.name = name; self.mode = mode; self.compat = compat; self.fx = x
+        self.name = name; self.mode = mode; self.compat = compat; self.fx = x; self.modules = modules
         self.files = dict(x.files); self.modes = dict(x.modes)
         # secrets that must never reach host/pre-adopt or git
         self.secrets = [x.L("psk"), x.L("hash"), x.c("salt"), x.L("keyblob"), x.c("keycomment"), x.c("history"), x.L("hostkey"), x.c("ssid")]
@@ -76,18 +78,19 @@ class Pi:
             for f in fn:
                 src = os.path.join(dp, f); rel = os.path.relpath(src, os.path.join(kit, "stacks")); t = os.path.join(st, rel)
                 os.makedirs(os.path.dirname(t), exist_ok=True)
-                open(t, "w").write(render(open(src).read(), self.mode))
+                open(t, "w").write(render(open(src).read(), self.mode, self.modules))
         open(os.path.join(st, "host", "setup.conf"), "w").write("".join("%s=%s\n" % kv for kv in self.setup.items()))
         subprocess.run(["chown", "-R", "1000:1000", os.path.join(r, "home", OWNER)], check=True)
         json.dump(self.state, open(os.path.join(d, "state.json"), "w"), indent=1)
         json.dump({"name": self.name, "mode": self.mode, "stubs": self.stubs, "secrets": self.secrets, "compat": self.compat},
                   open(os.path.join(d, "meta.json"), "w"), indent=1)
 
-def fresh(name="fresh", mode="new", compat=PI4):
-    return Pi(name, mode, compat)
+def fresh(name="fresh", mode="new", compat=PI4, modules=None):
+    return Pi(name, mode, compat, modules)
 
-def messy(name="messy"):
-    x = Pi(name, "adopt")
+NO_HA = "vault admin pi-base pihole reports backups harden-pc"
+def messy(name="messy", modules=None):
+    x = Pi(name, "adopt", modules=modules)
     x.conf(STORAGE="sd", USB_ID="", UAS_QUIRK="no", TRIM="none", TRIM_LIMIT="", NTP_SERVER="")
     s = x.state
     s["rootsrc"], s["rootdisk"] = "/dev/mmcblk0p2", "mmcblk0"
@@ -128,6 +131,16 @@ def trixie_dio(name="trixie-dio"):
                      "docker-ce-rootless-extras": ["/usr/bin/rootlesskit"]}
     s["docker"]["containers"].append({"name": "oneshot", "image": "busybox:1.37", "running": False, "restart": "no", "ports": []})
     x.rm("etc/apt/sources.list.d/docker.list"); x.rm("etc/apt/keyrings/docker.asc")
+    return x
+
+def run_a(name="run-a"):
+    """The firewall and module shape of the Pi of run A (2026-12-20): no ha and no claude-ha, UFW already active with
+    SSH and Samba allowed from anywhere, the adopted Pi-hole publishing its web UI on port 80."""
+    x = messy(name, NO_HA)
+    s = x.state
+    s["ufw"] = {"active": True, "rules": ["allow 22/tcp", "allow 445/tcp", "allow from 192.168.1.0/24 to any port 1883 proto tcp", "deny 23/tcp",
+                                          "allow from 10.9.0.0/24 to any port 9100 proto tcp"], "defaults": {}, "logging": "low"}
+    s["docker"]["containers"][0]["ports"] = ["0.0.0.0:80->80/tcp", "[::]:80->80/tcp", "0.0.0.0:53->53/tcp", "0.0.0.0:53->53/udp"]
     return x
 
 def wifi(name="wifi"):

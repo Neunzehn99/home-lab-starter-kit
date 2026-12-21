@@ -195,6 +195,12 @@ foreach ($w in $poolWarn) { Write-Host $w }
 $Vals["DHCP_POOL"] = $rPool
 if ($Vals["ADMIN_IPS"] -eq "") { $Vals["ADMIN_IPS"] = "none" }
 $Vals["ADMIN_ALLOW"] = $adminAllow
+# Claude's two SSH users are allowed only when their module is chosen: an entry for a user this setup
+# does not have would let that name log in the day someone creates it.
+$claudeAllow = ""
+if ($mods -ccontains "reports") { $claudeAllow += " claude-ro@$($Vals['CLIENT_IP'])" }
+if ($mods -ccontains "claude-ha") { $claudeAllow += " claude-ha@$($Vals['CLIENT_IP'])" }
+$Vals["CLAUDE_ALLOW"] = $claudeAllow
 
 function Render([string]$text) {
   foreach ($k in $Vals.Keys) { $text = $text.Replace("{{" + $k + "}}", $Vals[$k]) }

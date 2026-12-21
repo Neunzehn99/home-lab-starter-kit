@@ -54,7 +54,7 @@ scp ~/.ssh/{{PI_HOST}}-claude-ha.pub {{PI_HOST}}:stacks/ha-mcp/claude-ha.pub && 
 sudo bash ~/stacks/ha-mcp/setup.sh --block-egress
 ```
 
-- **Expect:** sections `User claude-ha` (uid `{{CLAUDE_HA_UID}}`), `Bridge`, `Secret path` ("generated (not shown)"), `Token file` ("ha-mcp.env written (0600)"), `sshd` ("sshd reloaded", then `AllowUsers now:` with one line per entry, the same entries as in 5.6: `{{PI_USER}}@{{CLIENT_IP}}`, any `ADMIN_IPS` entries, `claude-ro@{{CLIENT_IP}}`, `claude-ha@{{CLIENT_IP}}`), `UFW: HA reachable from the ha-mcp network`, `UFW: block ha-mcp egress` ending with `-A DOCKER-USER -s {{MCP_SUBNET}} -j DROP`, `Done`.
+- **Expect:** sections `User claude-ha` (uid `{{CLAUDE_HA_UID}}`), `Bridge`, `Secret path` ("generated (not shown)"), `Token file` ("ha-mcp.env written (0600)"), `sshd` ("sshd reloaded", then `AllowUsers now:` with one line per entry, the same entries as in 5.6: `{{PI_USER}}@{{CLIENT_IP}}`, any `ADMIN_IPS` entries, `claude-ro@{{CLIENT_IP}}` with the module `reports`, `claude-ha@{{CLIENT_IP}}`), `UFW: HA reachable from the ha-mcp network`, `UFW: block ha-mcp egress` ending with `-A DOCKER-USER -s {{MCP_SUBNET}} -j DROP`, `Done`.
 - A line `NOTE: the live 10-hardening.conf differed ...` means the file in `/etc` was not the one in `~/stacks/host`: compare the `AllowUsers now:` lines with what 5.6 showed and with any changed copy recorded under Deviations before going on.
 - It stops with a clear error if anything is missing, and restores the previous sshd config if the test fails. The secret path lives only in `ha-mcp.env` and `/etc/ha-mcp-bridge/url`: never in git, 1Password or a chat.
 
