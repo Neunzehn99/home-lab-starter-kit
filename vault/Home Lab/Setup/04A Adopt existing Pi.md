@@ -111,7 +111,7 @@ sudo apt-get install -y -q git && sudo bash ~/stacks/host/setup-base.sh --snapsh
 
 ## A.9 Stage base
 
-1. Dry run: shows what would run, every held item with its diff, and the DNS group with its code and downtime.
+1. Dry run: shows what would run, every held item with its diff, and the DNS group with its code and downtime. With Debian's own Docker (`docker.io`), the `docker.repo` item also names every Debian package that goes, says when the standalone command `docker-compose` goes with them, and lists each container with its restart policy.
 
 ```bash
 # Show what the base stage would do and which items it would hold, changing nothing
@@ -119,7 +119,8 @@ sudo bash ~/stacks/host/setup-base.sh --stage base --dry-run
 ```
 
 2. Go through every `HELD` line with the user, one at a time, with the reference table below. Record each answer (accept or keep) under Existing Pi in [[Setup/Progress]]. Kept items: setup.conf box of 5.2 with the IDs in `KEEP=`.
-3. **DNS group.** Tell the household before it runs and state the downtime the dry run printed. If the group contains `docker.repo` or `apt.upgrade` (Docker restarts or is reinstalled, Pi-hole is down for minutes): move the household DNS to the router first, with the table of R.7 in [[Setup/04B Rebuild an existing Pi]], and back to `{{PI_IP}}` after step 4 (first row of the table in 6.6). Otherwise announcing it is enough.
+3. **DNS group.** The downtime the dry run prints assumes that this Pi-hole is the network's DNS server. Check that first ([[Network]], or what the router hands out): if the devices get another DNS server, nobody but this Pi notices the gap, and the rest of this step does not apply. If it is the network's DNS: tell the household before it runs and state the downtime. If the group contains `docker.repo` or `apt.upgrade` (Docker restarts or is reinstalled, Pi-hole is down for minutes): move the household DNS to the router first, with the table of R.7 in [[Setup/04B Rebuild an existing Pi]], and back to `{{PI_IP}}` after step 4 (first row of the table in 6.6). Otherwise announcing it is enough.
+   With `docker.repo` on `docker.io`, also go through its two lists with the user before accepting: a container whose restart policy is `no` stays stopped after the change until it is started by hand, and anything that calls `docker-compose` (a script, a cron job) has to be changed to `docker compose`.
 4. The run, with every accepted item. Replace `<accept options>` with `--accept <ID>` for each accepted ID and `--accept dns-group=<code>` if the group was accepted (the code from the dry run).
 
 ```bash
@@ -127,8 +128,8 @@ sudo bash ~/stacks/host/setup-base.sh --stage base --dry-run
 sudo bash ~/stacks/host/setup-base.sh --stage base <accept options>
 ```
 
-- **Expect:** the sections of 5.4, `accepted:` with exactly the IDs given, `held: 0`, and with the DNS group a wait for Pi-hole's health status that ends healthy. Last line: `Next: ... --stage sshd`.
-- **If not:** "the DNS group is now <other code>": its items changed since the dry run (for example new Docker packages in the update list); show the list again, decide again. Held items left: decide them, run the box again (it is idempotent). Pi-hole not healthy after the wait: [[If the internet doesn't work]], then find the cause before anything else.
+- **Expect:** the sections of 5.4, `accepted:` with exactly the IDs given (count them: an ID that is missing did not run), `held: 0`, no block that starts with `== STAGE FAILED`, and with the DNS group a wait for Pi-hole's health status that ends healthy. With `docker.repo` on `docker.io`: `ok: file check: ...`, then `changed: removed ...` with the packages the dry run named, then `changed: Docker installed`. Last line: `Next: ... --stage sshd`.
+- **If not:** `== STAGE FAILED at: <step>`: the stage stopped in that step and nothing after it ran. Stop here, whatever the summary below it says. The block names the accepted items that did not run and says when Docker ran before and is down now (then every container on this Pi is down: if this Pi-hole is the network's DNS, [[If the internet doesn't work]] first). Read the command output right above the block with the user, find the cause, and only then run the box again. "these installed packages own files that the new Docker packages ship" or "could not list the files of the new Docker packages": nothing was removed and Docker runs as before; decide with the user what the named package is for before anything else. "the DNS group is now <other code>": its items changed since the dry run (for example new Docker packages in the update list); show the list again, decide again. Held items left: decide them, run the box again (it is idempotent). Pi-hole not healthy after the wait: [[If the internet doesn't work]], then find the cause before anything else.
 - Bootloader warning: step 5.5 as written.
 
 ## A.10 Stage sshd
@@ -274,7 +275,7 @@ Only when a stage failed or the user asks (rule 4); never as a box next to a ste
 | `svc.serial` | Masks the serial console | accept, unless a cable console is used |
 | `remote.rpi-connect`, `remote.rpi-connect-lite` | Removes Raspberry Pi Connect (remote access from outside) | accept; keep only with an accepted-risk line |
 | `trim.timer` | Disables the TRIM timer (`TRIM=none`) | as the profile says |
-| `docker.repo` (DNS group when replacing `docker.io`) | Docker from Docker's checked repository; `docker.io` means a reinstall with a restart (images, containers and volumes stay) | accept |
+| `docker.repo` (DNS group when replacing `docker.io`) | Docker from Docker's checked repository. With `docker.io`: Debian's Docker packages (named in the item) are removed and Docker's are installed, Docker stops and starts, images, containers and volumes stay. Before anything is removed the stage downloads the new packages and checks that no other installed package owns one of their files. The standalone `docker-compose` command goes; containers with restart policy `no` stay stopped | accept, after going through the two lists (A.9 step 3) |
 | `docker.daemonjson` | The kit's `/etc/docker/daemon.json` (log limits); Docker restarts | accept, unless the diff shows a setting in use (data folder, registry) |
 | `boot.cmdline` | `cmdline.txt` (memory cgroup, UAS quirk) at the next reboot | accept |
 | `boot.radios` | Wi-Fi and Bluetooth off in `config.txt` | as `NET` and `BLUETOOTH` say |

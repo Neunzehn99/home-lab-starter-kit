@@ -65,12 +65,13 @@ while [ $# -gt 0 ]; do
 done
 
 CHANGED=(); SKIPPED=(); WARNED=(); HELD=(); KEPT=(); ACCEPTED=()
-step() { printf '\n== %s\n' "$1"; }
+CUR_STEP=""; STARTED=no; FAIL_MSG=no; DOCKER_WAS_UP=no
+step() { CUR_STEP="$1"; printf '\n== %s\n' "$1"; }
 ok()   { printf '   ok: %s\n' "$1"; }
 chg()  { printf '   changed: %s\n' "$1"; CHANGED+=("$1"); }
 skip() { printf '   skipped: %s\n' "$1"; SKIPPED+=("$1"); }
 warn() { printf '   WARNING: %s\n' "$1"; WARNED+=("$1"); }
-fail() { printf '\nERROR: %s\n' "$1" >&2; exit 1; }
+fail() { FAIL_MSG=yes; printf '\nERROR: %s\n' "$1" >&2; exit 1; }
 dry()  { [ "$DRY" = yes ]; }
 run()  { if dry; then { printf '   [dry-run] would run:'; printf ' %q' "$@"; printf '\n'; } >&2; else "$@"; fi; }
 adopt() { [ "$ADOPT" = yes ]; }
@@ -79,7 +80,28 @@ has_mod() { in_list "$1" "$MODULES"; }
 in_group() { grep -qw -- "$2" <<<"$(id -nG "$1")"; }
 pkg_ok() { [[ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null)" == ii* ]]; }
 
+# A stage that stops early says so above its summary: without this, a summary after a failed
+# command looks like a normal one (Pi 3 run A: apt failed in docker.repo and the summary showed held: 0).
+stage_failed() {
+  local rc="$1" id rest=""
+  printf '\n== STAGE FAILED at: %s (exit %s)\n' "${CUR_STEP:-before the first step}" "$rc"
+  if [ "$FAIL_MSG" = yes ]; then printf '   Stage %s stopped with the ERROR above.\n' "$STAGE"
+  else printf '   Stage %s stopped because a command failed: its output is right above this block.\n' "$STAGE"; fi
+  printf '   Nothing after this step ran. Do not go on to the next stage: find the cause first, then run this stage again.\n'
+  if adopt; then
+    for id in "${!ACC[@]}"; do [ -n "${DECIDED[$id]:-}" ] || rest="$rest $id"; done
+    if [ "${#ACCEPTED[@]}" -gt 0 ]; then printf '   accepted and started (the last one may be half done): %s\n' "${ACCEPTED[*]}"; fi
+    if [ -n "$rest" ]; then printf '   accepted, NOT run:%s\n' "$(printf ' %s\n' $rest | sort | tr -d '\n')"; fi
+  fi
+  if [ "$DOCKER_WAS_UP" = yes ] && ! docker_up; then
+    printf '   Docker ran before this stage and is NOT running now: every container on this Pi is down until that is repaired.\n'
+  fi
+  return 0
+}
+
 summary() {
+  local rc="${1:-0}"
+  if [ "$rc" -ne 0 ] && [ "$STARTED" = yes ]; then stage_failed "$rc" || true; fi
   printf '\n== Summary (%s%s)\n' "${STAGE:-${ACTION:-detect}}" "$(dry && echo ', dry run' || true)"
   printf '   changed: %s\n' "${#CHANGED[@]}"; for x in "${CHANGED[@]}"; do printf '     - %s\n' "$x"; done
   printf '   skipped: %s\n' "${#SKIPPED[@]}"; for x in "${SKIPPED[@]}"; do printf '     - %s\n' "$x"; done
@@ -702,6 +724,50 @@ EOF
   else skip "time server: Debian default (NTP_SERVER empty)"; fi
 }
 
+# Debian's Docker packages, by name. Debian 13 splits Docker into docker.io, docker-cli and docker-buildx.
+DOCKER_NEW="docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin"
+DOCKER_OLD_NAMES="docker.io docker-doc docker-cli docker-buildx docker-compose docker-compose-v2 podman-docker containerd runc"
+# Files the new packages are known to ship; whoever owns one of them today has to go first.
+DOCKER_NEW_PATHS="/usr/bin/docker /usr/bin/dockerd /usr/bin/docker-proxy /usr/bin/docker-init /usr/bin/containerd /usr/bin/containerd-shim-runc-v2 /usr/bin/ctr /usr/bin/runc /usr/libexec/docker/cli-plugins/docker-buildx /usr/libexec/docker/cli-plugins/docker-compose /usr/lib/systemd/system/docker.service /usr/lib/systemd/system/docker.socket /usr/lib/systemd/system/containerd.service"
+docker_family() { case "$1" in docker.io|docker-*|containerd|runc|podman-docker|moby-*) return 0 ;; esac; return 1; }
+# owners_of <path>...: installed packages that own one of the paths, without Docker's own new packages
+owners_of() {
+  [ "$#" -gt 0 ] || return 0
+  { dpkg-query -S "$@" 2>/dev/null || true; } | awk -F': ' '!/^diversion /{n=split($1,a,", "); for(i=1;i<=n;i++){sub(/:.*/,"",a[i]); print a[i]}}' | sort -u \
+    | while read -r o; do in_list "$o" "$DOCKER_NEW docker-ce-rootless-extras" || printf '%s\n' "$o"; done
+}
+# docker_old: Debian's Docker packages installed now, by name and by the known paths
+docker_old() {
+  local p o
+  { for p in $DOCKER_OLD_NAMES; do if pkg_ok "$p"; then printf '%s\n' "$p"; fi; done
+    # shellcheck disable=SC2086
+    owners_of $DOCKER_NEW_PATHS | while read -r o; do if docker_family "$o"; then printf '%s\n' "$o"; fi; done
+  } | sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+# docker_conflicts: download the new packages (nothing is installed or removed) and ask dpkg who owns
+# each file they ship. Prints the owners; fails when the files cannot be listed.
+docker_conflicts() {
+  local names n deb files
+  # shellcheck disable=SC2086
+  names="$(apt-get -s install $DOCKER_NEW 2>/dev/null | awk '/^Inst /{print $2}')"
+  [ -n "$names" ] || { echo "apt-get -s install listed no package to install" >&2; return 1; }
+  # shellcheck disable=SC2086
+  env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --download-only $DOCKER_NEW >&2 || return 1
+  files="$(mktemp)"
+  for n in $names; do
+    case "$n" in docker-ce|docker-ce-cli|docker-ce-rootless-extras|containerd.io|docker-buildx-plugin|docker-compose-plugin) ;; *) continue ;; esac
+    deb="$(find /var/cache/apt/archives -maxdepth 1 -name "${n}_*.deb" 2>/dev/null | sort | tail -n 1)"
+    [ -n "$deb" ] || { rm -f "$files"; echo "downloaded package file for $n not found in /var/cache/apt/archives" >&2; return 1; }
+    dpkg-deb -c "$deb" | awk '$1 !~ /^d/ {print $6}' | sed 's/^\.//' >> "$files" || { rm -f "$files"; return 1; }
+  done
+  [ -s "$files" ] || { rm -f "$files"; echo "the new packages list no files" >&2; return 1; }
+  # one dpkg-query call per 200 paths keeps the command line short
+  xargs -r -n 200 bash -c 'dpkg-query -S "$@" 2>/dev/null || true' _ < "$files" \
+    | awk -F': ' '!/^diversion /{n=split($1,a,", "); for(i=1;i<=n;i++){sub(/:.*/,"",a[i]); print a[i]}}' | sort -u \
+    | while read -r n; do in_list "$n" "$DOCKER_NEW docker-ce-rootless-extras" || printf '%s\n' "$n"; done
+  rm -f "$files"
+}
+
 b_docker() {
   step "Docker from Docker's apt repository (key fingerprint checked)"
   . /etc/os-release
@@ -718,7 +784,20 @@ b_docker() {
     if [ -e /etc/apt/sources.list.d/docker.list ] || [ "$dio" = yes ]; then
       if [ "$dio" = yes ]; then printf "   Docker comes from Debian's docker.io package; the kit uses Docker's repository (docker-ce).\n"
       else printf '   docker.list from the older install method; the kit uses docker.sources with a checked key.\n'; fi
-      if gate docker.repo "$([ "$dio" = yes ] && echo "replace docker.io with docker-ce (Docker restarts, images, containers and volumes stay)" || echo "replace docker.list with docker.sources and the checked key (no restart)")"; then
+      local oldnow=""
+      if [ "$dio" = yes ]; then
+        oldnow="$(docker_old)"
+        printf '   Debian packages that go: %s\n' "$oldnow"
+        if in_list docker-compose "$oldnow" || in_list docker-compose-v2 "$oldnow"; then
+          printf '   The standalone command docker-compose goes with them (scripts and cron jobs that call it stop working); "docker compose" comes back with docker-compose-plugin.\n'
+        fi
+        if docker_up; then
+          printf '   Containers and their restart policy (Docker stops and starts; a container with "no" stays stopped until it is started by hand):\n'
+          local cid
+          for cid in $(docker ps -aq 2>/dev/null); do docker inspect -f '     {{.Name}}  restart: {{.HostConfig.RestartPolicy.Name}}' "$cid" 2>/dev/null | sed 's|^     /|     |' || true; done
+        fi
+      fi
+      if gate docker.repo "$([ "$dio" = yes ] && echo "replace Debian's Docker with docker-ce: removes $oldnow, installs $DOCKER_NEW (Docker stops and starts; images, containers and volumes stay)" || echo "replace docker.list with docker.sources and the checked key (no restart)")"; then
         if [ -e /etc/apt/sources.list.d/docker.list ]; then
           if dry; then printf '   [dry-run] would move docker.list to %s\n' "$BACKUP_DIR"
           else install -d -m 0700 "$BACKUP_DIR"; mv /etc/apt/sources.list.d/docker.list "$BACKUP_DIR/docker.list.$(date +%Y%m%d-%H%M%S)"; chg "docker.list moved to $BACKUP_DIR"; fi
@@ -752,18 +831,30 @@ EOF
     else
       run apt-get update -q
       if adopt; then
-        local old="" p
-        for p in docker.io docker-doc docker-compose podman-docker containerd runc; do
-          if pkg_ok "$p"; then old="$old $p"; fi
-        done
+        local old p own strangers=""
+        old="$(docker_old)"
+        if dry; then printf '   [dry-run] would download the new packages and check that no other installed package owns one of their files (nothing is removed before that check passes)\n'
+        else
+          # Before anything is removed: every installed package that owns a file the new packages ship
+          # has to be one of Debian's Docker packages. Anything else stops the step with Docker untouched.
+          own="$(docker_conflicts)" || fail "could not list the files of the new Docker packages: nothing was removed or installed, Docker runs as before"
+          for p in $own; do
+            if docker_family "$p"; then in_list "$p" "$old" || old="$old $p"; else strangers="$strangers $p"; fi
+          done
+          [ -z "$strangers" ] || fail "these installed packages own files that the new Docker packages ship:$strangers. They are not Debian's Docker packages, so the kit does not remove them: nothing was removed or installed, Docker runs as before. Decide with Claude"
+          ok "file check: no installed package other than Debian's Docker packages owns a file of the new ones"
+        fi
+        old="${old# }"
         if [ -n "$old" ]; then
           # shellcheck disable=SC2086
           run env DEBIAN_FRONTEND=noninteractive apt-get remove -y -q $old
-          dry || chg "removed$old (Debian's Docker packages; images, containers and volumes stay)"
+          dry || chg "removed $old (Debian's Docker packages; images, containers and volumes stay)"
         fi
       fi
-      run env DEBIAN_FRONTEND=noninteractive apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+      # shellcheck disable=SC2086
+      run env DEBIAN_FRONTEND=noninteractive apt-get install -y -q $DOCKER_NEW
       dry || chg "Docker installed"
+      if adopt && ! dry; then docker_up || fail "Docker is not running after the install: check 'systemctl status docker' and 'dpkg -l | grep -E \"docker|containerd\"' with Claude before anything else"; fi
     fi
   else skip "Docker repository: stays as it is (docker.repo not accepted)"; fi
   if adopt && ! command -v docker >/dev/null && ! dry; then warn "docker not installed: daemon.json and group skipped"; return 0; fi
@@ -851,6 +942,7 @@ b_pull() {
 
 stage_base() {
   local s steps="dns packages unattended services journal trim ntp docker boot eeprom pull"
+  if adopt && docker_up; then DOCKER_WAS_UP=yes; fi
   if [ -n "$ONLY" ]; then
     grep -qw -- "$ONLY" <<<"$steps" || fail "--only: unknown step $ONLY (steps: $steps)"
     steps="$ONLY"
@@ -1121,7 +1213,7 @@ stage_ufw() {
 }
 
 # ---------------------------------------------------------------- main
-trap 'summary' EXIT
+trap 'summary "$?"' EXIT
 case "$ACTION" in
   detect) detect ;;
   snapshot) snapshot ;;
@@ -1131,6 +1223,7 @@ case "$ACTION" in
       "${C[STORAGE]}" "${C[USB_ID]:--}" "${C[UAS_QUIRK]}" "${C[TRIM]}" "${C[TRIM_LIMIT]:--}" "${C[NET]}" "${C[BLUETOOTH]}" "${C[NTP_SERVER]:--}"
     if adopt; then printf 'MODE=adopt: additive changes run, everything else is held per ID. KEEP=%s\n' "${C[KEEP]:--}"; fi
     dry && printf 'DRY RUN: nothing will be changed.\n'
+    STARTED=yes
     case "$STAGE" in
       base) stage_base ;;
       sshd) stage_sshd ;;

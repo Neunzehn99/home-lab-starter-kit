@@ -54,7 +54,7 @@ def run(d, args, tty="ok\n", script=SB, shell=None):
     mounts = "\n".join([
         "mount --bind %s/etc /etc" % root, "mount --bind %s/home /home" % root, "mount --bind %s/boot /boot" % root,
         "mount --bind %s/var/lib/home-lab-kit /var/lib/home-lab-kit" % root, "mount --bind %s/var/backups/home-lab-kit /var/backups/home-lab-kit" % root,
-        "mount --bind %s /usr/local/sbin" % sb, "mount -t tmpfs tmpfs /tmp", "mount -t tmpfs tmpfs /sys/firmware",
+        "mount --bind %s /usr/local/sbin" % sb, "mount -t tmpfs tmpfs /tmp", "mkdir -p /var/cache/apt/archives", "mount -t tmpfs tmpfs /var/cache/apt/archives", "mount -t tmpfs tmpfs /sys/firmware",
         "mkdir -p /sys/firmware/devicetree/base", "printf '%s' > /sys/firmware/devicetree/base/compatible" % compat,
         "mount --bind %s/tty /dev/tty" % d])
     cmdline = shell or "exec bash %s %s" % (script, " ".join("'%s'" % a for a in args))
@@ -79,7 +79,7 @@ def mutating(c):
     if n == "systemctl": return a[:1] and a[0] in ("mask", "disable", "enable", "restart", "stop", "reload", "daemon-reload")
     if n in ("systemd-run", "usermod"): return True
     if n == "nmcli": return a[:2] in (["con", "mod"], ["con", "up"])
-    if n == "apt-get": return a[:1] in (["install"], ["full-upgrade"], ["purge"], ["remove"])
+    if n == "apt-get": return a[:1] in (["install"], ["full-upgrade"], ["purge"], ["remove"]) and "--download-only" not in a
     if n == "docker": return a[:1] in (["pull"], ["restart"], ["rm"], ["stop"])
     if n == "ufw": return not (a[:1] in (["status"], ["show"]) or a == ["status", "verbose"])
     if n == "udevadm": return True
@@ -466,6 +466,92 @@ def _(c):
     bad = [x for x in muts(d) if not x.startswith("ufw ")]
     check(c, not bad, "changing calls on a kit-built Pi: %s" % bad)
     unknown(c, d)
+
+# ---------------------------------------------------------------- Debian 13 with Debian's docker.io (Pi 3 run A, 2026-12-20)
+TRX = None; TRX_CODE = None
+FAMILY = ["containerd", "docker-buildx", "docker-cli", "docker-compose", "docker.io", "runc"]
+def idx(mm, prefix): return next((i for i, x in enumerate(mm) if x.startswith(prefix)), -1)
+@case("A5 docker.io: held")
+def _(c):
+    global TRX, TRX_CODE
+    d = prepare(B.trixie_dio(), "trx"); run(d, ["--snapshot"]); TRX = d
+    open(os.path.join(d, "calls.log"), "w").close()
+    for extra in ([], ["--dry-run"]):
+        r, o = run(d, ["--stage", "base", "--only", "docker"] + extra)
+        check(c, r == 0, "exit %d: %s" % (r, o[-300:]))
+        check(c, "docker.repo" in held(o), "docker.repo not held: %s" % held(o))
+        m = re.search(r"Debian packages that go: (.*)", o)
+        check(c, m and m.group(1).split() == FAMILY, "packages that go: %s" % (m and m.group(1)))
+        check(c, "The standalone command docker-compose goes with them" in o, "docker-compose command not named")
+        check(c, re.search(r"^     pihole  restart: unless-stopped$", o, re.M) and re.search(r"^     oneshot  restart: no$", o, re.M), "restart policies not listed")
+        check(c, "STAGE FAILED" not in o, "failure block on a run that did not fail")
+    m = re.search(r"--accept dns-group=([0-9a-f]{6})", o); TRX_CODE = m.group(1) if m else None
+    check(c, TRX_CODE is not None, "docker.repo is not in the DNS group")
+    check(c, not [x for x in muts(d) if not x.startswith("usermod")], "changing calls while held: %s" % muts(d))
+    unknown(c, d)
+
+@case("A5 docker.io: replaced")
+def _(c):
+    d = clone(TRX, "trx-ok")
+    r, o = run(d, ["--stage", "base", "--only", "docker", "--accept", "dns-group=%s" % TRX_CODE])
+    check(c, r == 0, "exit %d: %s" % (r, o[-600:]))
+    cl = [" ".join(x for x in k if x not in ("-q", "-y")) for k in calls(d)]
+    dl, rm, ins = idx(cl, "apt-get install --download-only"), idx(cl, "apt-get remove"), idx(cl, "apt-get install docker-ce")
+    check(c, 0 <= dl < rm < ins, "order download %d, remove %d, install %d" % (dl, rm, ins))
+    check(c, rm >= 0 and sorted(cl[rm].split()[2:]) == FAMILY, "removed: %s" % (cl[rm] if rm >= 0 else None))
+    st = json.load(open(os.path.join(d, "state.json")))
+    check(c, all(p in st["packages"] for p in ["docker-ce", "docker-ce-cli", "containerd.io", "docker-buildx-plugin", "docker-compose-plugin"]), "new packages missing")
+    check(c, not any(p in st["packages"] for p in FAMILY), "Debian packages left")
+    check(c, st["units"]["docker.service"]["active"] == "active", "Docker not running at the end")
+    check(c, "file check: no installed package other than" in o, "file check line missing")
+    check(c, "STAGE FAILED" not in o and "ok: pihole healthy" in o, "failure block, or Pi-hole not checked")
+    unknown(c, d)
+
+@case("A5 docker.io: foreign owner")
+def _(c):
+    d = clone(TRX, "trx-foreign")
+    st = json.load(open(os.path.join(d, "state.json"))); st["packages"]["othertool"] = "1.0"; st["owns"]["/usr/bin/ctr"] = "othertool"
+    json.dump(st, open(os.path.join(d, "state.json"), "w"))
+    r, o = run(d, ["--stage", "base", "--only", "docker", "--accept", "dns-group=%s" % TRX_CODE])
+    check(c, r == 1 and "own files that the new Docker packages ship: othertool" in o, "foreign owner not refused (exit %d)" % r)
+    check(c, not [x for x in muts(d) if x.startswith("apt-get")], "packages changed: %s" % muts(d))
+    s1 = json.load(open(os.path.join(d, "state.json")))
+    check(c, s1["units"]["docker.service"]["active"] == "active" and "docker.io" in s1["packages"], "Docker touched")
+    check(c, "== STAGE FAILED at: Docker from Docker's apt repository" in o and "stopped with the ERROR above" in o, "failure block missing")
+    check(c, "is NOT running now" not in o, "claims Docker is down although it runs")
+    check(c, o.index("STAGE FAILED") < o.index("== Summary"), "failure block not above the summary")
+    for mode in ("download", "missing"):
+        d = clone(TRX, "trx-" + mode); st = json.load(open(os.path.join(d, "state.json")))
+        if mode == "download": st["apt_fail"] = "download"
+        else: st["deb_missing"] = ["docker-buildx-plugin"]
+        json.dump(st, open(os.path.join(d, "state.json"), "w"))
+        r, o = run(d, ["--stage", "base", "--only", "docker", "--accept", "dns-group=%s" % TRX_CODE])
+        check(c, r == 1 and "could not list the files of the new Docker packages" in o, "%s: not stopped (exit %d)" % (mode, r))
+        check(c, not [x for x in muts(d) if x.startswith("apt-get")], "%s: packages changed: %s" % (mode, muts(d)))
+
+@case("A5 failed stage says so")
+def _(c):
+    d = clone(TRX, "trx-fail"); st = json.load(open(os.path.join(d, "state.json"))); st["apt_fail"] = "install-docker"
+    json.dump(st, open(os.path.join(d, "state.json"), "w"))
+    r, o = run(d, ["--stage", "base", "--accept", "dns-group=%s" % TRX_CODE, "--accept", "boot.cmdline", "--accept", "boot.radios", "--accept", "svc.wpa", "--accept", "svc.serial", "--accept", "trim.timer"])
+    check(c, r == 100, "exit %d" % r)
+    check(c, "== STAGE FAILED at: Docker from Docker's apt repository (key fingerprint checked) (exit 100)" in o, "no STAGE FAILED line: %s" % o[-700:])
+    check(c, "stopped because a command failed" in o, "cause line missing")
+    m = re.search(r"accepted, NOT run: (.*)", o)
+    check(c, m and m.group(1).split() == ["boot.cmdline", "boot.radios", "docker.daemonjson"], "not-run list: %s" % (m and m.group(1)))
+    m = re.search(r"accepted and started \(the last one may be half done\): (.*)", o)
+    check(c, m and m.group(1).split()[-1] == "docker.repo", "started list: %s" % (m and m.group(1)))
+    check(c, "Docker ran before this stage and is NOT running now" in o, "Docker-down line missing")
+    check(c, o.index("STAGE FAILED") < o.index("== Summary"), "failure block not above the summary")
+    check(c, "base-partial" not in open(os.path.join(d, "root/var/lib/home-lab-kit/state")).read().split("accept")[-1], "stage marked after a failure")
+    # MODE=new: the same block, without the adopt lines
+    n = prepare(B.fresh("new-fail"), "new-fail"); st = json.load(open(os.path.join(n, "state.json"))); st["apt_fail"] = "install"
+    json.dump(st, open(os.path.join(n, "state.json"), "w"))
+    r, o = run(n, ["--stage", "base"])
+    check(c, r == 100 and "== STAGE FAILED at:" in o and "accepted" not in o.split("== Summary")[0].split("STAGE FAILED")[1], "MODE=new failure block wrong (exit %d)" % r)
+    # a refused option is not a failed stage
+    r, o = run(d, ["--stage", "base", "--accept", "nothing.here"])
+    check(c, r == 1 and "STAGE FAILED" not in o, "refused option reported as a failed stage")
 
 # ---------------------------------------------------------------- check-base.sh with KEEP
 @case("check-base KEEP")

@@ -69,6 +69,7 @@ sudo bash ~/stacks/host/setup-base.sh --stage base
 ```
 
 - **Expect:** sections in this order: Host DNS (the session may freeze for a few seconds), Updates and packages, Automatic security updates, Unused services (Raspberry Pi Connect purged if it was installed, with the list of packages; with a USB-SATA adapter or an SD card also `smartmontools.service disabled`, because smartd finds no disk there), Journal, TRIM ("The limit is checked after the reboot"), Time server, Docker (`Docker key fingerprint 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 matches`, then the Docker version), Boot settings (old and new `cmdline.txt` line), Bootloader, Pull the pinned container images. Summary with no unexplained warnings. Last line: `Next: ... --stage sshd`.
+- **If a block `== STAGE FAILED at: <step>` appears** (in this or any later stage): the stage stopped in that step and nothing after it ran, whatever the summary below the block says. Stop, read the command output right above the block with the user and find the cause before running the box again.
 - **If the SSH connection drops** (usually during Host DNS or a large update): reconnect (`ssh {{PI_HOST}}`) and run the same box again.
 - **If the Docker key fingerprint doesn't match:** the script stops before installing Docker. Don't work around it; stop and ask for help.
 - Warnings to explain: "bootloader update available" (5.5); "containers already exist" (shouldn't happen on a fresh install).

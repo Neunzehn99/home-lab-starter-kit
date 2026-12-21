@@ -52,7 +52,7 @@ class Pi:
                    "udp UNCONN 0 0 0.0.0.0:68 0.0.0.0:*", "tcp LISTEN 0 4096 127.0.0.1:631 0.0.0.0:*"],
             "docker": {"containers": [], "images": []}, "ufw": {"active": False, "rules": [], "defaults": {}, "logging": "low"}}
         self.stubs = ["systemctl", "systemd-run", "nmcli", "apt-get", "dpkg-query", "dpkg", "docker", "ufw", "sshd", "visudo", "usermod",
-                      "curl", "gpg", "rpi-eeprom-update", "udevadm", "findmnt", "lsblk", "ss", "ip", "nft"]
+                      "dpkg-deb", "curl", "gpg", "rpi-eeprom-update", "udevadm", "findmnt", "lsblk", "ss", "ip", "nft"]
     def f(self, path, content, mode=0o644): self.files[path] = content; self.modes[path] = mode
     def rm(self, path): self.files.pop(path, None); self.modes.pop(path, None)
     def conf(self, **kw): self.setup.update(kw)
@@ -107,6 +107,27 @@ def messy(name="messy"):
     x.f("etc/systemd/journald.conf.d/size.conf", "[Journal]\nSystemMaxUse=50M\n")
     x.f("etc/passwd", x.files["etc/passwd"] + "bob:x:1001:1001:Bob:/home/bob:/bin/bash\n")
     x.rm("etc/ssh/sshd_config.d/50-cloud-init.conf")
+    return x
+
+def trixie_dio(name="trixie-dio"):
+    """Debian 13 with Debian's own Docker, as on the Pi of run A (2026-12-20): docker.io is split into
+    docker.io, docker-cli and docker-buildx, and docker-buildx owns a file that docker-buildx-plugin ships."""
+    x = messy(name)
+    s = x.state
+    for p in ("docker-ce", "docker-ce-cli", "containerd.io", "docker-compose-plugin", "rpi-connect-lite"): s["packages"].pop(p)
+    s["packages"].update({"docker.io": "26.1.5", "docker-cli": "26.1.5", "docker-buildx": "0.13.1", "docker-compose": "2.26.1", "containerd": "1.7.24", "runc": "1.1.15"})
+    s["upgradable"] = ["libc6"]
+    s["owns"] = {"/usr/bin/docker": "docker-cli", "/usr/libexec/docker/cli-plugins/docker-buildx": "docker-buildx",
+                 "/usr/libexec/docker/cli-plugins/docker-compose": "docker-compose", "/usr/bin/containerd": "containerd", "/usr/bin/runc": "runc",
+                 "/usr/share/zsh/vendor-completions/_docker": "docker-cli"}
+    s["debfiles"] = {"docker-ce": ["/usr/bin/dockerd", "/usr/bin/docker-proxy", "/usr/lib/systemd/system/docker.service"],
+                     "docker-ce-cli": ["/usr/bin/docker", "/usr/share/zsh/vendor-completions/_docker"],
+                     "containerd.io": ["/usr/bin/containerd", "/usr/bin/runc", "/usr/bin/ctr"],
+                     "docker-buildx-plugin": ["/usr/libexec/docker/cli-plugins/docker-buildx"],
+                     "docker-compose-plugin": ["/usr/libexec/docker/cli-plugins/docker-compose"],
+                     "docker-ce-rootless-extras": ["/usr/bin/rootlesskit"]}
+    s["docker"]["containers"].append({"name": "oneshot", "image": "busybox:1.37", "running": False, "restart": "no", "ports": []})
+    x.rm("etc/apt/sources.list.d/docker.list"); x.rm("etc/apt/keyrings/docker.asc")
     return x
 
 def wifi(name="wifi"):

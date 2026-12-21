@@ -83,6 +83,10 @@ if cmd == "nmcli":
     unknown()
 
 # ---------------------------------------------------------------- apt and dpkg
+OWN = S.setdefault("owns", {})        # path -> package that ships it (Debian's packages on the fake Pi)
+DEB = S.setdefault("debfiles", {})    # package -> paths its downloadable .deb ships
+ARCH = "/var/cache/apt/archives"
+def owners(paths): return sorted({(pa, OWN[pa]) for pa in paths if pa in OWN and OWN[pa] in P})
 if cmd == "apt-get":
     a = [x for x in args if x not in ("-q", "-y")]
     if a == ["update"]: out("")
@@ -90,14 +94,38 @@ if cmd == "apt-get":
     if a == ["full-upgrade"]:
         for p in S.get("upgradable", []): P[p] = "2.0"
         S["upgradable"] = []; save(); out("")
+    if a[:2] == ["-s", "install"]:
+        want = [p for p in a[2:] if p not in P]
+        if "docker-ce" in want and "docker-ce-rootless-extras" not in P: want.append("docker-ce-rootless-extras")   # Recommends
+        out("".join("Inst %s (1.0 stub)\n" % p for p in want))
+    if a[:2] == ["install", "--download-only"]:
+        if S.get("apt_fail") == "download": out("", 100, "E: Failed to fetch (stub)\n")
+        want = [p for p in a[2:] if p not in P]
+        if "docker-ce" in want: want.append("docker-ce-rootless-extras")
+        for p in want:
+            if p in S.get("deb_missing", []): continue
+            json.dump(DEB.get(p, ["/usr/share/doc/%s/copyright" % p]), open(os.path.join(ARCH, "%s_1.0_arm64.deb" % p), "w"))
+        out("")
     if a[:1] == ["install"]:
-        for p in a[1:]:
+        if S.get("apt_fail") == "install" or (S.get("apt_fail") == "install-docker" and "docker-ce" in a): out("", 100, "E: Sub-process /usr/bin/dpkg returned an error code (1)\n")
+        # dpkg refuses to overwrite a file that another installed package owns (Pi 3 run A, docker-buildx on Debian 13)
+        want = list(a[1:]) + (["docker-ce-rootless-extras"] if "docker-ce" in a[1:] else [])
+        for p in want:
+            for pa, o in owners(DEB.get(p, [])):
+                if o not in want:
+                    for q in want:
+                        if q != p and q != "docker-buildx-plugin": S.setdefault("unpacked", []).append(q)
+                    save()
+                    out("", 100, "dpkg: error processing archive %s (--unpack):\n trying to overwrite '%s', which is also in package %s 1.0\nE: Sub-process /usr/bin/dpkg returned an error code (1)\n" % (p, pa, o))
+        for p in want:
             P[p] = "1.0"
             if p == "docker-ce": U["docker.service"] = {"enabled": "enabled", "active": "active"}
         save(); out("")
     if a[:2] == ["-s", "purge"]: out("".join("Purg %s [1.0]\n" % p for p in a[2:]))
     if a[:1] in (["purge"], ["remove"]):
-        for p in a[1:]: P.pop(p, None)
+        for p in a[1:]:
+            P.pop(p, None)
+            if p == "docker.io": U["docker.service"] = {"enabled": "disabled", "active": "inactive"}     # Debian's daemon goes with its package
         save(); out("")
     unknown()
 if cmd == "dpkg-query":
@@ -107,6 +135,14 @@ if cmd == "dpkg-query":
             if n in P: o += fmt.replace("${db:Status-Abbrev}", "ii ").replace("${Package}", n).replace("${Version}", P[n])
             else: rc = 1
         out(o, rc, "" if rc == 0 else "dpkg-query: no packages found matching some\n")
+    if args and args[0] == "-S":
+        found = owners(args[1:]); miss = len(found) < len(args[1:])
+        out("".join("%s: %s\n" % (o, pa) for pa, o in found), 1 if miss else 0, "dpkg-query: no path found matching pattern (stub)\n" if miss else "")
+    unknown()
+if cmd == "dpkg-deb":
+    if len(args) == 2 and args[0] == "-c" and args[1].startswith(ARCH + "/"):
+        fl = json.load(open(args[1]))
+        out("drwxr-xr-x root/root         0 2026-01-01 00:00 ./\n" + "".join("-rwxr-xr-x root/root      1234 2026-01-01 00:00 .%s\n" % f for f in fl))
     unknown()
 if cmd == "dpkg":
     if args == ["--print-architecture"]: out("arm64\n")
@@ -130,6 +166,7 @@ if cmd == "docker":
             if not c: out("", 1, "Error: No such object\n")
             if args[2] == "{{.State.Running}}": out(("true" if c.get("running", True) else "false") + "\n")
             if args[2].startswith("{{if .State.Health}}"): out(c.get("health", "none") + "\n")
+            if args[2] == "     {{.Name}}  restart: {{.HostConfig.RestartPolicy.Name}}": out("     /%s  restart: %s\n" % (c["name"], c.get("restart", "unless-stopped")))
     if args == ["info", "--format", "{{.LoggingDriver}}"]:
         out("json-file\n" if os.path.exists("/etc/docker/daemon.json") and "json-file" in open("/etc/docker/daemon.json").read() else "journald\n")
     if args == ["info"]: out("Server Version: 29.1.2\n")

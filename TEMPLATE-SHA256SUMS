@@ -3,7 +3,7 @@
 83ef8a9176167be18a5ec5a0f39a0168de015ebe55ec4dea69a7e68e57432139  ./.github/ISSUE_TEMPLATE/tested-setup.yml
 64dfeba639ec54afac2ea31024fff60d339a7415c40ddbb4f126ba67ce513d18  ./LICENSE
 576f7182685d7bc01024d85fafb1bac080e582c2dd20feeb8fd59b7935f71538  ./SECURITY.md
-ab62b9469743d21cb10061c5c322a3304e4c4963d593cd6ad7d8284844daeb28  ./VERSION
+b44ac7d351a988766af721380fd7e8670872e29fdd84f0556860d9bdddd34c49  ./VERSION
 893c97d232817850707f090f6079c3992a1a2b83fa51aa9ed515bab017b0336c  ./mac/check-backup.sh
 68090da8bcb76ab02ba2d5ab9feefb7c17aebc8ce003c784c18cda3f2ae96d14  ./mac/claude-config.js
 d74a2b26e049178413bf74508ab28d1fb58ebf26a43343db11fa0242184f850c  ./mac/claude_desktop_config_macos.json
@@ -38,7 +38,7 @@ a5f4369df5806fb39a8232528fb7f0f616940f632c33c09835e96cbab6c5068b  ./stacks/host/
 c53c3c91088372fac3e7db6584e6f8aa1cbd61f9cdec7be28d85f17bc0319598  ./stacks/host/pi-report-expected.conf.example
 7dae42c4e87fe377390060d570d7e0f85861f48183b2091c68a9d761f097f579  ./stacks/host/pihole-teleporter-backup.service
 23e2ef6aeda08dfde4cde4dc00f6b8ca8e9822f3cac71e188a5034f58f96d6ad  ./stacks/host/pihole-teleporter-backup.timer
-1fb48f2383bbd4762528e22dadc4cebeaa624f0150e4c08dc2f330d56b8ff4c8  ./stacks/host/setup-base.sh
+1e82d0a4a3f8c38ee24eb1ddb135a2c6e22802b6782faa23dfc720eed4c86b7d  ./stacks/host/setup-base.sh
 dc890a4ccb02a8f316f6af55d651ed8cdebf9ae71be87d9f35fa9f40dba3482a  ./stacks/host/setup.conf.example
 a7f791a1f907dc76982585073db3ed918a887cdde05bf6d84a583a6fb846e0f3  ./stacks/host/sudoers-20-claude-ro
 90cd08875b2b5bee544b70979a4d40bdddc0164af7dcdc14fae7b5864382fa47  ./stacks/host/sudoers-90-timestamp-tty
@@ -64,9 +64,9 @@ e5f516bbd0dfef095dcf7fafee9d10852128ae09b35fe53db95671645e24e075  ./vault/Home L
 d3e9ee19047512b1d56977aaa1f060b1e0537cc176d7a595a2be9b6de44fc1a2  ./vault/Home Lab/Setup/02 PC and 1Password.md
 91b8a1434a6349fef0f88651084a819d850615a9607ad6f361214ef0e0699248  ./vault/Home Lab/Setup/03 Router.md
 629616278153b7456784170f91b5e00efe562c488078bb040fdc827c8cb741ae  ./vault/Home Lab/Setup/04 Flash and first boot.md
-e189d10c7d43e96d391ec661f074a502035fd6a5b6a988df591cf29f5d13d9d2  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
+92f7648de96b8ecf9e63796c81a0ac38d364b6e5932b7219b7b34d1947a562ca  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
 dba221ac16cbb9e45278b3a035ea3beb6f91481814c56a5382f1585ce914edf7  ./vault/Home Lab/Setup/04B Rebuild an existing Pi.md
-f9cdf8437e1d29b93261accc94c5c71e7f76cd0f75b9230d16b1d503cf6c44f8  ./vault/Home Lab/Setup/05 Pi base.md
+708e910753686ecfdd81d35539dc6f05434fbf28fbe28641e25f7496de51aa87  ./vault/Home Lab/Setup/05 Pi base.md
 919e004c35dc69dc666ddef9939ca5ca59ea3505d1ca3aeb8a080d0ac2561d88  ./vault/Home Lab/Setup/06 Pi-hole.md
 a4b2ffc7b448cfb270c670eb6e6de1ac9680568fa4b4a69305029cdd7484f17b  ./vault/Home Lab/Setup/07 Home Assistant.md
 f5f4926db32f2b5cf65945ce9597d0e96c6facf81a050f76836ca49310dc504c  ./vault/Home Lab/Setup/08 Claude access on the Pi.md
