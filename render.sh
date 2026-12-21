@@ -190,6 +190,8 @@ if [ "$V_MODE" = adopt ]; then
   if has_mod ha && { has_mod reports || has_mod backups; } && [ "$V_HA_CONFIG" != "/home/$V_PI_USER/stacks/homeassistant/config" ]; then fail "MODE=adopt: HA_CONFIG outside the kit's folder works with reports or backups only in a later kit version (their scripts use the kit's folder)"; fi
 fi
 TODAY="$(date +%Y-%m-%d)"
+KIT_VERSION="$(tr -d ' \r\n' < "$KIT/VERSION" 2>/dev/null || true)"
+[[ "$KIT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || fail "Kit/VERSION missing or not a version: the kit is incomplete (check step 1.2)"
 echo "   all values valid; modules: $V_MODULES"
 echo "   vault location: $LOC"
 echo "   $POOL_NOTE"
@@ -203,7 +205,7 @@ render_file() {  # render_file <in> <out>
       -e "s#{{MCP_SUBNET}}#$V_MCP_SUBNET#g" -e "s#{{CLAUDE_HA_UID}}#$V_CLAUDE_HA_UID#g" -e "s#{{TZ}}#$V_TZ#g" \
       -e "s#{{PC_OS}}#$V_PC_OS#g" -e "s#{{PC_USER}}#$V_PC_USER#g" -e "s#{{VAULT}}#$V_VAULT#g" -e "s#{{VAULT_PATH}}#$V_VAULT_PATH#g" -e "s#{{OWNER}}#$V_OWNER#g" -e "s#{{OP_VAULT}}#$V_OP_VAULT#g" \
       -e "s#{{HA_BACKUP_TIME}}#$V_HA_BACKUP_TIME#g" -e "s#{{PIHOLE_CONTAINER}}#$V_PIHOLE_CONTAINER#g" -e "s#{{HA_CONTAINER}}#$V_HA_CONTAINER#g" \
-      -e "s#{{HA_CONFIG}}#$V_HA_CONFIG#g" -e "s#{{TODAY}}#$TODAY#g" "$1" > "$2"
+      -e "s#{{HA_CONFIG}}#$V_HA_CONFIG#g" -e "s#{{TODAY}}#$TODAY#g" -e "s#{{KIT_VERSION}}#$KIT_VERSION#g" "$1" > "$2"
 }
 render_tree() {  # render_tree <src dir> <dst dir>
   local f rel

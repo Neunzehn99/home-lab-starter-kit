@@ -9,7 +9,7 @@ Raspberry Pi `{{PI_HOST}}` running Docker. Back to [[Home Lab]].
 
 ## Hardware
 
-The hardware profile (boot disk, adapter, TRIM, network, Bluetooth) is in `~/stacks/host/setup.conf`, tracked in the config repo. [[Setup/Hardware]] lists what the kit was tested with.
+The hardware profile (boot disk, adapter, TRIM, network, Bluetooth) is in `~/stacks/host/setup.conf`, tracked in the config repo. Which kit version this setup was made with, and the values it was rendered with, are in `~/stacks/host/kit-install.conf` (no secrets): a later kit update or a restore starts from it. [[Setup/Hardware]] lists what the kit was tested with.
 
 | Item | Value |
 |---|---|

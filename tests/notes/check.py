@@ -438,7 +438,11 @@ for k in ("ROUTER_NAME", "ROUTER_KIND", "ROUTER_CHANGES", "CLIENT_IP_HELD", "DHC
     for name, src in (("render.sh", rsh), ("render.ps1", rps)):
         if not re.search(r'[Cc]heck "?%s"? ' % k, src):
             bad.append("%s: no check for %s" % (name, k))
-known = set(sh_keys) | {"TODAY", "ADMIN_ALLOW", "CLAUDE_ALLOW"}   # ADMIN_ALLOW is made by the renderers from PI_USER, CLIENT_IP and ADMIN_IPS
+known = set(sh_keys) | {"TODAY", "ADMIN_ALLOW", "CLAUDE_ALLOW", "KIT_VERSION"}
+# beta.2: the install record holds every site.conf key and the kit version
+ikr = open(os.path.join(kit, "stacks/host/kit-install.conf"), encoding="utf-8").read()
+if re.findall(r"^([A-Z_]+)=\{\{\1\}\}$", ikr, re.M) != ["KIT_VERSION"] + [k for k in sh_keys if k != "ROUTER_NAME"] or "RENDERED={{TODAY}}" not in ikr:
+    bad.append("stacks/host/kit-install.conf: not KIT_VERSION, RENDERED and every site.conf key in the order of render.sh")   # ADMIN_ALLOW is made by the renderers from PI_USER, CLIENT_IP and ADMIN_IPS
 used = {}
 for rel, text in notes.items():
     for k in re.findall(r"\{\{([A-Z_]+)\}\}", text):

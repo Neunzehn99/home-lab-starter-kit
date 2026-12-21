@@ -184,5 +184,5 @@ sudo bash ~/stacks/host/check-base.sh
 cd ~/stacks && git init -q -b main && git config --global user.name "{{PI_USER}}" && git config --global user.email "{{PI_USER}}@{{PI_HOST}}.local" && ./save.sh "Base setup: profile, sshd, sudo, UFW, journal, TRIM, Docker, boot settings" && git log --oneline
 ```
 
-- **Expect:** `collect: ... not present, skipped` lines for files of later phases, then one commit in `git log`.
+- **Expect:** `collect: ... not present, skipped` lines for files of later phases, then one commit in `git log`. The commit includes `host/kit-install.conf`, the record of the kit version and the site values (see [[Pi]]).
 - From now on, every change under `~/stacks` ends with `cd ~/stacks && ./save.sh "<what changed>"`: double quotes, no single quotes and no `!` in the message.

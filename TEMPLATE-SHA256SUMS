@@ -10,9 +10,9 @@ d74a2b26e049178413bf74508ab28d1fb58ebf26a43343db11fa0242184f850c  ./mac/claude_d
 0bf1804cb66569dad3834892e844a7bfb43ecd385faffa4439e4843e0af599c8  ./mac/pull-backups.sh
 7a1ea0ad409aa42016963dfbf2b433db282fa583832d77a5a74bf026e72380bf  ./mac/ssh_config_macos.txt
 5fec00a4bc26f64373a2b4ca3c681da333959fb3843c84aab0038f381ce2f90a  ./mac/unifi-export.sh
-dcc297e1a04d65956e3efcf83bb7df3f05798dc153acd0de5cb51f1316e95410  ./pack.sh
-9a993793dc4c619b4617a01a70c9247781127a559d4f3f491d853aa01ba416f9  ./render.ps1
-fc3e0e9a153f9e69ec9a89b47ed4ca1eafbda1dfe8b4be6f320070b0dcd89dee  ./render.sh
+f2ab6112a28ed97f3b7a22ba6ca3f315a592b717fdeacd8c0aee6b2618cfc6db  ./pack.sh
+34dcbf8637568a54270e91d5279e1ef86c803829ad7f42dcfc6eaa29fcaaa996  ./render.ps1
+d022f7ad529bba0bb9dfbef75474bee38e3067154d28060229aaec6f40c54ba4  ./render.sh
 f5763e7db64b468d99f82ec1409cc4c4d3b84daf3317234292e5c58a36ffe4e2  ./site.conf.example
 b276bbee1ffaa7e5b19fe5ef11c671fc91f1336a6de260eb5875248eb6a6e23d  ./stacks/.gitignore
 0b921544bd60c58848629dbb44cd14ad6e8ec876368645a12ad7ef6678675529  ./stacks/ha-mcp/compose.yml
@@ -33,6 +33,7 @@ f3be7993aed3e76329d852e9006c9aa3f0cf1461e50e49c860e3f2c9e55a68a4  ./stacks/host/
 18326be8df9320b2be0e1f9074b61691726047549d0cd895ba9d28e243b77631  ./stacks/host/ha-mcp-bridge.py
 3a4b339e62f9b846f2c489b636b002425f70cd48e899012105b4842e3282f9e7  ./stacks/host/ha-restore-manual.py
 45365b687a0a4cbb327366acab024301c10bd2b01b8932cdcf1b44f734d2013f  ./stacks/host/journald-size.conf
+92c07addbb88f7099ee8ab57244ff143083c96b17232f6703d4ebb60791c04c1  ./stacks/host/kit-install.conf
 beb4bc5630ee1f798e7abe8ab27a5dfc293edc08188def6c7120556cab1c64aa  ./stacks/host/persistent.conf
 a5f4369df5806fb39a8232528fb7f0f616940f632c33c09835e96cbab6c5068b  ./stacks/host/pi-report
 c53c3c91088372fac3e7db6584e6f8aa1cbd61f9cdec7be28d85f17bc0319598  ./stacks/host/pi-report-expected.conf.example
@@ -58,15 +59,15 @@ f18a10dd3f3103e95cbeff2f05924113acbb15acbfbdfbe17b30c0cf48035dfd  ./vault/Home L
 c073502d080ad3397a90827c8ebecc7851f66d1eb5e7e5f5ce5ecaa7e95b7b3f  ./vault/Home Lab/Open Tasks.md
 1f7f8491c5e64c9330a09e9cc1280b99fab9584ecc13adb2e300a29f57a463f1  ./vault/Home Lab/Patterns.md
 9cec1f6fdcb4cdbb66f16ed93a2366808b229c567c1a2d91a5b4557842682333  ./vault/Home Lab/Pi-hole.md
-6e701b12d9c5171899e5159db39def8f6ade7a3505e8cd1518689be9e5b3c09a  ./vault/Home Lab/Pi.md
+8a3256ed5a3dfae950d36a4c9cf556bf21b05f3fbb60009232e2ab062a281f1c  ./vault/Home Lab/Pi.md
 917b112bdf9cc0f97bbe0abc72ce96cc78ae10e879fcd843b4d8722c240406e9  ./vault/Home Lab/Runbooks.md
 353dc22f2765f606778c8d9a61800637510d94297808f992abfdc727de47ccbd  ./vault/Home Lab/Setup/01 Start.md
 e4cf98f1ac4bfa13d3c92b9aa1730227faca6c59b4b78faf6e39ebfff15f4c54  ./vault/Home Lab/Setup/02 PC and 1Password.md
 64d275ab769e09e3be3fe4be9a431c9290feee82c2190a03ffd376cad384cdd8  ./vault/Home Lab/Setup/03 Router.md
 7c76862698d88c802a199cde97d6bd5375a58b466a93dafcbd36b7737f46e761  ./vault/Home Lab/Setup/04 Flash and first boot.md
-bbb51cd1cc6ff48383e73c1fc575c0bf51794c6e3dafd83460a8697b3ce63b00  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
+3164faf5a15f601831a693b1ef29dbbdf994492f322200d38a0229e49ffdc255  ./vault/Home Lab/Setup/04A Adopt existing Pi.md
 b57eec7dbf02bb3fec8ab18863d6df28de3d9088b7e83c0dbed34de41cb064a5  ./vault/Home Lab/Setup/04B Rebuild an existing Pi.md
-24381a45f4f83f6629a0ca1fceeb44eef349f8f8c1e8bc4413af72ae9521a132  ./vault/Home Lab/Setup/05 Pi base.md
+03adcfebefec559f411682dc146c640a9a8ae3af026b03659147a9eddf3c5e9e  ./vault/Home Lab/Setup/05 Pi base.md
 aeb3bc680b2f6bfd753e6d3a5f79203e19575e2e65c38fa2ac57ae0ba1115ed9  ./vault/Home Lab/Setup/06 Pi-hole.md
 c157d3ea51fe53d2fadcebf664105c485d33f65fcb2d495356d15507a32f88e8  ./vault/Home Lab/Setup/07 Home Assistant.md
 f9455f6f6109312d76795e10a6e86cc6a40ba15dda301fe9e1120c0d4188099c  ./vault/Home Lab/Setup/08 Claude access on the Pi.md

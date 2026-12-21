@@ -20,6 +20,7 @@ HOSTCOPY = ["alternatives", "pam.d", "security", "nsswitch.conf", "login.defs", 
 def render(text, mode, modules=None):
     v = dict(SITE, MODE=mode)
     if modules is not None: v["MODULES"] = modules
+    v.setdefault("VAULT_PATH", "C:/Users/alex/Notes"); v["KIT_VERSION"] = "2.0.0-test"
     v["CLAUDE_ALLOW"] = "".join(" %s@%s" % (u, v["CLIENT_IP"]) for m, u in (("reports", "claude-ro"), ("claude-ha", "claude-ha")) if m in v["MODULES"].split())
     for k, x in v.items(): text = text.replace("{{%s}}" % k, x)
     left = re.findall(r"\{\{[A-Z_]+\}\}", text)

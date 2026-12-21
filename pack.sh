@@ -186,7 +186,9 @@ grep -qF 'GetFullPath("C:/Users/alex/Notes")' "$T/Home Lab/Kit/pc/offpc-mirror-v
 echo "   mode checks OK (adopt renders, adopt container guard, docs refused, docs notes without placeholders, pin note unchanged by rendering, new needs the kit's container names, MODE rendered, VAULT_PATH checked and rendered)"
 ( cd "$T/Home Lab/Kit/pi" && $SHA -c --quiet SHA256SUMS 2>/dev/null || $SHA -c SHA256SUMS >/dev/null ) || fail "self-test: Kit/pi SHA256SUMS"
 tar -tzf "$T/Home Lab/Kit/pi.tgz" > "$TMP/pi.list"; grep -qx 'stacks/host/setup-base.sh' "$TMP/pi.list" || fail "self-test: pi.tgz content"
-echo "   render OK, Kit/pi verified, pi.tgz OK, Setup/Progress.md left as written"
+grep -qx "KIT_VERSION=$VERSION" "$T/Home Lab/Kit/pi/stacks/host/kit-install.conf" && grep -qx 'PI_USER=admin' "$T/Home Lab/Kit/pi/stacks/host/kit-install.conf" || fail "self-test: the install record stacks/host/kit-install.conf lacks the kit version or the site values"
+grep -qx 'stacks/host/kit-install.conf' "$TMP/pi.list" || fail "self-test: pi.tgz lacks the install record"
+echo "   render OK, Kit/pi verified, pi.tgz OK, install record OK, Setup/Progress.md left as written"
 
 ZIPHASH="$(hash_of "$ZIP")"
 SUMSHASH="$(hash_of "$V/Kit/KIT-SHA256SUMS")"

@@ -217,7 +217,7 @@ Steps 5.5 (only if offered; a Pi 3 has no bootloader EEPROM and shows INFO), 5.9
 cd ~/stacks && ./save.sh "Adopt: base, sshd, sudo and UFW stages" && git log --oneline --decorate
 ```
 
-- **Expect:** a third commit above `pre-adopt`. No `git init` here: A.8 created the repo. Kept items, if there are any, are in `host/setup.conf` (`KEEP=`), which this commit includes.
+- **Expect:** a third commit above `pre-adopt`. No `git init` here: A.8 created the repo. Kept items, if there are any, are in `host/setup.conf` (`KEEP=`), which this commit includes, as it includes `host/kit-install.conf`, the record of the kit version and the site values (see [[Pi]]).
 
 ## A.15 Audit again
 
