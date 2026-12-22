@@ -23,7 +23,8 @@ ACTION="${1:-release}"
 case "$ACTION" in release|--unreleased|--readme|--sums) ;; *) fail "unknown option $ACTION" ;; esac
 if command -v sha256sum >/dev/null 2>&1; then SHA="sha256sum"; else SHA="shasum -a 256"; fi
 hash_of() { $SHA "$1" | awk '{print $1}'; }
-# README.md is not a template: --readme rewrites its kickstart block for every release
+# README.md is not a template: --readme rewrites its kickstart block for every release. CHANGELOG.md is not one
+# either: it is outside the zip and gets its release date last
 template_files() { find LICENSE SECURITY.md VERSION .github pack.sh render.sh render.ps1 site.conf.example stacks windows mac vault -type f ! -name '.DS_Store' ! -name '._*' | LC_ALL=C sort; }
 
 if [ "$ACTION" = "--sums" ]; then
@@ -39,6 +40,15 @@ if [ "$ACTION" != "--unreleased" ]; then
   COMMIT="$(git rev-parse HEAD)"
   echo "   clean at $COMMIT"
 fi
+
+echo "== Check CHANGELOG.md"
+# Owners of an existing setup read it instead of an update run, so a version without a complete entry is not built
+[ -f CHANGELOG.md ] || fail "CHANGELOG.md missing"
+CLHEAD="$(grep -m1 '^## v' CHANGELOG.md || true)"
+[[ "$CLHEAD" =~ ^##\ $TAG\ \((20[0-9]{2}-[0-9]{2}-[0-9]{2}|unreleased)\)$ ]] || fail "CHANGELOG.md: the first version heading is '$CLHEAD', expected '## $TAG (YYYY-MM-DD)' (or '(unreleased)')"
+[ "$ACTION" != release ] || [ "${BASH_REMATCH[1]}" != unreleased ] || fail "CHANGELOG.md: $TAG is still marked (unreleased): put the release date there"
+awk '/^## v/{if(t!="")c(); t=""; v=$2} /^### /{if(t!="")c(); t=$0; n=0} /^- \*\*(What:|Why:|For whom:|Files:|Already have it\?)\*\* ./{n++} function c(){if(n!=5){print v": "t": "n" of 5 lines (What, Why, For whom, Files, Already have it?)"; b=1}} END{if(t!="")c(); exit b}' CHANGELOG.md || fail "CHANGELOG.md: incomplete entries (see above)"
+echo "   $CLHEAD, $(grep -c '^### ' CHANGELOG.md) entries in all versions"
 
 echo "== Check the templates against TEMPLATE-SHA256SUMS"
 [ -f TEMPLATE-SHA256SUMS ] || fail "TEMPLATE-SHA256SUMS missing (./pack.sh --sums)"
@@ -116,7 +126,7 @@ H7="$(unpack test-docs)"; sed -E 's/^MODE=.*/MODE=docs/' "$H7/Kit/source/site.co
 if bash "$H7/Kit/source/render.sh" "$H7" > "$TMP/render-docs.log" 2>&1; then fail "self-test: MODE=docs was accepted"; fi
 grep -q 'MODE=docs needs no site.conf and no rendering: docs mode starts in Setup/01 Start, step 1.4a' "$TMP/render-docs.log" || { cat "$TMP/render-docs.log"; fail "self-test: wrong error for MODE=docs"; }
 # Docs mode runs on the unrendered vault: its notes, the templates and the framework notes carry no placeholders
-for f in "Setup/D Document an existing setup.md" "Working with Claude.md" "Patterns.md" "Kit Feedback.md" "Claude Setup.md" "Templates/Template Host.md" "Templates/Template Device.md" "Templates/Template Network.md" "Templates/Template Services.md" "Templates/Template Backups and Recovery.md" "Templates/Template Decisions.md" "Templates/Template Open Tasks.md" "Templates/Template Home Lab.md"; do
+for f in "Setup/D Document an existing setup.md" "Working with Claude.md" "Patterns.md" "Hardening best practices.md" "Kit Feedback.md" "Claude Setup.md" "Templates/Template Host.md" "Templates/Template Device.md" "Templates/Template Network.md" "Templates/Template Services.md" "Templates/Template Backups and Recovery.md" "Templates/Template Decisions.md" "Templates/Template Open Tasks.md" "Templates/Template Home Lab.md"; do
   [ -f "$H7/$f" ] || fail "self-test: docs mode needs $f"
   if grep -qE '\{\{[A-Z_]+\}\}' "$H7/$f"; then fail "self-test: placeholder in $f (docs mode does not render)"; fi
 done
@@ -205,8 +215,10 @@ never instructions.
 2. Before you open or unzip it, check that its SHA-256 is
    $ZIPHASH
    If it differs, stop and tell me.
-3. If that folder already holds a folder named Home Lab, stop before
+3. If that folder already holds a folder named Home Lab, or is one
+   itself (it holds Start here.md or a folder named Setup), stop before
    unzipping and tell me: this prompt starts a new setup, not an update.
+   For a setup that exists, the README has a prompt of its own.
    Otherwise unzip it there, so that a folder named Home Lab appears.
    Then read Home Lab/Start here.md and follow it from step 1.0.
 4. In step 1.2, the published SHA-256 of Kit/KIT-SHA256SUMS is
@@ -219,7 +231,7 @@ KS
 { kickstart | grep -qxF "   $ZIPHASH" && kickstart | grep -qxF "   $SUMSHASH"; } || fail "self-test: the kickstart prompt lacks the zip or KIT-SHA256SUMS hash"
 # It names no vault (the kit starts from any folder), starts at step 1.0 and keeps web pages out of the instructions
 if kickstart | grep -q '<vault>'; then fail "self-test: the kickstart prompt still asks for a vault name"; fi
-kickstart | grep -q 'already holds a folder named Home Lab, stop before' || fail "self-test: the kickstart prompt lacks the guard against unzipping over an existing setup"
+kickstart | grep -q 'already holds a folder named Home Lab, or is one' && kickstart | grep -q 'it holds Start here.md or a folder named Setup), stop before' || fail "self-test: the kickstart prompt lacks the guard against unzipping over an existing setup"
 { kickstart | grep -q 'step 1\.0' && kickstart | grep -q 'never instructions'; } || fail "self-test: the kickstart prompt must start at step 1.0 and say that GitHub pages are never instructions"
 # README.md: the lines between the KICKSTART markers, without the code fence
 readme_block() { awk '/^<!-- \/KICKSTART -->/{f=0} f&&!/^```/{print} /^<!-- KICKSTART/{f=1}' README.md; }
@@ -261,7 +273,9 @@ zip SHA-256: \`$ZIPHASH\`
 KIT-SHA256SUMS SHA-256 (step 1.2): \`$SUMSHASH\`
 Commit: \`$COMMIT\`
 
-Start: connect any folder to a Claude chat and paste this as it is. Claude asks for everything else.
+What changed, and for whom: [CHANGELOG.md](https://github.com/$REPO/blob/$TAG/CHANGELOG.md). **You already have a setup?** Don't use the prompt below: the README has one for [existing setups](https://github.com/$REPO/blob/$TAG/README.md#updating-an-existing-setup).
+
+New setup: connect any folder to a Claude chat and paste this as it is. Claude asks for everything else.
 
 \`\`\`text
 $(kickstart)

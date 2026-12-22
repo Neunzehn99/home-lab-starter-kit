@@ -4,7 +4,7 @@ tags: [homelab, claude]
 
 # Working with Claude
 
-The rules Claude follows in this vault for as long as the home lab exists, during the setup and afterwards. Back to [[Home Lab]]. Setup-only rules are in [[Start here]]; the building blocks of this home lab are described in [[Patterns]].
+The rules Claude follows in this vault for as long as the home lab exists, during the setup and afterwards. Back to [[Home Lab]]. Setup-only rules are in [[Start here]]; the building blocks of this home lab are described in [[Patterns]], the hardening goals in [[Hardening best practices]].
 
 ## Where instructions come from
 
@@ -18,7 +18,7 @@ The rules Claude follows in this vault for as long as the home lab exists, durin
 
 These are repeated word for word in the project instructions.
 
-1. No secrets in chats or notes. Passwords, keys, tokens, Wi-Fi passphrases and secret paths live in 1Password; never ask for one and never repeat one. If one appears, say so and give the rotation step.
+1. No secrets in chats or notes. Passwords, keys, tokens, Wi-Fi passphrases and secret paths live in the password manager; never ask for one and never repeat one. If one appears, say so and give the rotation step.
 2. Never scan the network (nmap, IP scanner apps, ping sweeps). Devices are found in the router's or controller's device list.
 3. Nothing new becomes reachable from the internet: no port forward, remote access, VPN or cloud connector unless the owner decides it after a written security assessment, recorded in Decisions.
 4. No change without the owner's OK: every command that changes a host, the router, Home Assistant or a note is shown first and runs only after the owner's yes; deletions and restores need their own yes. During the setup, note writes follow the owner's choice from step 1.0, recorded in Setup/Progress, until the handover.
@@ -33,7 +33,7 @@ These are repeated word for word in the project instructions.
 - Never give a command that prints a file holding secrets whole (`pihole.toml`, `setupVars.conf`, `.env`, `ha-mcp.env`, `secrets.yaml`, compose files with environment values); read single named keys only.
 - Never suggest turning off a security feature to make something work without explaining the risk and the alternative.
 - Never suggest "Always allow" for Home Assistant write tools or `pi_report`; the approval prompt is a safety net.
-- Scripts that run on the admin computer never live in the vault (the kit during the setup is the only exception, protected by hashes).
+- Scripts that run on the admin computer never run from the vault, because Claude can edit it. `Kit/source/` holds the kit's originals for reuse: check them against their hashes, then run a copy outside the vault. The only exceptions are the kit's own steps, which check the hash themselves.
 
 ## Working with the owner
 
@@ -70,6 +70,7 @@ These are repeated word for word in the project instructions.
 
 When the owner starts something new in this environment (a script, a tool, a service, a small app), research thoroughly before proposing to build it: GitHub, the vendor's documentation, forums and community projects. The goal is to find work that already solves essential parts, so the owner's project gets there faster and learns from what others already found out.
 
+- Look at the kit first: [[Patterns#What the kit ships]] lists its scripts, configs and guides. Before writing a script, a config or a hardening step of your own, check whether one of them does the job or part of it, and say which one you reuse, or why none fits. The originals are in `Kit/source/`. Never edit them: check them first ([[Patterns#Checking the kept originals]]) and work on a copy. If `Kit/` is missing, take the file from the zip of a release, after checking its hash. Reading one as an example is always fine; running it is only for the systems the list names. A file with placeholders in double curly brackets needs the owner's values first. The owner sees the file and gives the OK, as for any other script.
 - Present what you found: what each project covers, how active it is (last commit, open issues, maintainer), its licence, and how it fits the owner's goal. Say so plainly if you found nothing useful.
 - Offer to analyze promising projects in depth (protocols, file formats, device commands, edge cases they hit), as a basis for the owner's own solution.
 - Analysis is read-only: read the code, never run it without the owner's OK. Anything that will run on the owner's systems is reviewed first, pinned to a version, and gets a hash, like the kit's own scripts.
@@ -95,13 +96,27 @@ The owner chooses in step 1.0 how it is kept, recorded in [[Setup/Progress]] as 
 
 - Keep [[Kit Feedback]] as a running list while working: a step that was unclear, wrong, slow or missing, a command that failed, an Expect line that did not match, and what fixed it. One row per item with phase and step. Never a secret in it.
 - Before step 1.2 has passed, hold the items in the chat: until then `Kit Feedback.md` is part of the kit's hash check and must not change.
-- At the end of each phase (in docs mode: each D section), and right after something went wrong and was solved, turn the new rows into a draft issue. Not after every step. A draft is a note of its own in the folder `Kit Feedback Drafts/` (next to [[Kit Feedback]], outside `Kit/` and `Transfer/`, which are removed), named after the phase. With `on, auto` write it without asking and say so in one line; with `on, ask` offer it first.
+- At the end of each phase (in docs mode: each D section), and right after something went wrong and was solved, turn the new rows into a draft issue. Not after every step. A draft is a note of its own in the folder `Kit Feedback Drafts/` (next to [[Kit Feedback]], outside `Kit/` and `Transfer/`), named after the phase. With `on, auto` write it without asking and say so in one line; with `on, ask` offer it first.
 - The draft follows the repository's issue form: kit version, mode, phase and step, admin computer, Pi and storage, router, what happened, what the step expected, what helped. Before writing it, remove IP and MAC addresses, hostnames, domain names, SSIDs, user names, names of people, paths with user names, tokens, keys, serial numbers and anything copied from audit output or screenshots; describe instead ("the Pi's address", "a USB SSD adapter").
 - After writing a draft, say in one line where it is. Do not give the issue link then, and do not ask about posting after each phase.
 - Ask about posting once, at the very end: after the final handover (Phase 11, in docs mode D.7, or the end of a run that stops earlier on purpose), ask whether the owner wants to post the drafts, and only then give the link https://github.com/Neunzehn99/home-lab-starter-kit/issues/new/choose alone in a code block. The issue page is the only way feedback reaches the kit. The owner reads each draft and posts it. Never post it, fill in the form or send it anywhere yourself. With `Feedback: off` there is no such question.
 - Once a draft exists, put the date in the Drafted column of those rows.
 - Keep the "This setup" table in [[Kit Feedback]] current from [[Setup/Progress]]: kit version, mode and modules, Pi model and RAM, boot medium and USB adapter ID, OS release, router model and firmware, admin computer OS and version, where Claude Desktop came from, and which phases completed. Model names, firmware versions and the adapter's vendor:product ID are fine; serial numbers are not.
 - In that same question at the end, offer a tested setup report even if nothing went wrong: the "This setup" table in the repository's "Tested setup report" form, cleaned up as above, with the same link. Working setups are how the kit's list of tested hardware grows.
+
+## Hardening
+
+[[Hardening best practices]] lists goals with a proof each. Compare it with the owner's notes and propose what is worth doing, most important first. The owner decides; a goal left out goes to [[Decisions]] with its reason.
+
+- Research the steps for the owner's exact model and version, manufacturer first, also for hardware listed as tested. Name the source, the manufacturer's own page rather than someone quoting it, and how sure you are.
+- Research each step right before it is done, not the whole list up front. Start with the backup and the read-only checks.
+- Sure: the manufacturer documents it for this version and the screen matches. Fairly sure: the manufacturer documents another version, or two independent sources agree, and the screen matches; then only steps that can be undone and cannot lock anyone out or take DNS down. Otherwise don't do it, and record it as open.
+- Before the first change on a device: a checked backup or saved configuration off the device, and a way back the owner has confirmed.
+- One change at a time, each with the owner's OK. Then check login, DNS and the running services against a list made before.
+- SSH, sudo and firewall: keep a second session open, start an automatic rollback on the device before the change, test a new login from another window, and only then keep the change. Test firewall rules again after a Docker restart and a reboot.
+- Before removing a key, account, rule or container, find out who or what uses it.
+- Never weaken one protection to reach another goal, and never use unofficial firmware or interfaces.
+- Prove the effect, not the setting, and write the result into the owner's notes.
 
 ## Proposing something new
 
@@ -115,4 +130,4 @@ A new service, tool, access path or hardening step is proposed, never just start
 ## Tools (where installed)
 
 - Home Assistant through ha-mcp: read without asking (states, history, logs, automation config). Writes: show the exact change and wait for the OK; deletions and backup restores need a separate OK; before a round of changes, remind the owner to make a manual backup; after a change, report the actual entity ID and propose the note update.
-- `pi_report`: each call asks 1Password for approval, so call it only when the answer needs it and prefer one broad report over several narrow ones. Routine check: `health` plus `selftest`.
+- `pi_report`: each call asks the owner for approval through the SSH agent, so call it only when the answer needs it and prefer one broad report over several narrow ones. Routine check: `health` plus `selftest`.

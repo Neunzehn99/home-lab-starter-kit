@@ -5,7 +5,7 @@ phase: 11
 
 # 11 Final check and handover
 
-Reboot test, a last look at everything, remove the kit from the vault, review the notes, hand over to the household. About 25 minutes. Rules: [[Start here]]. Next, the same day: [[Setup/12 Admin computer hardening]].
+Reboot test, a last look at everything, remove the filled-in kit copies from the vault, review the notes, hand over to the household. About 25 minutes. Rules: [[Start here]]. Next, the same day: [[Setup/12 Admin computer hardening]].
 
 **Module · Needs:** `vault` and `pi-base`, every step; the checks in 11.2 and 11.3 cover only the chosen modules.
 
@@ -46,27 +46,27 @@ For the chosen modules:
 
 A `WARN` that matches a waiver or deviation recorded in [[Setup/Progress]] is expected, as in 11.2; any other is a stop.
 
-## 11.4 Remove the kit from the vault
+## 11.4 Remove the filled-in copies from the vault
 
-Everything that runs now lives on the Pi (`~/stacks`, in git) and in `%USERPROFILE%\mcp`. The kit folder in the vault is no longer needed, and scripts don't belong in a folder Claude can edit.
+Everything that runs now lives on the Pi (`~/stacks`, in git) and in `%USERPROFILE%\mcp`. The copies in the vault that were filled with this home lab's values (`Kit/pi`, `Kit/pi.tgz`, `Kit/pc`) are no longer needed and would only go out of date. The originals in `Kit/source/` stay, with their hash list and version: Claude reuses them later instead of writing new scripts ([[Patterns#What the kit ships]]).
 
-- **What it does:** moves `Home Lab/Kit` to the Recycle Bin or Trash (restorable from there), lists what is left in `Home Lab`, and lists the vault folder itself with any zip file in it.
+- **What it does:** moves `Kit/pi`, `Kit/pi.tgz` and `Kit/pc` to the Recycle Bin or Trash (restorable from there), lists what is left in `Kit`, and lists the vault folder itself with any zip file in it.
 - **Where:** a **new** PowerShell or Terminal window. An older window may still sit inside the kit folder from an earlier step, and a shell whose folder has been moved to the Trash acts on the Trash afterwards.
 
 **Windows** (PowerShell, normal, new window):
 ```powershell
-# Move the kit folder from the vault to the Recycle Bin, show what is left in Home Lab, and list the vault folder with any zip in it
-$v = "{{VAULT_PATH}}"; if (Test-Path -LiteralPath "$v\Home Lab\Kit") { Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory("$v\Home Lab\Kit", "OnlyErrorDialogs", "SendToRecycleBin"); "moved: Kit" } else { "Kit is not there (already moved)" }; Get-ChildItem -LiteralPath "$v\Home Lab" | Select-Object Name; "vault folder:"; Get-ChildItem -LiteralPath $v | Select-Object Name; Get-ChildItem -LiteralPath $v, "$v\Home Lab" -Filter *.zip | ForEach-Object { "ZIP: " + $_.FullName }
+# Move the kit's filled-in copies from the vault to the Recycle Bin, show what is left in Kit, and list the vault folder with any zip in it
+$ErrorActionPreference = "Stop"; $v = "{{VAULT_PATH}}"; $k = "$v\Home Lab\Kit"; $m = 0; Add-Type -AssemblyName Microsoft.VisualBasic; foreach ($n in @("pi", "pc")) { if (Test-Path -LiteralPath "$k\$n") { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory("$k\$n", "OnlyErrorDialogs", "SendToRecycleBin"); "moved: Kit/$n"; $m++ } }; if (Test-Path -LiteralPath "$k\pi.tgz") { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile("$k\pi.tgz", "OnlyErrorDialogs", "SendToRecycleBin"); "moved: Kit/pi.tgz"; $m++ }; if ($m -eq 0) { "nothing to move (already done)" }; Get-ChildItem -LiteralPath $k | Select-Object Name; "vault folder:"; Get-ChildItem -LiteralPath $v | Select-Object Name; Get-ChildItem -LiteralPath $v, "$v\Home Lab" -Filter *.zip | ForEach-Object { "ZIP: " + $_.FullName }
 ```
 
 **macOS** (Terminal, new window):
 ```bash
-# Move the kit folder from the vault to the Trash, show what is left in Home Lab, and list the vault folder with any zip in it
-V="{{VAULT_PATH}}"; if [ -d "$V/Home Lab/Kit" ]; then mv "$V/Home Lab/Kit" ~/.Trash/"Kit-$(date +%Y%m%d-%H%M%S)" && echo "moved: Kit"; else echo "Kit is not there (already moved)"; fi; ls "$V/Home Lab"; echo "vault folder:"; ls "$V"; find "$V" "$V/Home Lab" -maxdepth 1 -name '*.zip' -print | sed 's/^/ZIP: /'
+# Move the kit's filled-in copies from the vault to the Trash, show what is left in Kit, and list the vault folder with any zip in it
+V="{{VAULT_PATH}}"; K="$V/Home Lab/Kit"; T="$HOME/.Trash/Kit-$(date +%Y%m%d-%H%M%S)"; m=0; for n in pi pc pi.tgz; do [ -e "$K/$n" ] && mkdir -p "$T" && mv "$K/$n" "$T/$n" && echo "moved: Kit/$n" && m=1; done; [ "$m" = 1 ] || echo "nothing to move (already done)"; ls "$K"; echo "vault folder:"; ls "$V"; find "$V" "$V/Home Lab" -maxdepth 1 -name '*.zip' -print | sed 's/^/ZIP: /'
 ```
 
-- **Expect:** `moved: Kit`, no `Kit` in the first list, then the vault folder's content. When run again: `Kit is not there (already moved)`.
-- **A `ZIP:` line:** a zip in the vault folder or in `Home Lab`, usually the kit zip the start left there. It holds a full copy of the kit's scripts in a folder Claude can edit (and that may sync to a cloud): ask the user whether it is the kit zip and, if so, to move it to the Recycle Bin or Trash in Explorer or Finder. The kit zip in Downloads holds no secrets; the user may delete it too.
+- **Expect:** three `moved:` lines (`Kit/pi`, `Kit/pc`, `Kit/pi.tgz`), then `KIT-SHA256SUMS`, `VERSION` and `source` as what is left in `Kit` (Windows also lists `.vault-rendered`, the renderer's note that the vault notes are filled in; it stays), then the vault folder's content. When run again: `nothing to move (already done)`. An error instead of a `moved:` line: a file is still open in another program; close it and run the box again.
+- **A `ZIP:` line:** a zip in the vault folder or in `Home Lab`, usually the kit zip the start left there. It is a second copy of what `Kit/source/` already holds, without a check of its own: ask the user whether it is the kit zip and, if so, to move it to the Recycle Bin or Trash in Explorer or Finder. The kit zip in Downloads holds no secrets; the user may delete it too.
 - `Transfer\site.conf` stays as a record of the values. Adopt or rebuild: delete `Transfer/audit-before.txt` and `audit-after.txt` in Explorer or Finder (they list names, addresses and ports); their findings are recorded in [[Setup/Progress]].
 
 ## 11.5 Review the notes
