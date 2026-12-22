@@ -265,32 +265,41 @@ if ($homes.ContainsKey("win-full")) {
     $ok = ($r[1].Contains("homepi-home-assistant: will be added") -and $r[1].Contains("homepi-report: will be added")) -or $r[1].Contains("needs the path of uv")
     Res ($ok -and ([IO.File]::ReadAllText((Join-Path $cf "claude_desktop_config.json")) -ceq '{"a":{"b":1}}')) "box 9.4 dry run (with uv, or the uv message without it)" $r[1]
     # D.6 and D.7 (docs mode) and 11.4: the move boxes for real. They work on kit folders inside the test folder;
-    # what they move lands in this user's Recycle Bin (kit notes, a Kit folder, test files; safe to empty afterwards).
+    # what they move lands in this user's Recycle Bin (kit notes, filled-in copies, test files; safe to empty afterwards).
     function Names([string]$d) { $n = [string[]]@(Get-ChildItem -LiteralPath $d -Force | ForEach-Object { $_.Name }); [Array]::Sort($n, [StringComparer]::Ordinal); return ($n -join "|") }
     $dv = Join-Path (Join-Path $W "docs") "HLK test vault"; Unzip $dv; $dh = Join-Path $dv "Home Lab"
     $dt = [IO.File]::ReadAllText((Join-Path (Join-Path $dh "Setup") "D Document an existing setup.md"), $utf8).Replace("`r", "")
     function DBox([string]$step) { $sec = $dt.Substring($dt.IndexOf("`n## $step ")); return [regex]::Match($sec, '(?ms)^```powershell\n(.*?)^```').Groups[1].Value.Replace("<vault path>", $dv) }
     $u = Join-Path $W "udocs"; New-Item -ItemType Directory -Force $u | Out-Null
     $box = DBox "D.6"; $r = RunBox $box $u; $left = Names $dh
-    $ok = ($r[0] -eq 0) -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 11) -and ($left -ceq "Claude Setup.md|Kit|Kit Feedback.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md")
+    $ok = ($r[0] -eq 0) -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 11) -and ($left -ceq "Claude Setup.md|Hardening best practices.md|Kit|Kit Feedback.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md")
     $r2 = RunBox $box $u
     Res ($ok -and ($r2[0] -eq 0) -and -not $r2[1].Contains("moved: ") -and ((Names $dh) -ceq $left)) "box D.6 moves the eleven kit notes to the Recycle Bin, a second run moves nothing" ("exit $($r[0]); left: $left; " + $r[1])
     foreach ($n in @("Network.md", "Decisions.md")) { [IO.File]::WriteAllText((Join-Path $dh $n), "written by docs mode`n", $utf8) }   # notes docs mode writes: they must stay
     New-Item -ItemType Directory -Force (Join-Path $dh "Hosts") | Out-Null
     foreach ($n in @("audit-pi4.txt", "audit-nas host.txt", "unifi-export.json")) { [IO.File]::WriteAllText((Join-Path (Join-Path $dh "Transfer") $n), "raw`n", $utf8) }
-    $box = DBox "D.7"; $r = RunBox $box $u
+    $setup0 = Names (Join-Path $dh "Setup"); $box = DBox "D.7"; $r = RunBox $box $u
     $left = Names $dh; $ls = Names (Join-Path $dh "Setup"); $lt = Names (Join-Path $dh "Transfer")
-    $ok = ($r[0] -eq 0) -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 18) -and ($left -ceq "Claude Setup.md|Decisions.md|Hosts|Kit Feedback.md|Network.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md") -and ($ls -ceq "01 Start.md|D Document an existing setup.md|Progress.md") -and ($lt -ceq "README.md")
+    $ok = ($r[0] -eq 0) -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 3) -and ($left -ceq "Claude Setup.md|Decisions.md|Hardening best practices.md|Hosts|Kit|Kit Feedback.md|Network.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md") -and ($ls -ceq $setup0) -and ((Names (Join-Path $dh "Kit")) -ceq "KIT-SHA256SUMS|VERSION|source") -and ($lt -ceq "README.md")
     $r2 = RunBox $box $u
-    Res ($ok -and ($r2[0] -eq 0) -and -not $r2[1].Contains("moved: ") -and ((Names $dh) -ceq $left)) "box D.7 moves the phase notes, the raw files and Kit to the Recycle Bin, a second run moves nothing" ("exit $($r[0]); left: $left; Setup: $ls; Transfer: $lt; " + $r[1])
-    if ($homes.ContainsKey("win-space")) {   # 11.4 last: it removes Kit from a rendered case (a vault path with a space)
+    Res ($ok -and ($r2[0] -eq 0) -and -not $r2[1].Contains("moved: ") -and ((Names $dh) -ceq $left)) "box D.7 moves only the raw files to the Recycle Bin, Kit and Setup stay, a second run moves nothing" ("exit $($r[0]); left: $left; Setup: $ls; Transfer: $lt; " + $r[1])
+    # the check of the kept originals (Patterns), on the docs vault: clean, then one changed and one planted file
+    $pt = [IO.File]::ReadAllText((Join-Path $dh "Patterns.md"), $utf8).Replace("`r", "")
+    $box = [regex]::Match($pt.Substring($pt.IndexOf("### Checking the kept originals")), '(?ms)^```powershell\n(.*?)^```').Groups[1].Value.Replace("<vault path>", $dv)
+    $r = RunBox $box $u
+    Res (($r[0] -eq 0) -and ($r[1] -match 'files checked: [1-9][0-9]*, problems: 0') -and $r[1].Contains("KIT-SHA256SUMS: " + (HashOf (Join-Path (Join-Path $dh "Kit") "KIT-SHA256SUMS")))) "originals check passes on the untouched kit" $r[1]
+    $st = Join-Path (Join-Path (Join-Path $dh "Kit") "source") "stacks"
+    [IO.File]::AppendAllText((Join-Path $st "save.sh"), "x"); [IO.File]::WriteAllText((Join-Path $st "save"), "x")
+    $r = RunBox $box $u
+    Res ($r[1].Contains("CHANGED OR MISSING: ./Kit/source/stacks/save.sh") -and (Has $r[1] ("NOT IN THE LIST: " + (Join-Path $st "save"))) -and $r[1].Contains("problems: 2")) "originals check names a changed and a planted file" $r[1]
+    if ($homes.ContainsKey("win-space")) {   # 11.4 last: it removes the filled-in copies from a rendered case (a vault path with a space)
       $hf = $homes["win-space"]; $vs = Split-Path -Parent $hf
       [IO.File]::WriteAllText((Join-Path $vs "home-lab-starter-kit-test.zip"), "x", $utf8)
       $box = Box "11 Final check and handover.md" "11.4" "**Windows**"
       $r = RunBox $box $u
-      $ok = ($r[0] -eq 0) -and $r[1].Contains("moved: Kit") -and -not (Test-Path -LiteralPath (Join-Path $hf "Kit")) -and (Has $r[1] ("ZIP: " + (Join-Path $vs "home-lab-starter-kit-test.zip"))) -and $r[1].Contains("vault folder:")
+      $ok = ($r[0] -eq 0) -and $r[1].Contains("moved: Kit/pi.tgz") -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 3) -and ((Names (Join-Path $hf "Kit")) -ceq ".vault-rendered|KIT-SHA256SUMS|VERSION|source") -and (Has $r[1] ("ZIP: " + (Join-Path $vs "home-lab-starter-kit-test.zip"))) -and $r[1].Contains("vault folder:")
       $r2 = RunBox $box $u
-      Res ($ok -and ($r2[0] -eq 0) -and $r2[1].Contains("Kit is not there (already moved)")) "box 11.4 moves Kit to the Recycle Bin, names a zip in the vault folder, says so on a second run" ("exit $($r[0]); " + $r[1] + $r2[1])
+      Res ($ok -and ($r2[0] -eq 0) -and $r2[1].Contains("nothing to move (already done)")) "box 11.4 moves the filled-in copies to the Recycle Bin, keeps the originals, names a zip in the vault folder, says so on a second run" ("exit $($r[0]); " + $r[1] + $r2[1])
     } else { Res $false "box 11.4" "render case win-space missing" }
   }
 }

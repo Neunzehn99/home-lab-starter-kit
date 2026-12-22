@@ -25,7 +25,7 @@ The notes belong to you, not to Claude. They are Markdown files in Obsidian: you
 | Adopt | A Pi that already runs Pi-hole or Home Assistant | Read-only audit, backups first, then changes one confirmed item at a time, or a clean rebuild |
 | Docs | Any existing home lab | Read only: Claude documents what is there and records findings as open tasks. Nothing changes |
 
-**Building blocks you choose from:** Pi-hole as the network's DNS, Home Assistant, Claude's access to Home Assistant through an isolated container, read-only health reports for Claude, backups pulled to your computer and checked, a hardened Pi, a hardened admin computer (Windows or Mac), router steps (tested on a FRITZ!Box; with another router Claude works out the menu paths with you). Each comes with tested scripts and step-by-step notes.
+**Building blocks you choose from:** Pi-hole as the network's DNS, Home Assistant, Claude's access to Home Assistant through an isolated container, read-only health reports for Claude, backups pulled to your computer and checked, a hardened Pi, a hardened admin computer (Windows or Mac), router steps (tested on a FRITZ!Box; with another router Claude works out the menu paths with you). Each comes with tested scripts and step-by-step notes. What goes beyond them, on any hardware, is listed as goals in [[Hardening best practices]].
 
 **Rules for Claude that it would not follow by default.** They live in [[Working with Claude]] and stay after the setup:
 
@@ -60,7 +60,7 @@ You need Claude Desktop to begin. Everything else Claude sets up with you.
 
 **Started from any folder:** the kickstart prompt may have unpacked the kit into whatever folder the user connected. Step 1.0 of [[Setup/01 Start]] finds out where things stand (Obsidian, vault, project) and guides the rest at the user's pace. To start, any folder that holds the zip may be connected. Once the kit is unpacked and `Home Lab` sits in its vault, only the `Home Lab` folder: ask the user to disconnect anything wider, or to continue in a chat that has only that folder.
 
-**Read in every new chat:** this note, [[Working with Claude]] (the durable rules; they apply here too), [[Setup/Progress]] and the phase note of the first open step (`Setup/01 Start` to `Setup/12 Admin computer hardening`, or [[Setup/D Document an existing setup]] in docs mode). Read other notes only when a step needs them. Before Phase 1 has rendered the kit, every note except this one, [[Working with Claude]], [[Patterns]], [[Claude Setup]], [[Setup/Progress]], [[Setup/Hardware]], [[Setup/01 Start]], [[Setup/D Document an existing setup]] and the notes in `Templates/` still contains `{{…}}` placeholders: never use such a note for commands, and never fill placeholders yourself.
+**Read in every new chat:** this note, [[Working with Claude]] (the durable rules; they apply here too), [[Setup/Progress]] and the phase note of the first open step (`Setup/01 Start` to `Setup/12 Admin computer hardening`, or [[Setup/D Document an existing setup]] in docs mode). Read other notes only when a step needs them. Before Phase 1 has rendered the kit, every note except this one, [[Working with Claude]], [[Patterns]], [[Hardening best practices]], [[Claude Setup]], [[Setup/Progress]], [[Setup/Hardware]], [[Setup/01 Start]], [[Setup/D Document an existing setup]] and the notes in `Templates/` still contains `{{…}}` placeholders: never use such a note for commands, and never fill placeholders yourself.
 
 **Order:** phases 01 to 12 in order; with **Rebuild: yes** in [[Setup/Progress]], [[Setup/04B Rebuild an existing Pi]] comes between 03 and 04; with **MODE: adopt**, [[Setup/04A Adopt existing Pi]] replaces 04 and 05, and 06 and 07 follow their adopt paragraphs; with **Path: docs** (step 1.4a), only 1.0 to 1.4a of 01 run, then [[Setup/D Document an existing setup]], and no other phase note is used. Steps inside a phase in order, skipping the steps of modules that were not chosen (rule 14). A phase note lists for each step where it runs, the exact command, what to expect and what a deviation means.
 
@@ -114,7 +114,8 @@ You need Claude Desktop to begin. Everything else Claude sets up with you.
 |---|---|
 | `Setup/` | Progress, hardware table, phase notes 01 to 12, 04A to take over an existing Pi, 04B for a rebuild, D to document an existing setup (docs mode) |
 | `Templates/` | Note templates for docs mode (one per host, Network, Services, Backups and Recovery, Decisions, Open Tasks, the index); they stay for hosts added later |
-| [[Working with Claude]], [[Patterns]] | The durable rules for Claude (pinned by hash in the project instructions) and the kit's building blocks (reference) |
+| [[Working with Claude]], [[Patterns]] | The durable rules for Claude (pinned by hash in the project instructions); the kit's building blocks and the list of everything it ships (reference) |
+| [[Hardening best practices]] | Goals for hosts, admin computer, network and storage with a proof each, and what the kit has tested (reference; for use after the setup, and after docs mode) |
 | [[Kit Feedback]], `Kit Feedback Drafts/` | Running list of what was unclear, wrong or slow in the kit's steps, and the draft issues Claude writes from it for the owner to post |
 | `Kit/source/` | Templates and the renderers (`render.ps1`, `render.sh`), checked against `Kit/KIT-SHA256SUMS` |
 | `Kit/pi/`, `Kit/pi.tgz` | After rendering: everything that becomes `~/stacks` on the Pi |
@@ -122,4 +123,4 @@ You need Claude Desktop to begin. Everything else Claude sets up with you.
 | `Transfer/` | Files you write for the user (`site.conf`, changed copies); the user reads them before use |
 | Other notes | The home lab as it should be: [[Home Lab]] is the index |
 
-`Kit/` is deleted in Phase 11 (docs mode: in D.7); from then on the Pi's config repo (`~/stacks`) and `mcp` in the user folder of the admin computer hold everything that runs.
+Phase 11 removes `Kit/pi`, `Kit/pi.tgz` and `Kit/pc`, the copies filled with this home lab's values. `Kit/source/`, `Kit/KIT-SHA256SUMS` and `Kit/VERSION` stay for good, in every mode, as originals to reuse ([[Patterns#What the kit ships]]). Nothing runs from there without the check in [[Patterns#Checking the kept originals]]; what runs every day lives in the Pi's config repo (`~/stacks`) and in `mcp` in the user folder of the admin computer.

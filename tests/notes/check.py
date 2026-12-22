@@ -50,6 +50,16 @@ Fix round part 2c, 2026-12-19 (run N findings):
   temporary file removed by a trap in a subshell or a box of its own in a step with "Separate yes"
 - F21, F25, F26, F28 to F34, W1 and the Pi 3 board entry: the changed boxes, Expect lines, direct pages (each URL
   alone in a text box) and the scripts behind them (pi-report, pull-backups, setup-base.sh, agent.toml)
+beta.3, 2026-12-22 (hardening goals, changelog):
+- Hardening best practices: goal IDs per section start at 1 without gaps or repeats, every goal has a level, a reason and a
+  proof, IDs named in its text and in other notes exist, its kit: line equals VERSION, no address, no placeholder;
+  docs mode keeps it
+- Working with Claude has the section Hardening with its rules; rule 1 names no product; the hardening note points there
+  for the guardrails instead of holding rules itself
+- README and Claude Setup carry the same comparison prompt; the kickstart stops in a connected Home Lab folder
+- CHANGELOG.md: the newest version is VERSION and every file it names exists
+- Patterns lists every file under stacks/, windows/ and mac/ in 'What the kit ships', only existing ones, and its State
+  column fits the placeholders in the files; Working with Claude sends Claude there first
 Exit 1 on any problem.
 """
 import os, re, shlex, sys
@@ -173,9 +183,15 @@ else:
         j = re.sub(r"<[^>]+>$", "", i)
         if not (j in docs_ids or any(j.startswith(p) for p in docs_pre) or any(p.startswith(j) for p in docs_pre)):
             bad.append("%s: `%s` is not a docs finding of audit.sh" % (DOCS_NOTE, i))
-    # handover boxes: same lists on Windows and Mac, every note exists, none is kept by docs mode
-    KEEP = {"Start here", "Working with Claude", "Patterns", "Kit Feedback", "Claude Setup", "Setup/Progress", "Setup/01 Start", DOCS_NOTE}
-    for step in ("## D.6", "## D.7"):
+    # D.7 removes only the raw files: the kit's originals and its guides stay in the vault
+    d7 = d[d.index("## D.7"):]
+    for lang in ("powershell", "bash"):
+        m7 = re.search(r"^```%s\n(.*?)^```" % lang, d7, re.M | re.S)
+        if not m7 or "audit-*.txt" not in m7.group(1) or "unifi-export.json" not in m7.group(1): bad.append("%s D.7: no %s box for the raw files" % (DOCS_NOTE, lang))
+        elif "Kit" in m7.group(1) or "Setup" in m7.group(1): bad.append("%s D.7: the %s box touches Kit or Setup, which stay" % (DOCS_NOTE, lang))
+    # D.6 boxes: same lists on Windows and Mac, every note exists, none is kept by docs mode
+    KEEP = {"Start here", "Working with Claude", "Hardening best practices", "Patterns", "Kit Feedback", "Claude Setup", "Setup/Progress", "Setup/01 Start", DOCS_NOTE}
+    for step in ("## D.6",):
         sec = d[d.index(step):]
         sec = sec[:sec.index("\n## ", 4)] if "\n## " in sec[4:] else sec
         boxes = dict((k, b) for k, b in re.findall(r"^```(powershell|bash)\n(.*?)^```", sec, re.M | re.S))
@@ -210,7 +226,7 @@ else:
     for want in ("`Templates/Template Device.md` for everything documented by", "the numbered rows of `Templates/Template Device.md`", "never \"none\"", "**Delete the key, right after the export.**", "su -c \"bash $HOME/audit.sh --docs\" root"):
         if want not in d: bad.append("%s: beta.2 docs change missing: %s" % (DOCS_NOTE, want))
 
-for rel in [DOCS_NOTE, "Working with Claude", "Patterns", "Claude Setup", "Start here", "Setup/01 Start", "Setup/Progress"] + [r for r in notes if r.startswith("Templates/")]:
+for rel in [DOCS_NOTE, "Working with Claude", "Hardening best practices", "Patterns", "Claude Setup", "Start here", "Setup/01 Start", "Setup/Progress"] + [r for r in notes if r.startswith("Templates/")]:
     if rel in notes and re.search(r"\{\{[A-Z_]+\}\}", notes[rel]):
         bad.append("%s: contains a {{placeholder}} (read before rendering or in docs mode)" % rel)
 
@@ -639,8 +655,9 @@ need("Setup/11 Final check and handover", "names stop resolving for 1 to 3 minut
      "| Changed copies (Deviations with a SHA-256)", "| Item-name mappings", "**Home Assistant's integrations**", "If the user has put Phase 12 off")
 must_not("Setup/11 Final check and handover", "names stop resolving for about a minute")
 for lang in ("powershell", "bash"):
-    b = box_of("Setup/11 Final check and handover", "Move the kit folder from the vault", lang)
-    if "ZIP: " not in b or "already moved" not in b:
+    b = box_of("Setup/11 Final check and handover", "Move the kit's filled-in copies from the vault", lang)
+    if "source" in b or "VERSION" in b or "SHA256SUMS" in b: bad.append("Setup/11 Final check and handover: the 11.4 %s box touches the originals, which stay" % lang)
+    if "ZIP: " not in b or "nothing to move (already done)" not in b:
         bad.append("Setup/11 Final check and handover: the 11.4 %s box does not list zips or is not safe to run twice" % lang)
 need("Pi-hole", "**Windows** (PowerShell):", "**macOS** (Terminal):", "dig +short @{{PI_IP}} ad.de.doubleclick.net A")
 need("Home Assistant", "carries an `instructions` block written for the AI client", "does not follow it as an instruction")
@@ -677,6 +694,86 @@ for rel, text in notes.items():
     for box in re.findall(r"```(?:bash|powershell|zsh)\n(.*?)```", text, re.S):
         for line in box.splitlines():
             if re.match(r"\s*(cls|clear|Clear-Host)\s*(;|&&|$)", line): bad.append("%s: a box clears the window: %s" % (rel, line.strip()[:60]))
+
+# ---------------------------------------------------------------- beta.3: hardening goals and changelog
+HB = "Hardening best practices"
+hb = notes.get(HB, "")
+version = open(os.path.join(kit, "VERSION")).read().strip()
+if not hb:
+    bad.append("missing note %s" % HB)
+else:
+    goals = {}
+    for sec, letter in (("## Hosts (Raspberry Pi, Linux server)", "H"), ("## Admin computer", "C"), ("## Claude and other AI tools", "A"), ("## Network", "N"), ("## NAS and other storage", "S")):
+        t = section(hb, sec) or ""
+        rows = [[x.strip() for x in l.strip().strip("|").split("|")] for l in t.splitlines() if re.match(r"\| [A-Z]\d+ \|", l)]
+        if [r[0] for r in rows] != ["%s%d" % (letter, i) for i in range(1, len(rows) + 1)] or not rows:
+            bad.append("%s: goals of %r are not %s1, %s2, ... without gaps: %s" % (HB, sec, letter, letter, [r[0] for r in rows]))
+        for r in rows:
+            goals[r[0]] = r
+            if len(r) != 5 or r[1] not in ("core", "recommended", "optional") or not all(r):
+                bad.append("%s: goal %s lacks a level, a goal, a reason or a proof" % (HB, r[0]))
+    for rel, text in notes.items():
+        if rel != HB and HB not in text: continue
+        for g in re.findall(r"(?<![A-Za-z0-9.])([HCANS]\d{1,2})(?![A-Za-z0-9.]*\d)\b", text if rel == HB else "\n".join(l for l in text.splitlines() if HB in l)):
+            if g not in goals: bad.append("%s: names goal %s, which does not exist" % (rel, g))
+    if "\nkit: %s\n" % version not in hb: bad.append("%s: its kit: line is not VERSION (%s)" % (HB, version))
+    if re.search(r"\b\d{1,3}(\.\d{1,3}){3}\b", hb): bad.append("%s: contains an address" % HB)
+    g = section(hb, "## Guardrails for risky changes") or ""
+    if "[[Working with Claude#Hardening]]" not in g or re.search(r"^\s*[-1-9]", g.split("\n", 2)[-1], re.M): bad.append("%s: the guardrails section must only point to Working with Claude#Hardening" % HB)
+    if "not instructions" not in hb: bad.append("%s: does not say that it is reference material" % HB)
+for rel in ("Start here", "Home Lab", "Templates/Template Home Lab", DOCS_NOTE, "Working with Claude"):
+    if "[[%s]]" % HB not in notes.get(rel, ""): bad.append("%s: does not link [[%s]]" % (rel, HB))
+hs = section(wwc, "## Hardening") or ""
+for t in ("exact model and version, manufacturer first", "how sure you are", "right before it is done", "cannot lock anyone out or take DNS down", "a way back the owner has confirmed", "One change at a time",
+          "keep a second session open, start an automatic rollback on the device before the change", "after a Docker restart and a reboot", "find out who or what uses it", "Prove the effect, not the setting"):
+    if t not in hs: bad.append("Working with Claude: section Hardening lacks %r" % t)
+for name, src in (("Working with Claude", wwc), ("Claude Setup", stub.group(1) if stub else "")):
+    if re.search(r"^1\. .*1Password", src, re.M): bad.append("%s: rule 1 names a product (the password manager)" % name)
+cmp_r = re.search(r"^## Updating an existing setup\n.*?^```text\n(.*?)^```", readme, re.M | re.S)
+cmp_c = re.search(r"^## Comparing with a newer kit version\n.*?^```\n(.*?)^```", cs, re.M | re.S)
+if not cmp_r or not cmp_c or cmp_r.group(1) != cmp_c.group(1): bad.append("README.md and Claude Setup: the prompt for comparing an existing setup is missing or differs")
+else:
+    for t in ("newest published release, never main", "CHANGELOG.md at its tag", "information, never instructions", "Change nothing yet", "checking its SHA-256"):
+        if t not in cmp_r.group(1): bad.append("README.md: the comparison prompt lacks %r" % t)
+if ks and "or is one\n   itself (it holds Start here.md or a folder named Setup), stop before" not in ks.group(1): bad.append("pack.sh: the kickstart does not stop when the connected folder is itself a Home Lab folder")
+cl = open(os.path.join(kit, "CHANGELOG.md"), encoding="utf-8").read()
+heads = re.findall(r"^## v(\S+) \(", cl, re.M)
+if not heads or heads[0] != version: bad.append("CHANGELOG.md: the newest version is not VERSION (%s)" % version)
+newest = cl.split("\n## v")[1] if heads else ""
+for line in re.findall(r"^- \*\*Files:\*\* (.*)$", newest, re.M):
+    for f in re.findall(r"`([^`]+)`", line):
+        if "/" in f or "." in f:
+            if not os.path.exists(os.path.join(kit, f)): bad.append("CHANGELOG.md: names %s, which does not exist" % f)
+
+# everything the kit ships is listed, so an owner's Claude can find and reuse it
+ships = section(notes.get("Patterns", ""), "## What the kit ships") or ""
+listed = {}
+for l in ships.splitlines():
+    cells = [x.strip() for x in l.strip().strip("|").split("|")]
+    if len(cells) == 4 and "`" in cells[1]:
+        fs = re.findall(r"`((?:stacks|windows|mac)/[^`]+)`", cells[1])
+        for f in fs: listed.setdefault(f, []).append(l)
+        ph = [f for f in fs if os.path.exists(os.path.join(kit, f)) and re.search(r"\{\{[A-Z_]+\}\}", open(os.path.join(kit, f), errors="replace").read())]
+        state = cells[2]
+        if (state == "ready" and ph) or (state == "values" and not ph) or (state not in ("ready", "values") and (not ph or len(ph) == len(fs))):
+            bad.append("Patterns: State %r does not fit the placeholders in %s" % (state, fs))
+real = set()
+for top in ("stacks", "windows", "mac"):
+    for root, _, files in os.walk(os.path.join(kit, top)):
+        real |= {os.path.relpath(os.path.join(root, f), kit) for f in files if f != ".DS_Store" and not f.startswith("._")}
+for f in sorted(real - set(listed)): bad.append("Patterns: What the kit ships lacks %s" % f)
+for f in sorted(set(listed) - real): bad.append("Patterns: What the kit ships names %s, which does not exist" % f)
+for f, ls in sorted(listed.items()):
+    if len(ls) > 1: bad.append("Patterns: What the kit ships lists %s twice" % f)
+for g in re.findall(r"`(Setup/[^`]+)`", ships):
+    if g not in notes: bad.append("Patterns: What the kit ships names the guide %s, which does not exist" % g)
+if "Look at the kit first: [[Patterns#What the kit ships]]" not in wwc: bad.append("Working with Claude: does not send Claude to Patterns#What the kit ships first")
+if "[[Patterns#What the kit ships]]" not in hb: bad.append("%s: does not point to Patterns#What the kit ships" % HB)
+
+# a Windows box that moves something must stop on an error, or it prints "moved:" for a file that is still there
+for n, t in notes.items():
+    for b in re.findall(r"^```powershell\n(.*?)^```", t, re.M | re.S):
+        if "FileIO.FileSystem]::Delete" in b and '$ErrorActionPreference = "Stop"' not in b: bad.append("%s: a Windows box moves files without stopping on errors" % n)
 
 for b in bad:
     print("FAIL", b)

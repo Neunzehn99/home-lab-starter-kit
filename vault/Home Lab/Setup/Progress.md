@@ -107,7 +107,7 @@ Only with `Path: docs` in step 1.4a; otherwise this section stays empty.
 |---|---|
 | Path: docs, date | |
 | Kit notes moved out (D.6), date | |
-| Raw files deleted, kit removed (D.7), date | |
+| Raw files deleted (D.7), date | |
 | Phase 12 (done, or Open Tasks entry) | |
 
 Hosts and devices (D.1), one row each. How documented: `audit`, `UniFi export`, `screenshots`, `interview`.
@@ -143,7 +143,7 @@ Steps of modules that were not chosen in 1.4 are ticked as `- [-] x.y skipped (m
 - [ ] D.4 Router screenshots (FRITZ!Box or other router)
 - [ ] D.5 Interview
 - [ ] D.6 Kit notes moved out, notes written from the templates
-- [ ] D.7 Handover: checks, raw files and kit removed, Phase 12 offered
+- [ ] D.7 Handover: checks, raw files removed, Phase 12 offered
 
 ### 02 PC and 1Password
 - [ ] 2.1 Kit/pc check
@@ -267,7 +267,7 @@ Steps of modules that were not chosen in 1.4 are ticked as `- [-] x.y skipped (m
 - [ ] 11.1 Reboot test
 - [ ] 11.2 Health check
 - [ ] 11.3 Checks from the PC
-- [ ] 11.4 Kit removed from the vault, vault folder checked for a kit zip
+- [ ] 11.4 Filled-in copies removed from the vault (`Kit/source` stays), vault folder checked for a kit zip
 - [ ] 11.5 Notes reviewed against Progress (checklist), TODOs filled
 - [ ] 11.6 Handover to the household
 

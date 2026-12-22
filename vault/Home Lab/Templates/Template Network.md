@@ -34,7 +34,7 @@ Fixed addresses and reservations: <list or "see the host notes">.
 
 | SSID | Network | Bands | Security | Note |
 |---|---|---|---|---|
-| <name> | <network or VLAN> | <2.4/5/6 GHz> | <WPA2, WPA3, mixed> (the key lives in 1Password) | <guest, client isolation> |
+| <name> | <network or VLAN> | <2.4/5/6 GHz> | <WPA2, WPA3, mixed> (the key lives in the password manager) | <guest, client isolation> |
 
 ## DNS
 

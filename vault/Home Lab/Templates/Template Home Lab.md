@@ -20,8 +20,9 @@ updated: <date>
 - What is backed up where: [[Backups and Recovery]]
 - Why things are the way they are: [[Decisions]]
 - What is still open: [[Open Tasks]]
+- What is worth hardening, with a proof for each goal: [[Hardening best practices]]
 - How the kit's building blocks work: [[Patterns]]
 - How these notes were made: [[Setup/Progress]], [[Setup/D Document an existing setup]]
 - Templates for hosts added later: folder `Templates`
 
-Secrets (passwords, keys, tokens, Wi-Fi passphrases) live only in 1Password, never in these notes.
+Secrets (passwords, keys, tokens, Wi-Fi passphrases) live only in the password manager, never in these notes.

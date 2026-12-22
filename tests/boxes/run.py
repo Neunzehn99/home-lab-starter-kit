@@ -202,18 +202,35 @@ for sh in ("zsh", "bash"):
         r, o, e = run(sh, h, "5.9t")
         check(c, r == 0 and o.count("\n") == 3 and open(os.path.join(h, ".ping-n")).read().strip() == "122", "never down: %r, ping asked %s times" % (o, open(os.path.join(h, ".ping-n")).read().strip()))
 
-    @case("11.4 kit to the Trash, zips named, rerun")
+    @case("11.4 filled-in copies to the Trash, originals stay, zips named, rerun")
     def _(c):
         h = home(sh + "114"); os.makedirs(os.path.join(h, ".Trash")); k = os.path.join(VAULT, "Home Lab", "Kit")
-        os.makedirs(os.path.join(k, "pc"), exist_ok=True)
+        os.makedirs(os.path.join(k, "pc"), exist_ok=True); os.makedirs(os.path.join(k, "pi"), exist_ok=True); os.makedirs(os.path.join(k, "source"), exist_ok=True)
+        for f in ("pi.tgz", "VERSION", "KIT-SHA256SUMS", ".vault-rendered"): open(os.path.join(k, f), "a").write("x")
         for z in (os.path.join(VAULT, "kit.zip"), os.path.join(VAULT, "Home Lab", "old kit.zip")): open(z, "w").write("x")
-        r, o, e = run(sh, h, "11.4")
-        check(c, "moved: Kit\n" in o and not os.path.exists(k) and len(ls(os.path.join(h, ".Trash"))) == 1, "move: %s %s" % (o, e))
+        r, o, e = run(sh, h, "11.4"); tr = ls(os.path.join(h, ".Trash"))
+        check(c, all("moved: Kit/%s\n" % n in o for n in ("pi", "pc", "pi.tgz")) and ls(k) == [".vault-rendered", "KIT-SHA256SUMS", "VERSION", "source"] and len(tr) == 1 and ls(os.path.join(h, ".Trash", tr[0])) == ["pc", "pi", "pi.tgz"], "move: %s %s %s" % (o, e, ls(k)))
         check(c, "ZIP: %s/kit.zip\n" % VAULT in o and "ZIP: %s/Home Lab/old kit.zip\n" % VAULT in o and "vault folder:\nHome Lab\n" in o, "zips: %s" % o)
         for z in (os.path.join(VAULT, "kit.zip"), os.path.join(VAULT, "Home Lab", "old kit.zip")): os.remove(z)
         r, o, e = run(sh, h, "11.4")
-        check(c, r == 0 and "Kit is not there (already moved)\n" in o and "ZIP:" not in o and e == "" and len(ls(os.path.join(h, ".Trash"))) == 1, "rerun: %r %r" % (o, e))
-        os.makedirs(os.path.join(k, "pc")); subprocess.run("cp -R '%s'/. '%s'/" % (KEEP_PC, os.path.join(k, "pc")), shell=True, check=True)
+        check(c, r == 0 and "nothing to move (already done)\n" in o and "ZIP:" not in o and e == "" and len(ls(os.path.join(h, ".Trash"))) == 1 and ls(k) == [".vault-rendered", "KIT-SHA256SUMS", "VERSION", "source"], "rerun: %r %r" % (o, e))
+        shutil.rmtree(k); os.makedirs(os.path.join(k, "pc")); subprocess.run("cp -R '%s'/. '%s'/" % (KEEP_PC, os.path.join(k, "pc")), shell=True, check=True)
+
+    @case("Patterns: check of the kept originals")
+    def _(c):
+        h = home(sh + "orig"); dv = os.path.join(W, "originals " + sh); k = os.path.join(dv, "Home Lab", "Kit"); src = os.path.join(k, "source")
+        os.makedirs(k); shutil.copytree(os.path.join(kit, "stacks"), os.path.join(src, "stacks")); open(os.path.join(k, "VERSION"), "w").write("9.9.9\n")
+        subprocess.run("find ./Kit/source -type f | LC_ALL=C sort | xargs -d '\\n' sha256sum > /tmp/ks.$$ && { cat /tmp/ks.$$; echo '%s  ./Pi.md'; } > Kit/KIT-SHA256SUMS; rm /tmp/ks.$$" % ("0" * 64), shell=True, cwd=os.path.join(dv, "Home Lab"), check=True)
+        pn = open(os.path.join(kit, "vault", "Home Lab", "Patterns.md")).read(); sec = pn[pn.index("### Checking the kept originals"):]
+        BOXES["orig"] = re.search(r"^```bash\n(.*?)^```", sec, re.M | re.S).group(1).replace("<vault path>", dv)
+        good = lambda o: "listed files: unchanged\n" in o and "FAILED" not in o and "NOT IN THE LIST" not in o
+        r, o, e = run(sh, h, "orig", suffix='\necho "CWD=$PWD"')
+        check(c, good(o + e) and "version: 9.9.9\n" in o and re.search(r"KIT-SHA256SUMS: [0-9a-f]{64}\n", o) is not None and "CWD=%s\n" % h in o, "clean: %r %r" % (o, e))
+        f = os.path.join(src, "stacks", "save.sh"); t = open(f).read(); open(f, "a").write("changed\n")
+        r, o, e = run(sh, h, "orig"); check(c, "save.sh: FAILED" in o + e and "listed files: unchanged" not in o, "changed: %r %r" % (o, e)); open(f, "w").write(t)
+        open(os.path.join(src, "stacks", "save"), "w").write("planted, its name is the start of a listed one\n")
+        r, o, e = run(sh, h, "orig"); check(c, "NOT IN THE LIST: Kit/source/stacks/save\n" in o, "planted: %r %r" % (o, e)); os.remove(os.path.join(src, "stacks", "save"))
+        os.remove(f); r, o, e = run(sh, h, "orig"); check(c, "save.sh: FAILED" in o + e and "listed files: unchanged" not in o, "missing: %r %r" % (o, e))
 
     @case("D.6 and D.7 move boxes (docs mode), rerun")
     def _(c):
@@ -225,7 +242,7 @@ for sh in ("zsh", "bash"):
             return re.search(r"^```bash\n(.*?)^```", sec, re.M | re.S).group(1).replace("<vault path>", dv)
         BOXES["D.6"] = dbox("D.6"); BOXES["D.7"] = dbox("D.7")
         r, o, e = run(sh, h, "D.6")
-        left = ["Claude Setup.md", "Kit", "Kit Feedback.md", "Patterns.md", "Setup", "Start here.md", "Templates", "Transfer", "Working with Claude.md"]
+        left = ["Claude Setup.md", "Hardening best practices.md", "Kit", "Kit Feedback.md", "Patterns.md", "Setup", "Start here.md", "Templates", "Transfer", "Working with Claude.md"]
         check(c, o.count("moved: ") == 11 and ls(hl) == left and e == "", "D.6: %s %s %s" % (o, e, ls(hl)))
         r, o, e = run(sh, h, "D.6")
         check(c, "moved: " not in o and ls(hl) == left and e == "", "D.6 rerun: %r %r" % (o, e))
@@ -233,15 +250,11 @@ for sh in ("zsh", "bash"):
         os.makedirs(os.path.join(hl, "Hosts"))
         for n in ("audit-pi4.txt", "audit-nas host.txt", "unifi-export.json"): open(os.path.join(hl, "Transfer", n), "w").write("raw\n")
         r, o, e = run(sh, h, "D.7")
-        left = ["Claude Setup.md", "Decisions.md", "Hosts", "Kit Feedback.md", "Network.md", "Patterns.md", "Setup", "Start here.md", "Templates", "Transfer", "Working with Claude.md"]
-        check(c, o.count("moved: ") == 18 and "moved: Kit\n" in o and "moved: Transfer/audit-nas host.txt\n" in o and e == "", "D.7: %s %s" % (o, e))
-        check(c, ls(hl) == left and ls(os.path.join(hl, "Setup")) == ["01 Start.md", "D Document an existing setup.md", "Progress.md"] and ls(os.path.join(hl, "Transfer")) == ["README.md"], "D.7 left: %s %s %s" % (ls(hl), ls(os.path.join(hl, "Setup")), ls(os.path.join(hl, "Transfer"))))
+        left = ["Claude Setup.md", "Decisions.md", "Hardening best practices.md", "Hosts", "Kit", "Kit Feedback.md", "Network.md", "Patterns.md", "Setup", "Start here.md", "Templates", "Transfer", "Working with Claude.md"]
+        check(c, o.count("moved: ") == 3 and "moved: Kit" not in o and "moved: Transfer/audit-nas host.txt\n" in o and e == "", "D.7: %s %s" % (o, e))
+        check(c, ls(hl) == left and ls(os.path.join(hl, "Setup")) == ls(os.path.join(kit, "vault", "Home Lab", "Setup")) and ls(os.path.join(hl, "Kit")) == ["source"] and ls(os.path.join(hl, "Transfer")) == ["README.md"], "D.7 left: %s %s %s" % (ls(hl), ls(os.path.join(hl, "Setup")), ls(os.path.join(hl, "Transfer"))))
         r, o, e = run(sh, h, "D.7")
-        check(c, "moved: " not in o and e == "" and ls(hl) == left, "D.7 rerun (no audit file left, no Kit): %r %r" % (o, e))
-        # a docs run without any audit file (interview and UniFi only): Kit must still be moved
-        os.makedirs(os.path.join(hl, "Kit"))
-        r, o, e = run(sh, h, "D.7")
-        check(c, o.count("moved: ") == 1 and "moved: Kit\n" in o and e == "" and not os.path.exists(os.path.join(hl, "Kit")), "D.7 without audit files: %r %r" % (o, e))
+        check(c, "moved: " not in o and e == "" and ls(hl) == left, "D.7 rerun (no audit file left): %r %r" % (o, e))
 
     if sh == "bash":   # boxes that run in the Pi's SSH session
         @case("5.6 runs the stage only from an allowed address")
