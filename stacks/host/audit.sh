@@ -31,7 +31,7 @@ set -uo pipefail
 export LC_ALL=C
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
-AUDIT_VERSION=1.1.2
+AUDIT_VERSION=1.1.3
 DOCS=no
 
 case "${1:-}" in
@@ -113,9 +113,9 @@ s_system() {
     haos) finding BLOCKER os.haos "Home Assistant OS, not Raspberry Pi OS: adopt cannot run here. Options: docs only (HA stays where it is), or a rebuild on Raspberry Pi OS with HA restored from a backup"; return 1 ;;
     alpine) finding BLOCKER os.notdebian "Alpine Linux: probably the SSH add-on of Home Assistant OS, not the Pi's own system. Adopt cannot run here (options as for Home Assistant OS)"; return 1 ;;
     debian) ;;
-    *) finding BLOCKER os.notdebian "${pretty:-unknown system}: the kit supports Raspberry Pi OS 64-bit only"; return 1 ;;
+    *) finding BLOCKER os.notdebian "${pretty:-unknown system}: adopt runs on Raspberry Pi OS 64-bit only. Docs mode and single parts of the kit work on other systems"; return 1 ;;
   esac
-  [ -f /etc/rpi-issue ] || [[ "$model" == Raspberry* ]] || { finding BLOCKER os.board "not a Raspberry Pi (${model:-unknown board})"; return 1; }
+  [ -f /etc/rpi-issue ] || [[ "$model" == Raspberry* ]] || { finding BLOCKER os.board "not a Raspberry Pi (${model:-unknown board}): adopt runs on a Raspberry Pi only. Docs mode and single parts of the kit work on other hardware"; return 1; }
   [ -f /etc/rpi-issue ] || finding DECIDE os.rpios "Debian without the Raspberry Pi OS marker: the kit is tested on Raspberry Pi OS only"
   [ "$arch" = arm64 ] || { finding BLOCKER os.arch "architecture $arch: the kit needs the 64-bit OS (arm64); a 32-bit system means a rebuild"; return 2; }
   case "$code" in

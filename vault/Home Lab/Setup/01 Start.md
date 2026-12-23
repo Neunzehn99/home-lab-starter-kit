@@ -218,7 +218,7 @@ Decide from the findings. Explain each BLOCKER and REBUILD in plain words. One q
 | No BLOCKER, no REBUILD | adopt: `MODE=adopt` | |
 | BLOCKER `os.haos`, `os.notdebian` (Alpine), `os.arch` or `os.release`; or REBUILD `pihole.native`, `ha.core` or `ha.supervised` | **rebuild** (`MODE=new` and `Rebuild: yes` in [[Setup/Progress]]; [[Setup/04B Rebuild an existing Pi]] comes before Phase 4), or notes only (docs mode, [[Setup/D Document an existing setup]]) | rebuild |
 | Only REBUILD `pihole.v5.<name>`, nothing else in the rows above | **container swap** (`MODE=adopt`: the old container is stopped and kept, the kit's Pi-hole restores its export in 6.2a), rebuild, or notes only | container swap |
-| BLOCKER `os.board` or `os.notdebian` (other systems) | notes only (docs mode) or stop | notes only |
+| BLOCKER `os.board` or `os.notdebian` (other systems) | notes only (docs mode); the kit's single parts can be adapted to this host afterwards (D.7) | notes only |
 
 Then, before 1.4d, settle these DECIDE findings; they stop adopt until settled:
 
