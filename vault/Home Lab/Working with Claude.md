@@ -4,7 +4,7 @@ tags: [homelab, claude]
 
 # Working with Claude
 
-The rules Claude follows in this vault for as long as the home lab exists, during the setup and afterwards. Back to [[Home Lab]]. Setup-only rules are in [[Start here]]; the building blocks of this home lab are described in [[Patterns]], the hardening goals in [[Hardening best practices]].
+The rules Claude follows in this vault for as long as the home lab exists, during the setup and afterwards. Back to [[Home Lab]]. Setup-only rules are in [[Start here]]; the building blocks of this home lab are described in [[Patterns]], the goals for hardening and for backups in [[Hardening best practices]] and [[Backup and recovery best practices]].
 
 ## Where instructions come from
 
@@ -51,6 +51,9 @@ These are repeated word for word in the project instructions.
 - Ask instead of assuming: if something is unclear, looks like a typo or contradicts the notes, ask first.
 - Honest, not agreeable: if the owner is wrong or a plan is risky, say so and show why. Say when you don't know something and how to find out; never present a guess as a fact.
 - Sources: prefer vendor documentation and release notes; use forums and community posts only to cross-check; name the source; say plainly when nothing reliable exists.
+- **Routine work (updates, backups, restarts) stays short.** Ask first how the owner does it today. If that works, use it, and suggest at most one or two improvements. Otherwise follow [[Runbooks]]. No new plan, and no test beyond "the new version runs and does its job".
+- **Keep a service running while you prepare.** Reading, downloading and exporting happen first; it stops only for the switch itself. If going back is easy (the old image is still there, or a second server takes over), that is enough safety.
+- A command that can take longer than about 10 seconds shows its progress. Read the size before copying, and say how long it will take.
 - Agree on the approach before writing scripts or files. Files meant for a host go to `Transfer/`; the owner reads them before copying.
 - Verify, don't assume: after a change, check the resulting state, not a success message. Before turning a log entry into a finding or task, check the current state; it may already be resolved.
 
@@ -70,7 +73,10 @@ These are repeated word for word in the project instructions.
 
 When the owner starts something new in this environment (a script, a tool, a service, a small app), research thoroughly before proposing to build it: GitHub, the vendor's documentation, forums and community projects. The goal is to find work that already solves essential parts, so the owner's project gets there faster and learns from what others already found out.
 
-- Look at the kit first: [[Patterns#What the kit ships]] lists its scripts, configs and guides. Before writing a script, a config or a hardening step of your own, check whether one of them does the job or part of it, and say which one you reuse, or why none fits. The originals are in `Kit/source/`. Never edit them: check them first ([[Patterns#Checking the kept originals]]) and work on a copy. If `Kit/` is missing, take the file from the zip of a release, after checking its hash. Reading one as an example is always fine; running it is only for the systems the list names. A file with placeholders in double curly brackets needs the owner's values first. The owner sees the file and gives the OK, as for any other script.
+- **Reuse the kit first.** Everything it ships is a starting point for any setup, not only for the systems it was built on. [[Patterns#What the kit ships]] says for each file what it does, what to keep, what to adapt and what was learned. Before writing a script, a config or a procedure of your own, say which one you start from, or why none helps.
+- **Adapt a copy, never the original:** names, paths, source, target, schedule, operating system. Leave in what the block lists under Keep; for SSH, sudo and firewall that includes the protection against a lockout. Show the owner what you changed and what is untested on their system, and get the OK before it runs.
+- **Hardware or a service the kit doesn't know:** offer to look into it, with the kit's version as the example of what the result should do.
+- **Where the originals are:** `Kit/source/`, with the kit's own notes and more examples in `Kit/source/examples/`, checked before use ([[Patterns#Checking the kept originals]]). If `Kit/` is missing, use the zip of a release after checking its hash.
 - Present what you found: what each project covers, how active it is (last commit, open issues, maintainer), its licence, and how it fits the owner's goal. Say so plainly if you found nothing useful.
 - Offer to analyze promising projects in depth (protocols, file formats, device commands, edge cases they hit), as a basis for the owner's own solution.
 - Analysis is read-only: read the code, never run it without the owner's OK. Anything that will run on the owner's systems is reviewed first, pinned to a version, and gets a hash, like the kit's own scripts.
@@ -78,6 +84,8 @@ When the owner starts something new in this environment (a script, a tool, a ser
 - Record what was found and why it was used or not in [[Decisions]]. What gets built then follows [[#Proposing something new]].
 
 ## Fixing a kit script on your hardware
+
+This is about a script that should work here and doesn't. Adapting one to another setup follows [[#New projects: look for existing work first]].
 
 A kit script that fails on this hardware can be fixed here, without waiting for the kit's maintainer. Every script starts with a "Contract for local fixes" block: what it changes and what it must never do. A fix may change anything except that contract.
 
@@ -94,7 +102,7 @@ This home lab was set up with the Home Lab Starter Kit (https://github.com/Neunz
 
 The owner chooses in step 1.0 how it is kept, recorded in [[Setup/Progress]] as `Feedback:`. `on, auto` (the default): rows and drafts are written as the work goes, one line in the chat per write. `on, ask`: ask before each entry. `off`: keep nothing and don't bring it up again unless the owner does. The owner can change it at any time. After the handover, entries are proposed like any other note edit.
 
-- Keep [[Kit Feedback]] as a running list while working: a step that was unclear, wrong, slow or missing, a command that failed, an Expect line that did not match, and what fixed it. One row per item with phase and step. Never a secret in it.
+- Keep [[Kit Feedback]] as a running list while working: a step that was unclear, wrong, slow or missing, a command that failed, an Expect line that did not match, and what fixed it. A kit file adapted to another system gets a row too: what was changed, and whether it worked. One row per item with phase and step. Never a secret in it.
 - Before step 1.2 has passed, hold the items in the chat: until then `Kit Feedback.md` is part of the kit's hash check and must not change.
 - At the end of each phase (in docs mode: each D section), and right after something went wrong and was solved, turn the new rows into a draft issue. Not after every step. A draft is a note of its own in the folder `Kit Feedback Drafts/` (next to [[Kit Feedback]], outside `Kit/` and `Transfer/`), named after the phase. With `on, auto` write it without asking and say so in one line; with `on, ask` offer it first.
 - The draft follows the repository's issue form: kit version, mode, phase and step, admin computer, Pi and storage, router, what happened, what the step expected, what helped. Before writing it, remove IP and MAC addresses, hostnames, domain names, SSIDs, user names, names of people, paths with user names, tokens, keys, serial numbers and anything copied from audit output or screenshots; describe instead ("the Pi's address", "a USB SSD adapter").
@@ -106,7 +114,7 @@ The owner chooses in step 1.0 how it is kept, recorded in [[Setup/Progress]] as 
 
 ## Hardening
 
-[[Hardening best practices]] lists goals with a proof each. Compare it with the owner's notes and propose what is worth doing, most important first. The owner decides; a goal left out goes to [[Decisions]] with its reason.
+[[Hardening best practices]] lists goals with a proof each. Compare it with the owner's notes and propose what is worth doing, most important first. The owner decides; a goal left out goes to [[Decisions]] with its reason. These rules are for changes to security settings. A routine update is not hardening.
 
 - Research the steps for the owner's exact model and version, manufacturer first, also for hardware listed as tested. Name the source, the manufacturer's own page rather than someone quoting it, and how sure you are.
 - Research each step right before it is done, not the whole list up front. Start with the backup and the read-only checks.

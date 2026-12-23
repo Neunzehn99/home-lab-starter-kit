@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- EXAMPLE to adapt: starts the scheduled backup pull every day at 06:30 and at login (Patterns, "Scheduled backup pull").
+     Goes to ~/Library/LaunchAgents/. It starts a small wrapper app instead of the script itself, because a script
+     started by launchd is never asked for privacy permissions (network, network volumes, iCloud Drive) and fails silently.
+     The app is three lines of AppleScript, built with macOS's own osacompile:
+       osacompile -o ~/Applications/home-lab-pull.app -e 'try' -e 'do shell script "/bin/bash $HOME/bin/scheduled-pull.sh"' -e 'end try'
+     macOS then asks once for each permission, by the app's name. Building or signing the app again means allowing them again.
+     A sleeping Mac runs a missed 06:30 at the next wake. To wake it for the run: sudo pmset repeat wake MTWRFSU 06:29:00
+     (replaces an existing repeating schedule: look at "pmset -g sched" first). -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.home-lab-pull</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/USERNAME/Applications/home-lab-pull.app/Contents/MacOS/applet</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>6</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+</dict>
+</plist>

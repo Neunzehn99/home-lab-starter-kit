@@ -5,7 +5,7 @@ updated: <date>
 
 # Services
 
-Everything the home lab provides, across all hosts. Back to [[Home Lab]]. Details per host in its note in `Hosts/`.
+Everything the home lab provides, across all hosts. Back to [[Home Lab]]. Details per host in its note in `Hosts/`; how a service is updated, step by step, in [[Runbooks]].
 
 | Service | Host | How to reach it | Purpose | Who relies on it | Updated how | Data and config | Backup |
 |---|---|---|---|---|---|---|---|

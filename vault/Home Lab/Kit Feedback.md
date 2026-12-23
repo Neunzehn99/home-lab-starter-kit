@@ -24,5 +24,7 @@ Filled in from [[Setup/Progress]] as the setup goes on. Model names, firmware ve
 
 ## Items
 
+A kit file adapted to another system goes in here too: which file, on what system, what was changed and whether it worked. Such rows are how a tested path for that system gets into the kit.
+
 | Date | Phase and step | What happened | What helped | Drafted |
 |---|---|---|---|---|

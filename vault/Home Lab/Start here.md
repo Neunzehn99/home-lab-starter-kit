@@ -60,7 +60,7 @@ You need Claude Desktop to begin. Everything else Claude sets up with you.
 
 **Started from any folder:** the kickstart prompt may have unpacked the kit into whatever folder the user connected. Step 1.0 of [[Setup/01 Start]] finds out where things stand (Obsidian, vault, project) and guides the rest at the user's pace. To start, any folder that holds the zip may be connected. Once the kit is unpacked and `Home Lab` sits in its vault, only the `Home Lab` folder: ask the user to disconnect anything wider, or to continue in a chat that has only that folder.
 
-**Read in every new chat:** this note, [[Working with Claude]] (the durable rules; they apply here too), [[Setup/Progress]] and the phase note of the first open step (`Setup/01 Start` to `Setup/12 Admin computer hardening`, or [[Setup/D Document an existing setup]] in docs mode). Read other notes only when a step needs them. Before Phase 1 has rendered the kit, every note except this one, [[Working with Claude]], [[Patterns]], [[Hardening best practices]], [[Claude Setup]], [[Setup/Progress]], [[Setup/Hardware]], [[Setup/01 Start]], [[Setup/D Document an existing setup]] and the notes in `Templates/` still contains `{{…}}` placeholders: never use such a note for commands, and never fill placeholders yourself.
+**Read in every new chat:** this note, [[Working with Claude]] (the durable rules; they apply here too), [[Setup/Progress]] and the phase note of the first open step (`Setup/01 Start` to `Setup/12 Admin computer hardening`, or [[Setup/D Document an existing setup]] in docs mode). Read other notes only when a step needs them. Before Phase 1 has rendered the kit, every note except this one, [[Working with Claude]], [[Patterns]], [[Hardening best practices]], [[Backup and recovery best practices]], [[Claude Setup]], [[Setup/Progress]], [[Setup/Hardware]], [[Setup/01 Start]], [[Setup/D Document an existing setup]] and the notes in `Templates/` still contains `{{…}}` placeholders: never use such a note for commands, and never fill placeholders yourself.
 
 **Order:** phases 01 to 12 in order; with **Rebuild: yes** in [[Setup/Progress]], [[Setup/04B Rebuild an existing Pi]] comes between 03 and 04; with **MODE: adopt**, [[Setup/04A Adopt existing Pi]] replaces 04 and 05, and 06 and 07 follow their adopt paragraphs; with **Path: docs** (step 1.4a), only 1.0 to 1.4a of 01 run, then [[Setup/D Document an existing setup]], and no other phase note is used. Steps inside a phase in order, skipping the steps of modules that were not chosen (rule 14). A phase note lists for each step where it runs, the exact command, what to expect and what a deviation means.
 
@@ -113,11 +113,12 @@ You need Claude Desktop to begin. Everything else Claude sets up with you.
 | Path | What |
 |---|---|
 | `Setup/` | Progress, hardware table, phase notes 01 to 12, 04A to take over an existing Pi, 04B for a rebuild, D to document an existing setup (docs mode) |
-| `Templates/` | Note templates for docs mode (one per host, Network, Services, Backups and Recovery, Decisions, Open Tasks, the index); they stay for hosts added later |
+| `Templates/` | Note templates for docs mode (one per host, Network, Services, Backups and Recovery, Runbooks, Decisions, Open Tasks, the index); they stay for hosts added later |
 | [[Working with Claude]], [[Patterns]] | The durable rules for Claude (pinned by hash in the project instructions); the kit's building blocks and the list of everything it ships (reference) |
 | [[Hardening best practices]] | Goals for hosts, admin computer, network and storage with a proof each, and what the kit has tested (reference; for use after the setup, and after docs mode) |
+| [[Backup and recovery best practices]] | Goals for backups and restores with a proof each, the traps, and the kit's scripts for them (reference, like the hardening goals) |
 | [[Kit Feedback]], `Kit Feedback Drafts/` | Running list of what was unclear, wrong or slow in the kit's steps, and the draft issues Claude writes from it for the owner to post |
-| `Kit/source/` | Templates and the renderers (`render.ps1`, `render.sh`), checked against `Kit/KIT-SHA256SUMS` |
+| `Kit/source/` | Templates and the renderers (`render.ps1`, `render.sh`), checked against `Kit/KIT-SHA256SUMS`; in `examples/` the kit's own notes unfilled and more scripts to adapt |
 | `Kit/pi/`, `Kit/pi.tgz` | After rendering: everything that becomes `~/stacks` on the Pi |
 | `Kit/pc/` | After rendering: scripts and config snippets for the admin computer (Windows and Mac files side by side) |
 | `Transfer/` | Files you write for the user (`site.conf`, changed copies); the user reads them before use |

@@ -41,7 +41,7 @@ What this kit has been run on, and how Claude handles anything else. Used in [[S
 - An Intel Mac (Homebrew's installer package supports only Apple Silicon) or a Linux computer as the admin computer. The Pi side would work unchanged, but the admin computer steps are written for Windows 10/11 and Apple Silicon Macs only
 - Board other than Raspberry Pi 4 or 5 (also allowed: a Raspberry Pi 3 in adopt, and in a new setup as a Pi-hole host only, see the table above), or a 32-bit OS (adopt: a rebuild, step 1.4c)
 - A Raspberry Pi 3 as a new setup (`MODE=new`) with Home Assistant (`ha` or `claude-ha` in `MODULES`): 1GB is not enough, see the measurements below. For Home Assistant on a Pi 3 only adopt applies (it is already there), and the advice is a Pi 4 or 5
-- OS other than Raspberry Pi OS Lite 64-bit (Debian 13 or newer)
+- OS other than Raspberry Pi OS Lite 64-bit (Debian 13 or newer). In adopt, Raspberry Pi OS on Debian 12 is untested but not a stop: the user decides in step 1.4c to go on knowingly or to rebuild
 - A new Pi (`MODE=new`) booting from an SD card as the permanent setup (possible with `STORAGE=sd`, but SD cards wear out under the Home Assistant database: recommend an SSD instead). Not a stop: the Raspberry Pi 3 as a Pi-hole host, where the SD card is the supported boot medium and the write load is small
 - Detection can't classify the boot disk, or (`MODE=new`) an existing `usb-storage.quirks` entry, `docker.list` or NOPASSWD file with more than one line is found (the script stops and says so; in adopt these are held items, [[Setup/04A Adopt existing Pi]])
 

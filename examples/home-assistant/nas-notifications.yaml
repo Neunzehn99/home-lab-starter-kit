@@ -1,0 +1,24 @@
+# EXAMPLE to adapt (Patterns, "Alerts through Home Assistant"): messages from a NAS that has no internet access, as pushes.
+# The NAS sends a web request to Home Assistant in the home network, and Home Assistant sends the push. The NAS needs
+# neither the internet nor a mail account, and Home Assistant needs no login on the NAS.
+#
+# Synology DSM 6.2 has no webhooks, but its custom SMS provider sends one:
+#   Control Panel > Notification > SMS > add a provider, method GET, URL:
+#     http://<Home Assistant address>:8123/api/webhook/<long random ID>?text=hello+world&user=x&pass=x&phone=x
+#   Map "text" to the message content; user, pass and phone are dummies. DSM insists on the sample text "hello world".
+#   Then choose the events under Notification > Advanced.
+# Synology DSM 7 and other brands: use the built-in webhook. If it sends JSON, read trigger.json instead of trigger.query.
+# The ID is a secret: password manager, never a note or a chat. Test with the NAS's own test button.
+# If the NAS is firewalled, it must be able to reach Home Assistant's port.
+alias: "NAS: notifications as push"
+mode: queued
+triggers:
+  - trigger: webhook
+    webhook_id: "<long random ID>"
+    allowed_methods: [GET, POST]
+    local_only: true
+actions:
+  - action: notify.notify
+    data:
+      title: "NAS"
+      message: "{{ trigger.query.text | default('message without text') }}"

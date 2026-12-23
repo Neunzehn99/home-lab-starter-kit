@@ -25,7 +25,7 @@ if command -v sha256sum >/dev/null 2>&1; then SHA="sha256sum"; else SHA="shasum 
 hash_of() { $SHA "$1" | awk '{print $1}'; }
 # README.md is not a template: --readme rewrites its kickstart block for every release. CHANGELOG.md is not one
 # either: it is outside the zip and gets its release date last
-template_files() { find LICENSE SECURITY.md VERSION .github pack.sh render.sh render.ps1 site.conf.example stacks windows mac vault -type f ! -name '.DS_Store' ! -name '._*' | LC_ALL=C sort; }
+template_files() { find LICENSE SECURITY.md VERSION .github pack.sh render.sh render.ps1 site.conf.example stacks windows mac examples vault -type f ! -name '.DS_Store' ! -name '._*' | LC_ALL=C sort; }
 
 if [ "$ACTION" = "--sums" ]; then
   template_files | while IFS= read -r f; do printf '%s  ./%s\n' "$(hash_of "$f")" "$f"; done > TEMPLATE-SHA256SUMS
@@ -66,6 +66,12 @@ mkdir -p "$V"
 mkdir -p "$V/Kit/source"
 cp -R stacks windows mac "$V/Kit/source/"
 cp render.sh render.ps1 site.conf.example "$V/Kit/source/"
+cp -R examples "$V/Kit/source/"
+# The kit's own notes, unfilled, as examples: docs mode clears the originals away, a kit setup fills them in.
+# Their names start with "Example", so no link to the owner's notes leads here
+for n in "Admin computer" "Backups and Recovery" "Decisions" "Home Assistant" "Home Lab" "If the internet doesn't work" "Network" "Open Tasks" "Pi-hole" "Pi" "Runbooks"; do
+  cp "vault/Home Lab/$n.md" "$V/Kit/source/examples/Example $n.md"
+done
 cp VERSION "$V/Kit/VERSION"
 find "$V" \( -name '.DS_Store' -o -name '._*' \) -delete
 # Same permissions for everyone, whatever the source files have: the renderer edits the notes in place
@@ -126,10 +132,22 @@ H7="$(unpack test-docs)"; sed -E 's/^MODE=.*/MODE=docs/' "$H7/Kit/source/site.co
 if bash "$H7/Kit/source/render.sh" "$H7" > "$TMP/render-docs.log" 2>&1; then fail "self-test: MODE=docs was accepted"; fi
 grep -q 'MODE=docs needs no site.conf and no rendering: docs mode starts in Setup/01 Start, step 1.4a' "$TMP/render-docs.log" || { cat "$TMP/render-docs.log"; fail "self-test: wrong error for MODE=docs"; }
 # Docs mode runs on the unrendered vault: its notes, the templates and the framework notes carry no placeholders
-for f in "Setup/D Document an existing setup.md" "Working with Claude.md" "Patterns.md" "Hardening best practices.md" "Kit Feedback.md" "Claude Setup.md" "Templates/Template Host.md" "Templates/Template Device.md" "Templates/Template Network.md" "Templates/Template Services.md" "Templates/Template Backups and Recovery.md" "Templates/Template Decisions.md" "Templates/Template Open Tasks.md" "Templates/Template Home Lab.md"; do
+for f in "Setup/D Document an existing setup.md" "Working with Claude.md" "Patterns.md" "Hardening best practices.md" "Backup and recovery best practices.md" "Kit Feedback.md" "Claude Setup.md" "Templates/Template Host.md" "Templates/Template Device.md" "Templates/Template Network.md" "Templates/Template Services.md" "Templates/Template Backups and Recovery.md" "Templates/Template Runbooks.md" "Templates/Template Decisions.md" "Templates/Template Open Tasks.md" "Templates/Template Home Lab.md"; do
   [ -f "$H7/$f" ] || fail "self-test: docs mode needs $f"
   if grep -qE '\{\{[A-Z_]+\}\}' "$H7/$f"; then fail "self-test: placeholder in $f (docs mode does not render)"; fi
 done
+# The examples: every kit note docs mode clears away is there unfilled, in a rendered vault too, and is in the hash list
+for d in "$H7" "$T/Home Lab"; do
+  sed -n '/^## D\.6/,/^## D\.7/p' "$d/Setup/D Document an existing setup.md" | grep -A1 '^# Move the kit.s notes for a new Pi setup to the Trash' | grep -oE '"[A-Z][^"$/]*\.md"' | tr -d '"' | sort -u > "$TMP/d6"
+  [ "$(grep -c '' "$TMP/d6")" = 11 ] || fail "self-test: step D.6 does not name eleven notes"
+  while IFS= read -r n; do
+    cmp -s "vault/Home Lab/$n" "$d/Kit/source/examples/Example $n" || fail "self-test: Kit/source/examples lacks $n or it was changed"
+    grep -qF "  ./Kit/source/examples/Example $n" "$d/Kit/KIT-SHA256SUMS" || fail "self-test: Example $n is not in KIT-SHA256SUMS"
+  done < "$TMP/d6"
+  [ "$(find "$d/Kit/source/examples" -name 'Example *.md' | grep -c '')" = 11 ] || fail "self-test: other example notes than D.6 names"
+  [ -f "$d/Kit/source/examples/scheduled-pull/scheduled-pull.sh" ] || fail "self-test: the example scripts are missing"
+done
+if [ -e "$T/Home Lab/Kit/pi/examples" ] || [ -e "$T/Home Lab/Kit/pc/examples" ]; then fail "self-test: the examples went to the Pi"; fi
 # The pin in the project instructions is the line of Working with Claude.md in KIT-SHA256SUMS; rendering must not change the note
 grep -q '  ./Working with Claude.md$' "$H7/Kit/KIT-SHA256SUMS" || fail "self-test: Working with Claude.md not in KIT-SHA256SUMS"
 cmp -s "$H7/Working with Claude.md" "$T/Home Lab/Working with Claude.md" || fail "self-test: rendering changed Working with Claude.md"

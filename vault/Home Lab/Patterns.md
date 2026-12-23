@@ -10,33 +10,198 @@ Each pattern: what problem it solves, its shape, and the rules that keep it safe
 
 ## What the kit ships
 
-Ready-made scripts, configs and guides, so nobody has to write them again ([[Working with Claude#New projects: look for existing work first]]). The originals stay in the vault after every setup, under `Kit/source/`, with the guides under `Setup/`. A kit-built Pi also has its own filled-in copies in `~/stacks`: change those, never the originals. **Ready** means the file runs as it is; **values** means it has placeholders in double curly brackets that need the owner's values first, normally filled in by the kit's renderer.
+Ready-made scripts, configs and guides, so nobody has to write them again ([[Working with Claude#New projects: look for existing work first]]). **Everything here is a starting point for any setup:** find the row, read its block under [[#How to adapt them]], and adapt a copy. The originals stay in the vault after every setup, under `Kit/source/`, with the guides under `Setup/`. A kit-built Pi also has its own filled-in copies in `~/stacks`: change those, never the originals. **Ready** means the file runs as it is where it was built for; **values** means it has placeholders in double curly brackets, or markers in angle brackets, that need the owner's values first. The kit's renderer fills them in for a kit setup; anywhere else Claude does it in the copy.
 
-| For | Files | State | Made for |
-|---|---|---|---|
-| Seeing what is there, read-only | `stacks/host/audit.sh` | ready | any Debian-family host with `--docs`; a Raspberry Pi before `adopt` |
-| UniFi overview, read-only | `windows/unifi-export.ps1`, `mac/unifi-export.sh` | ready | a UniFi console, run from Windows or a Mac |
-| Hardening a Pi in stages, with protection against a lockout, and checking the result | `stacks/host/setup-base.sh`, `stacks/host/check-base.sh`, `stacks/host/setup.conf.example` | values | 64-bit Raspberry Pi OS |
-| SSH and sudo settings | `stacks/host/10-hardening.conf`, `stacks/host/sudoers-90-timestamp-tty` | values; the sudo file is ready | the same; the settings are a good example for any Debian-family host |
-| Updates, logs, time, Docker | `stacks/host/20auto-upgrades`, `stacks/host/journald-size.conf`, `stacks/host/persistent.conf`, `stacks/host/timesyncd-10-router.conf`, `stacks/host/docker-daemon.json`, `stacks/host/docker.sources` | ready; the time server needs a value | the same |
-| Host config in git | `stacks/save.sh`, `stacks/host/collect.sh`, `stacks/.gitignore`, `stacks/host/kit-install.conf` | ready; the install record needs values | a `~/stacks` folder as the kit builds it |
-| Containers | `stacks/pihole/compose.yml`, `stacks/homeassistant/compose.yml`, `stacks/ha-mcp/compose.yml` | values | Docker on a Raspberry Pi |
-| Pi-hole export every day | `stacks/pihole/teleporter-backup.sh`, `stacks/host/pihole-teleporter-backup.service`, `stacks/host/pihole-teleporter-backup.timer` | values | the kit's Pi-hole container |
-| Pulling backups to the computer | `windows/pull-backups.ps1`, `mac/pull-backups.sh` | values | a kit-built Pi |
-| Checking a backup file | `windows/check-backup.ps1`, `mac/check-backup.sh` | ready | Pi-hole exports and Home Assistant backups |
-| Copies off the computer | `windows/offpc-copy-backups.ps1`, `windows/offpc-mirror-vault.ps1` | values | Windows |
-| Restoring Home Assistant by hand | `stacks/host/ha-restore-manual.py` | ready | Home Assistant Container |
-| Claude's access to Home Assistant, in a container without internet | `stacks/ha-mcp/setup.sh`, `stacks/ha-mcp/rotate-secret.sh`, `stacks/host/ha-mcp-bridge.py`, `stacks/host/21-claude-ha.conf` | values; bridge and SSH config are ready | a kit-built Pi |
-| Health reports without a shell | `stacks/host/pi-report`, `stacks/host/pi-report-expected.conf.example`, `stacks/host/20-claude-ro.conf`, `stacks/host/sudoers-20-claude-ro`, `windows/pi-report-mcp/server.py` | values | a kit-built Pi |
-| SSH keys and names on the computer | `windows/agent.toml`, `windows/ssh_config.txt`, `mac/ssh_config_macos.txt` | values | 1Password's SSH agent |
-| Entries in Claude Desktop's config, without breaking others | `windows/claude-config.ps1`, `mac/claude-config.js`, `windows/claude_desktop_config.json`, `mac/claude_desktop_config_macos.json` | values | Windows, Mac |
-| TRIM for a USB SSD | `stacks/host/10-ssd-trim.rules`, `stacks/host/fstrim-10-discard-limit.conf` | ready | only the tested adapter, see `Setup/Hardware` |
+| For | Files | State |
+|---|---|---|
+| Looking at a host | `stacks/host/audit.sh` | ready |
+| Looking at a UniFi network | `windows/unifi-export.ps1`, `mac/unifi-export.sh` | ready |
+| Hardening a Linux host | `stacks/host/setup-base.sh`, `stacks/host/check-base.sh`, `stacks/host/setup.conf.example` | values |
+| SSH and sudo settings | `stacks/host/10-hardening.conf`, `stacks/host/sudoers-90-timestamp-tty` | values; the sudo file is ready |
+| Updates, logs, time, Docker | `stacks/host/20auto-upgrades`, `stacks/host/journald-size.conf`, `stacks/host/persistent.conf`, `stacks/host/timesyncd-10-router.conf`, `stacks/host/docker-daemon.json`, `stacks/host/docker.sources` | ready; the time server needs a value |
+| Host config in git | `stacks/save.sh`, `stacks/host/collect.sh`, `stacks/.gitignore`, `stacks/host/kit-install.conf` | ready; the install record needs values |
+| Containers | `stacks/pihole/compose.yml`, `stacks/homeassistant/compose.yml`, `stacks/ha-mcp/compose.yml` | values |
+| A daily export | `stacks/pihole/teleporter-backup.sh`, `stacks/host/pihole-teleporter-backup.service`, `stacks/host/pihole-teleporter-backup.timer` | values; the timer is ready |
+| Backup pull by hand | `windows/pull-backups.ps1`, `mac/pull-backups.sh` | values |
+| Scheduled backup pull | `examples/scheduled-pull/scheduled-pull.sh`, `examples/scheduled-pull/local.home-lab-pull.plist` | values |
+| Checking a backup file | `windows/check-backup.ps1`, `mac/check-backup.sh` | ready |
+| Copies off the computer | `windows/offpc-copy-backups.ps1`, `windows/offpc-mirror-vault.ps1` | values |
+| Restoring Home Assistant by hand | `stacks/host/ha-restore-manual.py` | ready |
+| Alerts through Home Assistant | `examples/home-assistant/pihole-export-heartbeat.yaml`, `examples/home-assistant/new-device-alert.yaml`, `examples/home-assistant/nas-notifications.yaml` | values |
+| Claude's access to a service | `stacks/ha-mcp/setup.sh`, `stacks/ha-mcp/rotate-secret.sh`, `stacks/host/ha-mcp-bridge.py`, `stacks/host/21-claude-ha.conf` | values; bridge and SSH config are ready |
+| Health reports without a shell | `stacks/host/pi-report`, `stacks/host/pi-report-expected.conf.example`, `stacks/host/20-claude-ro.conf`, `stacks/host/sudoers-20-claude-ro`, `windows/pi-report-mcp/server.py` | values; the expected values, SSH config and sudo rule are ready |
+| SSH keys and names on the computer | `windows/agent.toml`, `windows/ssh_config.txt`, `mac/ssh_config_macos.txt` | values |
+| Entries in Claude Desktop's config | `windows/claude-config.ps1`, `mac/claude-config.js`, `windows/claude_desktop_config.json`, `mac/claude_desktop_config_macos.json` | values |
+| TRIM for a USB SSD | `stacks/host/10-ssd-trim.rules`, `stacks/host/fstrim-10-discard-limit.conf` | ready |
 
 **Guides** (steps with commands and expected results): `Setup/03 Router`, `Setup/04A Adopt existing Pi`, `Setup/04B Rebuild an existing Pi`, `Setup/05 Pi base`, `Setup/06 Pi-hole`, `Setup/07 Home Assistant`, `Setup/08 Claude access on the Pi`, `Setup/09 Claude Desktop`, `Setup/10 Backups`, `Setup/12 Admin computer hardening`, `Setup/D Document an existing setup`. What has been tested on which hardware: the README of the release.
 
+**Example notes** in `Kit/source/examples/`, the kit's own notes for a Pi it has set up, unfilled: `Example Runbooks`, `Example Backups and Recovery`, `Example If the internet doesn't work` (a page for the household), `Example Home Assistant` (with automations), `Example Pi-hole`, `Example Pi`, `Example Network`, `Example Admin computer`, `Example Decisions`, `Example Open Tasks`, `Example Home Lab`. Their placeholders and links stand for things a kit setup has. They are examples of what a good note holds, never a description of this home lab.
+
+### How to adapt them
+
+Every script also starts with a "Contract for local fixes" that says what it changes and what it must never do. A copy for another setup gets its own contract; what stands under **Keep** here stays in it. **Built on** says where the file has run; anywhere else it is untested, which is a reason to try it carefully, not a reason to leave it.
+
+#### Looking at a host
+
+- **Does:** lists users, SSH, ports, firewall, containers and storage of a Linux host, and ends with findings.
+- **Keep:** it changes nothing and prints names and states, never values; the last filter that masks long tokens.
+- **Adapt:** nothing for a Debian-family host (`--docs`). For another system take its list of sections and ask the same questions with that system's commands.
+- **Learned:** a host without `sudo` works through `su`. A stopped Docker is not started for the sake of the audit.
+- **Built on:** Raspberry Pi OS 11 to 13.
+
+#### Looking at a UniFi network
+
+- **Does:** saves the network setup of a UniFi console as one file, without its secrets.
+- **Keep:** reading only, a fixed list of addresses, the key typed at a hidden prompt, the removal of secret fields, the pinned certificate.
+- **Adapt:** the list of addresses and the secret field names, for another controller or router with an official local interface.
+- **Learned:** the overview lists alone are too thin to document a network; the details of each network and device are needed. Only an admin could create the key, and its preselected expiry was "never": delete it right after the export.
+- **Built on:** UniFi Network 11.1.61 on a UDM Pro, from Windows.
+
+#### Hardening a Linux host
+
+- **Does:** updates, services, journal, Docker, SSH, sudo and firewall in stages, each with a dry run, and a check afterwards.
+- **Keep:** the pause for a login from a second window, the undo when it fails, the firewall that switches itself off after 5 minutes without a confirmed login, the old SSH settings put back when the login test fails, "ask before anything that runs is changed".
+- **Adapt:** package and service names, the network, the ports, the paths. For one goal take that stage's part instead of the whole script. Leave out what is only for a Pi (boot settings, bootloader, USB adapter).
+- **Learned:** Debian's own Docker packages and Docker's cannot simply be swapped; who owns which file has to be checked first. Rules that were open to any address stay open unless someone looks for them. Ports that Docker publishes pass by UFW.
+- **Built on:** Raspberry Pi 3 with Raspberry Pi OS 13.
+
+#### SSH and sudo settings
+
+- **Does:** logins with keys only, never as root, only from named addresses; sudo asks for the password in every window.
+- **Keep:** test the file with `sshd -t`, reload instead of restart, and log in from a second window before the first one is closed.
+- **Adapt:** the `AllowUsers` line: every person and every job that logs in.
+- **Learned:** the first setting SSH reads wins, so an earlier file in the same folder can cancel this one; look at `sshd -T`. A job that still logs in with a password stops working.
+- **Built on:** Raspberry Pi OS 13; the settings are the same on any system with OpenSSH.
+
+#### Updates, logs, time, Docker
+
+- **Does:** installs security updates by itself, limits logs, keeps the journal after a restart, asks the router for the time.
+- **Keep:** no automatic restart on a host that answers DNS; the check of the Docker key's fingerprint when its repository is added.
+- **Adapt:** the release name and architecture in `docker.sources`, the log sizes, the time server.
+- **Learned:** without a stored journal there was nothing to read after a crash. Unlimited container logs fill the disk.
+- **Built on:** Raspberry Pi OS 13.
+
+#### Host config in git
+
+- **Does:** collects the host's own config files next to the compose files and commits them with one command.
+- **Keep:** the exceptions for secrets (`.gitignore`, and what `collect.sh` never copies); a second copy off the host.
+- **Adapt:** the list of files in `collect.sh` to what this host has, the folder, a remote on a NAS if there is one.
+- **Learned:** a secret that was committed once stays in the history. Commit messages with `!` or single quotes break in some shells.
+- **Built on:** Raspberry Pi OS 13; needs only `git`.
+
+#### Containers
+
+- **Does:** runs Pi-hole, Home Assistant and Claude's access to it from plain files, pinned to a version and digest.
+- **Keep:** version and digest together; for `ha-mcp` the network without a way out, the port only on `127.0.0.1` and the dropped rights.
+- **Adapt:** an existing setup keeps its own file: take single lines, never the whole file. Its ports, DNS servers and folders are someone's decision.
+- **Learned:** an existing compose file may get a password from a deploy script, so a plain `docker compose up -d` fails; `docker compose config -q` shows that before anything stops. With a digest in the line Docker ignores the version next to it, so changing only the version keeps the old one running. Home Assistant needs a longer stop time, or its database is cut off. A memory limit does nothing while the kernel's memory control group is off.
+- **Built on:** Docker on Raspberry Pi 3 and 4.
+
+#### A daily export
+
+- **Does:** lets Pi-hole write its export every day, checks it and keeps the newest 14.
+- **Keep:** checking the file before it counts; writing under a temporary name first; deleting only its own old files; the file readable only by its owner.
+- **Adapt:** the container's name, the export command, the file name and check, the target folder (a NAS share works), the time. The same shape fits any service with an export command, for example a database dump.
+- **Learned:** the export is written inside the container and has to be copied out. A host that is off at that minute skips the day unless the timer is `Persistent`.
+- **Built on:** Pi-hole 6 in Docker on Raspberry Pi 3 and 4.
+
+#### Backup pull by hand
+
+- **Does:** copies the config history, the Pi-hole exports and the Home Assistant backups from the Pi to the computer.
+- **Keep:** pulling instead of pushing, so the host cannot reach the copies; deleting nothing but old config bundles.
+- **Adapt:** the host's name, the folders, more kinds of files. Drop the parts this home lab doesn't have.
+- **Learned:** in PowerShell, `>` damages binary files. With an SSH key in a password manager every connection asks, so this one is for running by hand; without a person there, use the scheduled pull.
+- **Built on:** macOS 27, from a Raspberry Pi; Windows 11 with the previous kit version.
+
+#### Scheduled backup pull
+
+- **Does:** copies new backups from one place to another every day, checks each file and keeps a set number.
+- **Keep:** read-only access to the source; copy only new files, compare them and check them before they count; its own rotation, never a mirror; backups made by hand are never deleted; a message when something fails.
+- **Adapt:** the source (a NAS share, a USB disk or another folder with `NAS=""`; a host over SSH needs its own key that can only read), the target, the file types and their check, how many to keep, the time, the message, the operating system (Windows: Task Scheduler; Linux: a systemd timer).
+- **Learned:**
+  - Unattended runs need access without an approval. An SSH key in a password manager asks every time, so use a separate read-only account or key.
+  - macOS: `mount_smbfs` ignores the Keychain. Mounting through `osascript` uses it.
+  - macOS: a script started by `launchd` never gets asked for privacy permissions and fails silently. A small wrapper app does get asked.
+  - One attempt a day is enough, even after a failure. That lets a NAS with hibernation sleep; without hibernation, retrying is fine.
+  - A sleeping laptop may stay awake for only about a minute. Test the run time before adding large files.
+- **Built on:** macOS with a Synology NAS. This cleaned-up copy has run on a Mac with real backups from a folder; its NAS part only with stand-ins. Not tried: Windows, Linux.
+
+#### Checking a backup file
+
+- **Does:** reads a backup to its end and says whether what a restore needs is in it, without printing contents.
+- **Keep:** the full read; an exit code other than 0 for a bad file, so other scripts can rely on it.
+- **Adapt:** add a case for each further kind of file: which members it must have, how it is read to the end (`tar -t`, `unzip -t`, `gzip -t`, a test import).
+- **Learned:** it cannot test the key of an encrypted backup. Only a restore proves everything.
+- **Built on:** macOS with real backups; the Windows version with made-up ones.
+
+#### Copies off the computer
+
+- **Does:** copies the pulled backups and the notes into a second folder, for example one that syncs to a cloud.
+- **Keep:** backups only ever added, nothing deleted there; the direction, never back into the vault.
+- **Adapt:** source and target folders, the time; on a Mac or Linux `rsync` without `--delete` does the same as the add-only copy.
+- **Learned:** the notes are mirrored, so a note deleted by mistake is gone in the copy after the next run; that is why the backups are not mirrored. Add-only copies pile up: put a yearly clean-up into the calendar.
+- **Built on:** Windows 11 with the previous kit version.
+
+#### Restoring Home Assistant by hand
+
+- **Does:** opens a Home Assistant backup and puts its configuration into an empty folder, when the normal restore fails.
+- **Keep:** the key typed at a hidden prompt; only an empty target; never as root.
+- **Adapt:** the folder. It also reads backups from Home Assistant OS, but add-ons are not restored.
+- **Learned:** backups are encrypted with a key that exists only in the emergency kit; one set of real backups could not be opened because nobody had saved it.
+- **Built on:** Raspberry Pi 3, Home Assistant 2026.12.
+
+#### Alerts through Home Assistant
+
+- **Does:** three automations that send a push: a job has not reported in time, a new device is in the network, a NAS without internet has a message.
+- **Keep:** `local_only` on every webhook; the webhook's ID treated like a password; a test of both cases, "all good" and "overdue".
+- **Adapt:** the job, the hours, the phone; for new devices the integration of this router. Without Home Assistant ask first what the router, the controller or the NAS can send by itself.
+- **Learned:** Home Assistant accepts a wrong webhook ID without an error, so look at the stored time, not at the job's "sent". Without the address check the new device alert sent dozens of pushes. A phone with a changing private address shows up as new.
+- **Built on:** Home Assistant 2026 with a FRITZ!Box and Synology DSM 6.2. The NAS automation was rewritten for the kit and only its templates were tested.
+
+#### Claude's access to a service
+
+- **Does:** gives Claude a service's tools through a container that cannot reach the internet, over an SSH login that can do nothing else.
+- **Keep:** the port only on `127.0.0.1`, the blocked way out, the forced command, the login only from one computer, the token never printed.
+- **Adapt:** another MCP server instead of `ha-mcp`: its image, port, token and the one service it may reach.
+- **Learned:** a container without internet can still ask names through Docker's DNS; the compose file closes that too. The server's log can hold the secret path, so limit the logs and change the path when it may have been seen.
+- **Built on:** Raspberry Pi 3 and 4.
+
+#### Health reports without a shell
+
+- **Does:** lets Claude ask for fixed reports about a host (health, containers, Pi-hole, logs, updates), read-only.
+- **Keep:** fixed report names and nothing free-form, one command as root without arguments, the key valid from one address, the approval for each call, single named settings instead of whole files.
+- **Adapt:** user, folders and container names at the top; which reports exist; more settings in the fixed list. It needs a user, a sudo rule and an SSH block on the host, so it pays off for a host that is looked at often, not for one update.
+- **Learned:** `docker ps` drops the digest, `docker inspect` keeps it. The expected values have to be updated with every deliberate change, or the check cries wolf.
+- **Built on:** Raspberry Pi 3 and 4 with the kit's folders.
+
+#### SSH keys and names on the computer
+
+- **Does:** short names for hosts, and which key the password manager offers for each.
+- **Keep:** one key per person and job; `IdentitiesOnly`, so not every key is offered to every host.
+- **Adapt:** names, addresses and users; another password manager with an SSH agent.
+- **Learned:** the item names have to match exactly. The password manager must be quit completely before it reads a changed file.
+- **Built on:** 1Password on Windows and macOS.
+
+#### Entries in Claude Desktop's config
+
+- **Does:** adds tools to Claude Desktop's config file without touching other entries.
+- **Keep:** the backup of the file, "never while Claude runs", stopping on a name that exists already, no values on the screen.
+- **Adapt:** the entries it adds.
+- **Learned:** Claude writes this file itself, so a change made while it runs gets lost.
+- **Built on:** macOS 27 in a real setup; Windows 11 in tests.
+
+#### TRIM for a USB SSD
+
+- **Does:** switches TRIM on for one USB adapter that doesn't announce it, with its limit, and refuses to run when the limit is missing.
+- **Keep:** the check before every TRIM.
+- **Adapt:** only with this adapter's own values, read from it as `setup.conf.example` says. Never copy the numbers to another adapter.
+- **Learned:** the order in the rule matters, because switching TRIM on resets the limit.
+- **Built on:** the one adapter in `Setup/Hardware`.
+
 ### Checking the kept originals
 
-Claude can edit the vault, so a file in `Kit/source/` counts as an original only after this check, right before it is copied out or used.
+If your `Home Lab` folder has another name, change it in the box. Claude can edit the vault, so a file in `Kit/source/` counts as an original only after this check, right before it is copied out or used.
 
 - **What it does:** compares every file in `Kit/source/` with `Kit/KIT-SHA256SUMS`, names files that are not in that list, and prints the kit version and the list's own hash. Changes nothing.
 - **Where:** Windows: PowerShell (normal). Mac: Terminal.
@@ -85,7 +250,7 @@ $v = "<vault path>\Home Lab"; "version: " + (Get-Content -LiteralPath "$v\Kit\VE
 
 - **Problem:** backups that stay on the host die with it; backups nobody opened may not restore.
 - **Shape:** each service writes its own backup on a schedule; the admin computer pulls them; a check script reads every file fully and confirms the required parts; a heartbeat raises an alert when a backup is overdue; a restore test is scheduled.
-- **Rules:** encryption keys live in the password manager, not next to the backups; a restore uses only a file whose hash was recorded.
+- **Rules:** encryption keys live in the password manager, not next to the backups; a restore uses only a file whose hash was recorded. The whole list: [[Backup and recovery best practices]].
 
 ## Read-only exports from appliances
 

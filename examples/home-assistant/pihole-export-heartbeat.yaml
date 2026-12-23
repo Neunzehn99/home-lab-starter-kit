@@ -1,0 +1,47 @@
+# EXAMPLE to adapt (Patterns, "Alerts through Home Assistant"): a push when a scheduled job has not reported in time.
+# Here the job is the Pi-hole export. It works for any job that can send one web request when it has succeeded.
+#
+# 1. Helper: Settings > Devices & services > Helpers > Date and time (date AND time), named "Pi-hole last export".
+# 2. This automation, with a long random webhook ID. The ID is a secret: password manager, never a note or a chat.
+# 3. The job calls the webhook, only after it has succeeded. For the kit's export, on the host that runs both:
+#      /etc/pihole-teleporter-backup.env   (owner root, mode 600)   HA_WEBHOOK_ID=<the ID>
+#      in pihole-teleporter-backup.service, section [Service]:      EnvironmentFile=/etc/pihole-teleporter-backup.env
+#      last lines of teleporter-backup.sh:
+#        [ -z "${HA_WEBHOOK_ID:-}" ] || curl -fsS -m 10 -o /dev/null -X POST "http://127.0.0.1:8123/api/webhook/$HA_WEBHOOK_ID" || echo "heartbeat not sent" >&2
+#    A heartbeat that fails must not make the backup itself fail.
+# 4. Test both ways: start the job and look at the helper's time (Home Assistant also accepts a wrong ID without an
+#    error, so "sent" proves nothing). Then set the helper two days back and wait for the check, or set its time closer.
+alias: "Pi-hole: export heartbeat and overdue warning"
+mode: queued
+triggers:
+  - trigger: webhook
+    webhook_id: "<long random ID>"
+    allowed_methods: [POST]
+    local_only: true
+    id: export_done
+  - trigger: time
+    at: "09:00:00"
+    id: check
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: export_done
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.pi_hole_last_export
+            data:
+              datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+      - conditions:
+          - condition: trigger
+            id: check
+          - condition: template
+            value_template: >
+              {{ as_timestamp(states('input_datetime.pi_hole_last_export'), 0)
+                 < as_timestamp(now()) - 26*3600 }}
+        sequence:
+          - action: notify.notify
+            data:
+              title: "Pi-hole export overdue"
+              message: "Last export: {{ states('input_datetime.pi_hole_last_export') }}"

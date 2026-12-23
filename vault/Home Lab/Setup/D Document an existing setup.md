@@ -11,7 +11,7 @@ Docs mode: write notes for a home lab that already exists, from read-only checks
 
 This note has no `{{…}}` placeholders. Its boxes contain markers in angle brackets: `<vault path>` from 1.1 (the vault's full path, forward slashes), and per host `<host>`, `<user>` and `<address>` from D.1. Replace them before giving the box.
 
-What this run produces: one note per host in `Hosts/`, plus [[Network]], [[Services]], [[Backups and Recovery]], [[Decisions]], [[Open Tasks]] and the index [[Home Lab]], all written from the templates in `Templates/` (`Template Host` for a Linux host with an audit, `Template Device` for a router, switch, access point, NAS or appliance, `Template Network` and so on). Raw material (audit files, the UniFi export) goes to `Transfer/` and is deleted in D.7 once its content is in the notes.
+What this run produces: one note per host in `Hosts/`, plus [[Network]], [[Services]], [[Backups and Recovery]], [[Runbooks]], [[Decisions]], [[Open Tasks]] and the index [[Home Lab]], all written from the templates in `Templates/` (`Template Host` for a Linux host with an audit, `Template Device` for a router, switch, access point, NAS or appliance, `Template Network` and so on). Raw material (audit files, the UniFi export) goes to `Transfer/` and is deleted in D.7 once its content is in the notes.
 
 Rules for the whole run, on top of [[Start here]]:
 - Findings are written down, not acted on. RISK findings become [[Open Tasks]] entries that state the risk; NOTE findings become lines in the host note. Don't propose fixes during the run; if the user wants one, record it in Open Tasks for later.
@@ -164,7 +164,8 @@ Record in the Hosts table: `screenshots`, date, model and firmware version.
 
 Ask **one question at a time** and record the answers under "Decisions on site" in [[Setup/Progress]] (it carries them between chats). Where several items belong together (a table per service, the open rows of a device checklist), ask them as one numbered list. Use what the audits and screenshots showed, so the questions are concrete ("The audit shows a container `nextcloud` on port 8443: what is it used for, and by whom?"):
 
-- **Per service:** what it does for the household, who relies on it, how it is reached (address, app), how it is updated, where its data lives, whether it is backed up.
+- **Per service:** what it does for the household, who relies on it, how it is reached (address, app), where its data lives, whether it is backed up.
+- **How do you update and start your containers today:** by hand, with a script, with a web tool? Where do the compose files come from: are they edited in place, or deployed from a repository? Ask for the script's place and its commands, not for passwords in it. What works is written down as it is; it is not replaced.
 - **DNS:** which clients use which DNS server (two Pi-holes: primary and secondary, or split; are their settings kept in sync, and how).
 - **Backups:** what is backed up, how, where to, how often, encrypted or not, when a restore was last tried. What is not backed up.
 - **Remote access:** VPN, port forwards, cloud access (UniFi remote access, MyFRITZ!, Plex relay, Home Assistant Cloud): what, why, who uses it. "None" is an answer worth recording.
@@ -175,7 +176,7 @@ Ask **one question at a time** and record the answers under "Decisions on site" 
 
 ## D.6 Write the notes
 
-1. **Move the kit's notes for a new setup out.** Several of them have the same names as the notes written now (Network, Decisions, Open Tasks, Home Lab), and none of them describes this home lab. Where: Windows: PowerShell (normal). Mac: Terminal. Restorable from the Recycle Bin or Trash.
+1. **Move the kit's notes for a new setup out.** Several of them have the same names as the notes written now (Network, Runbooks, Decisions, Open Tasks, Home Lab), and none of them describes this home lab. Nothing is lost: the same notes stay in `Kit/source/examples/` as `Example <name>`, for Claude to reuse ([[Patterns#What the kit ships]]). Where: Windows: PowerShell (normal). Mac: Terminal. Restorable from the Recycle Bin or Trash.
 
 **Windows:**
 ```powershell
@@ -189,12 +190,13 @@ $ErrorActionPreference = "Stop"; Add-Type -AssemblyName Microsoft.VisualBasic; $
 V="<vault path>/Home Lab"; T="$HOME/.Trash/Home Lab kit notes $(date +%Y%m%d-%H%M%S)"; mkdir -p "$T" && for n in "Admin computer.md" "Backups and Recovery.md" "Decisions.md" "Home Assistant.md" "Home Lab.md" "If the internet doesn't work.md" "Network.md" "Open Tasks.md" "Pi-hole.md" "Pi.md" "Runbooks.md"; do [ -e "$V/$n" ] && mv "$V/$n" "$T/" && echo "moved: $n"; done; ls "$V"
 ```
 
-- **Expect:** eleven `moved:` lines; left are `Claude Setup.md`, `Hardening best practices.md`, `Kit`, `Kit Feedback.md` (and `Kit Feedback Drafts`, if drafts were written), `Patterns.md`, `Setup`, `Start here.md`, `Templates`, `Transfer`, `Working with Claude.md`. When run again: no `moved:` line, the same list.
+- **Expect:** eleven `moved:` lines; left are `Backup and recovery best practices.md`, `Claude Setup.md`, `Hardening best practices.md`, `Kit`, `Kit Feedback.md` (and `Kit Feedback Drafts`, if drafts were written), `Patterns.md`, `Setup`, `Start here.md`, `Templates`, `Transfer`, `Working with Claude.md`. When run again: no `moved:` line, the same list.
 - **Then:** record the date in [[Setup/Progress]] (Docs mode).
 
-2. **Write the notes**, one at a time, in this order: one note per host or device in `Hosts/`, named by its short name (for example `Hosts/pi4.md`), from the template that fits its row in the Hosts table: `Templates/Template Host.md` for a host documented by `audit`, `Templates/Template Device.md` for everything documented by `UniFi export`, `screenshots` or `interview` (its numbered rows are the D.1 checklist, so the answers are in Progress already), then `Network`, `Services`, `Backups and Recovery`, `Decisions`, `Open Tasks`, and last the index `Home Lab`, each from `Templates/Template <name>.md`, at the top of `Home Lab/` (without the word Template). For each note:
+2. **Write the notes**, one at a time, in this order: one note per host or device in `Hosts/`, named by its short name (for example `Hosts/pi4.md`), from the template that fits its row in the Hosts table: `Templates/Template Host.md` for a host documented by `audit`, `Templates/Template Device.md` for everything documented by `UniFi export`, `screenshots` or `interview` (its numbered rows are the D.1 checklist, so the answers are in Progress already), then `Network`, `Services`, `Backups and Recovery`, `Runbooks`, `Decisions`, `Open Tasks`, and last the index `Home Lab`, each from `Templates/Template <name>.md`, at the top of `Home Lab/` (without the word Template). For each note:
    - Read the template, fill its markers from the sources, delete rows and sections that don't apply (say `none` where "nothing" is the finding, for example no port forwards), keep its frontmatter and links, set `updated:` to today.
    - Every RISK finding of every audit becomes one line in [[Open Tasks]] under "Risks found while documenting", in the template's format. Every NOTE finding goes into the host note under Findings. Findings marked as about adopting a Pi don't exist in docs output; if an older adopt audit file is present, use only the `--docs` file.
+   - **`Runbooks`** says how this home lab is maintained, with its real hosts, paths and container names. **The user's own way comes first** (step D.5): an existing script or command goes in as it is, with at most one or two suggestions next to it. `Kit/source/examples/Example Runbooks.md` is the model for what has no way yet. Write at least: updating a container, updating each host, and back up and restore for the service the household would miss first. A few commands each. Mark what nobody has tried as `never`, and leave out what isn't there.
    - Show the full note to the user, explain anything unexpected, and write it only after the user's OK. Tick the note in the Hosts table.
 
 ## D.7 Handover
@@ -217,10 +219,25 @@ $ErrorActionPreference = "Stop"; Add-Type -AssemblyName Microsoft.VisualBasic; $
 V="<vault path>/Home Lab"; T="$HOME/.Trash/Home Lab raw files $(date +%Y%m%d-%H%M%S)"; find "$V/Transfer" -maxdepth 1 \( -name 'audit-*.txt' -o -name 'unifi-export.json' \) -print | while IFS= read -r p; do mkdir -p "$T" && mv "$p" "$T/" && echo "moved: ${p#"$V"/}"; done; ls "$V" "$V/Transfer"
 ```
 
-- **Expect:** a `moved:` line for each audit file and for the export (if there was one). Left: the notes written in D.6, `Hosts`, `Templates`, `Claude Setup.md`, `Hardening best practices.md`, `Kit`, `Kit Feedback.md` (and `Kit Feedback Drafts`, if drafts were written), `Patterns.md`, `Setup`, `Start here.md`, `Working with Claude.md`; in `Transfer/` only `README.md`. When run again: no `moved:` line, the same lists.
+- **Expect:** a `moved:` line for each audit file and for the export (if there was one). Left: the notes written in D.6, `Hosts`, `Templates`, `Backup and recovery best practices.md`, `Claude Setup.md`, `Hardening best practices.md`, `Kit`, `Kit Feedback.md` (and `Kit Feedback Drafts`, if drafts were written), `Patterns.md`, `Setup`, `Start here.md`, `Working with Claude.md`; in `Transfer/` only `README.md`. When run again: no `moved:` line, the same lists.
 
 4. **Pin check.** Give the check line from the project instructions once and compare it with the pin, so the user has seen it work. Then tell the user what changes now: from the next chat on, [[Working with Claude]] leads, `Templates/` is there for hosts and devices added later (Claude writes the new note from `Templates/Template Host.md` or `Templates/Template Device.md`), and a new or adopt setup can start later from a fresh kit.
 
 5. **Progress:** Status `complete (docs)`, the dates in the Docs mode table, **Note writes: ended** (rule 21 in [[Start here]]: from now on every note change is proposed first and written after the owner's OK), and a last handover. Suggest checking that the admin computer's own backup covers the vault (Time Machine, File History or similar); if unsure, an Open Tasks line.
 
-6. **What comes next, and the one question about feedback.** Docs mode ends here, the work on the home lab does not. Close with four things, in the user's language: what [[Open Tasks]] holds now (the risks found while documenting first) and that any chat in this project can start from it ("come back when you want to work on the home lab"); that [[Hardening best practices]] lists what is worth hardening on this setup as it is, on any hardware, and that "let's harden my home lab" in a new chat starts it ([[Working with Claude#Hardening]]); what the kit's other modes could do later, now that the setup is documented (adopt: harden and take over a Raspberry Pi that already runs; new: a fresh Pi), without recommending either unasked; and, unless **Feedback** is `off`, the one question of [[Working with Claude#Feedback for the kit]]: whether the user wants to post the drafts in `Kit Feedback Drafts/` and a tested setup report, with the link given only now.
+6. **What comes next, and the one question about feedback.** Docs mode ends here, the work on the home lab does not. Close in the user's language with these things:
+   - What [[Open Tasks]] holds now, the risks found while documenting first, and that any chat in this project can start from it.
+   - **What you can do next:** offer what fits this home lab, two or three lines each at most, the most useful first, and say that nothing has to happen now. The kit has a working example for each, and Claude adapts it to the hardware that is there ([[Patterns#How to adapt them]]):
+
+     | Say this in a new chat | What it starts |
+     |---|---|
+     | "set up backups for <service>" | The goals in [[Backup and recovery best practices]], with the kit's export, pull and check scripts |
+     | "update <container>" | The steps in [[Runbooks]] |
+     | "tell me when something is wrong" | Alerts for a missed backup, a new device or a message from the NAS: through Home Assistant, or through what the router or NAS can do by itself |
+     | "harden <host>" | The goals in [[Hardening best practices]], starting with a backup and a way back ([[Working with Claude#Hardening]]) |
+     | "let Claude look at <host>" | Read-only health reports without a shell |
+     | "a page for the household" | What to do when the internet doesn't work, for this network |
+
+     For hardware the kit doesn't know, offer to look into what it can do.
+   - What the kit's other modes could do later (adopt: harden and take over a Raspberry Pi that already runs; new: a fresh Pi), without recommending either unasked.
+   - Unless **Feedback** is `off`, the one question of [[Working with Claude#Feedback for the kit]]: whether the user wants to post the drafts in `Kit Feedback Drafts/` and a tested setup report, with the link given only now.

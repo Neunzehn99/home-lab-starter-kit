@@ -242,7 +242,7 @@ for sh in ("zsh", "bash"):
             return re.search(r"^```bash\n(.*?)^```", sec, re.M | re.S).group(1).replace("<vault path>", dv)
         BOXES["D.6"] = dbox("D.6"); BOXES["D.7"] = dbox("D.7")
         r, o, e = run(sh, h, "D.6")
-        left = ["Claude Setup.md", "Hardening best practices.md", "Kit", "Kit Feedback.md", "Patterns.md", "Setup", "Start here.md", "Templates", "Transfer", "Working with Claude.md"]
+        left = ["Backup and recovery best practices.md", "Claude Setup.md", "Hardening best practices.md", "Kit", "Kit Feedback.md", "Patterns.md", "Setup", "Start here.md", "Templates", "Transfer", "Working with Claude.md"]
         check(c, o.count("moved: ") == 11 and ls(hl) == left and e == "", "D.6: %s %s %s" % (o, e, ls(hl)))
         r, o, e = run(sh, h, "D.6")
         check(c, "moved: " not in o and ls(hl) == left and e == "", "D.6 rerun: %r %r" % (o, e))
@@ -250,7 +250,7 @@ for sh in ("zsh", "bash"):
         os.makedirs(os.path.join(hl, "Hosts"))
         for n in ("audit-pi4.txt", "audit-nas host.txt", "unifi-export.json"): open(os.path.join(hl, "Transfer", n), "w").write("raw\n")
         r, o, e = run(sh, h, "D.7")
-        left = ["Claude Setup.md", "Decisions.md", "Hardening best practices.md", "Hosts", "Kit", "Kit Feedback.md", "Network.md", "Patterns.md", "Setup", "Start here.md", "Templates", "Transfer", "Working with Claude.md"]
+        left = ["Backup and recovery best practices.md", "Claude Setup.md", "Decisions.md", "Hardening best practices.md", "Hosts", "Kit", "Kit Feedback.md", "Network.md", "Patterns.md", "Setup", "Start here.md", "Templates", "Transfer", "Working with Claude.md"]
         check(c, o.count("moved: ") == 3 and "moved: Kit" not in o and "moved: Transfer/audit-nas host.txt\n" in o and e == "", "D.7: %s %s" % (o, e))
         check(c, ls(hl) == left and ls(os.path.join(hl, "Setup")) == ls(os.path.join(kit, "vault", "Home Lab", "Setup")) and ls(os.path.join(hl, "Kit")) == ["source"] and ls(os.path.join(hl, "Transfer")) == ["README.md"], "D.7 left: %s %s %s" % (ls(hl), ls(os.path.join(hl, "Setup")), ls(os.path.join(hl, "Transfer"))))
         r, o, e = run(sh, h, "D.7")

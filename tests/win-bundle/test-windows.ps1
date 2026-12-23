@@ -272,7 +272,7 @@ if ($homes.ContainsKey("win-full")) {
     function DBox([string]$step) { $sec = $dt.Substring($dt.IndexOf("`n## $step ")); return [regex]::Match($sec, '(?ms)^```powershell\n(.*?)^```').Groups[1].Value.Replace("<vault path>", $dv) }
     $u = Join-Path $W "udocs"; New-Item -ItemType Directory -Force $u | Out-Null
     $box = DBox "D.6"; $r = RunBox $box $u; $left = Names $dh
-    $ok = ($r[0] -eq 0) -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 11) -and ($left -ceq "Claude Setup.md|Hardening best practices.md|Kit|Kit Feedback.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md")
+    $ok = ($r[0] -eq 0) -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 11) -and ($left -ceq "Backup and recovery best practices.md|Claude Setup.md|Hardening best practices.md|Kit|Kit Feedback.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md")
     $r2 = RunBox $box $u
     Res ($ok -and ($r2[0] -eq 0) -and -not $r2[1].Contains("moved: ") -and ((Names $dh) -ceq $left)) "box D.6 moves the eleven kit notes to the Recycle Bin, a second run moves nothing" ("exit $($r[0]); left: $left; " + $r[1])
     foreach ($n in @("Network.md", "Decisions.md")) { [IO.File]::WriteAllText((Join-Path $dh $n), "written by docs mode`n", $utf8) }   # notes docs mode writes: they must stay
@@ -280,7 +280,7 @@ if ($homes.ContainsKey("win-full")) {
     foreach ($n in @("audit-pi4.txt", "audit-nas host.txt", "unifi-export.json")) { [IO.File]::WriteAllText((Join-Path (Join-Path $dh "Transfer") $n), "raw`n", $utf8) }
     $setup0 = Names (Join-Path $dh "Setup"); $box = DBox "D.7"; $r = RunBox $box $u
     $left = Names $dh; $ls = Names (Join-Path $dh "Setup"); $lt = Names (Join-Path $dh "Transfer")
-    $ok = ($r[0] -eq 0) -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 3) -and ($left -ceq "Claude Setup.md|Decisions.md|Hardening best practices.md|Hosts|Kit|Kit Feedback.md|Network.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md") -and ($ls -ceq $setup0) -and ((Names (Join-Path $dh "Kit")) -ceq "KIT-SHA256SUMS|VERSION|source") -and ($lt -ceq "README.md")
+    $ok = ($r[0] -eq 0) -and ([regex]::Matches($r[1], '(?m)^moved: ').Count -eq 3) -and ($left -ceq "Backup and recovery best practices.md|Claude Setup.md|Decisions.md|Hardening best practices.md|Hosts|Kit|Kit Feedback.md|Network.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md") -and ($ls -ceq $setup0) -and ((Names (Join-Path $dh "Kit")) -ceq "KIT-SHA256SUMS|VERSION|source") -and ($lt -ceq "README.md")
     $r2 = RunBox $box $u
     Res ($ok -and ($r2[0] -eq 0) -and -not $r2[1].Contains("moved: ") -and ((Names $dh) -ceq $left)) "box D.7 moves only the raw files to the Recycle Bin, Kit and Setup stay, a second run moves nothing" ("exit $($r[0]); left: $left; Setup: $ls; Transfer: $lt; " + $r[1])
     # the check of the kept originals (Patterns), on the docs vault: clean, then one changed and one planted file

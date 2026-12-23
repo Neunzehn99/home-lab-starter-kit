@@ -32,7 +32,7 @@ echo "shell: $SH; test folder: $W; Trash: $HOME/.Trash"
 b="$(box "$D" D.6 '**macOS:**' | sed "s#<vault path>#$V#g")"
 [ -n "$b" ] || { echo "FAIL the D.6 box was not found"; exit 1; }
 o="$($SH -c "$b" 2>&1)"; left="$(names "$H")"
-want="Claude Setup.md|Hardening best practices.md|Kit|Kit Feedback.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md|"
+want="Backup and recovery best practices.md|Claude Setup.md|Hardening best practices.md|Kit|Kit Feedback.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md|"
 if [ "$(count "$o")" = 11 ] && [ "$left" = "$want" ]; then res ok "D.6 moves the eleven kit notes to the Trash"; else res no "D.6" "moved $(count "$o"), left: $left"; fi
 o="$($SH -c "$b" 2>&1)"
 if [ "$(count "$o")" = 0 ] && [ "$(names "$H")" = "$want" ] && ! printf '%s' "$o" | grep -qi 'no matches\|error\|No such'; then res ok "D.6 again moves nothing"; else res no "D.6 again" "$o"; fi
@@ -43,7 +43,7 @@ setup="$(names "$H/Setup")"
 b="$(box "$D" D.7 '**macOS:**' | sed "s#<vault path>#$V#g")"
 [ -n "$b" ] || { echo "FAIL the D.7 box was not found"; exit 1; }
 o="$($SH -c "$b" 2>&1)"
-want="Claude Setup.md|Decisions.md|Hardening best practices.md|Hosts|Kit|Kit Feedback.md|Network.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md|"
+want="Backup and recovery best practices.md|Claude Setup.md|Decisions.md|Hardening best practices.md|Hosts|Kit|Kit Feedback.md|Network.md|Patterns.md|Setup|Start here.md|Templates|Transfer|Working with Claude.md|"
 if [ "$(count "$o")" = 3 ] && [ "$(names "$H")" = "$want" ] && [ "$(names "$H/Setup")" = "$setup" ] && [ "$(names "$H/Kit")" = "KIT-SHA256SUMS|VERSION|source|" ] && [ "$(names "$H/Transfer")" = "README.md|" ]; then
   res ok "D.7 moves only the raw files to the Trash; Kit and Setup stay"
 else res no "D.7" "moved $(count "$o"); left: $(names "$H"); Setup: $(names "$H/Setup"); Transfer: $(names "$H/Transfer")"; fi

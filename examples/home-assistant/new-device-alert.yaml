@@ -1,0 +1,36 @@
+# EXAMPLE to adapt (Patterns, "Alerts through Home Assistant"): a push when a device joins the network for the first time.
+# Built on the FRITZ!Box Tools integration ("fritz"). Another router or controller: look first whether it has an alert of
+# its own, then whether its Home Assistant integration creates device trackers. Adapt the integration's name, the names of
+# the attributes (mac, ip, host_name) and the address prefix.
+#
+# Learned: the address check is needed. The integration also creates entries without an address (left over from the guest
+# network) and created them again and again, which gave dozens of pushes. The delay gives a new device time to get one.
+# Expect a push for a known phone too when it uses a new private Wi-Fi address (another Wi-Fi name, or "rotating").
+# Not covered: a device that has no address after the delay.
+# Test: set a phone's private Wi-Fi address for this network to rotating; the push arrives within about a minute.
+alias: "Network: new device"
+mode: parallel
+max: 20
+triggers:
+  - trigger: event
+    event_type: entity_registry_updated
+    event_data:
+      action: create
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.event.data.entity_id.startswith('device_tracker.')
+         and trigger.event.data.entity_id in integration_entities('fritz') }}
+actions:
+  - delay: "00:00:35"
+  - variables:
+      e: "{{ trigger.event.data.entity_id }}"
+      mac: "{{ (state_attr(e, 'mac') or '') | upper }}"
+      ip: "{{ state_attr(e, 'ip') or '' }}"
+      name: "{{ state_attr(e, 'host_name') or state_attr(e, 'friendly_name') or e }}"
+  - condition: template
+    value_template: "{{ ip.startswith('<first three parts of your home network, for example 10.0.0.>') }}"
+  - action: notify.notify
+    data:
+      title: "New device in the home network"
+      message: "{{ name }}, address {{ ip }}, MAC {{ mac }}"

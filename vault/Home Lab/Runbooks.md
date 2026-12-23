@@ -53,7 +53,7 @@ A bootloader update: read its release notes first (github.com/raspberrypi/rpi-ee
 Images are pinned by **tag and digest**; nothing updates by itself. Never use `latest`.
 
 1. HA only: create a backup in HA and wait until it finishes
-2. Read the release notes (breaking changes)
+2. Read the release notes of every version in between (breaking changes). Pi-hole: the daily export is the backup, nothing has to stop for it
 3. Pull the new tag first, before any file changes, and read its digest. A tag that does not exist stops here, with nothing changed:
    ```bash
    docker pull <image>:<new tag> && docker image inspect --format '{{index .RepoDigests 0}}' <image>:<new tag>
@@ -74,7 +74,7 @@ Images are pinned by **tag and digest**; nothing updates by itself. Never use `l
 7. Check that it works: HA Repairs, or the `Resolve-DnsName` test for Pi-hole
 8. Commit: `cd ~/stacks && ./save.sh "<stack> <new version>"`
 
-Rollback: old tag and digest back, `docker compose up -d`; restore the HA backup if the new version migrated data.
+Rollback: old tag and digest back, `docker compose up -d`; restore the HA backup if the new version migrated data. Pi-hole: if the old version can't read its data any more, a fresh container and the import of the last export ([[Setup/06 Pi-hole]] 6.2a).
 
 ## Update ha-mcp
 

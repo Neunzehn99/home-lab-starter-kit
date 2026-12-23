@@ -1,6 +1,6 @@
 ---
 tags: [homelab, hardening, reference]
-kit: 2.0.0-beta.3
+kit: 2.0.0-beta.4
 ---
 
 # Hardening best practices
@@ -133,7 +133,7 @@ The rules for backups, SSH, firewall and router changes are in [[Working with Cl
 
 ## Kit scripts that already cover a goal
 
-Claude looks here before writing its own commands. The complete list, with what each file is made for: [[Patterns#What the kit ships]]. On other systems the scripts are examples; the part most worth reusing is how they protect against a lockout.
+Claude looks here before writing its own commands. The complete list, with what each file is made for: [[Patterns#What the kit ships]]. On other systems Claude adapts a copy ([[Patterns#How to adapt them]]) and leaves the protection against a lockout in. More on H1, H2, H14, C1, N1, S1, S5 and S7: [[Backup and recovery best practices]].
 
 | Goals | In the kit |
 |---|---|
@@ -141,6 +141,7 @@ Claude looks here before writing its own commands. The complete list, with what 
 | H3 to H5, H8, H9, H15 and the sudo part of H6 | `setup-base.sh` with its stages `base`, `sshd`, `sudo` and `ufw`. Not covered: the group `docker`, and ports that Docker publishes |
 | H7 | `audit.sh` finds them, read-only |
 | H11, H12 | `save.sh`, `collect.sh` and the compose files |
+| H14, N17 | the examples `pihole-export-heartbeat.yaml` and `new-device-alert.yaml` |
 | H16, A1 | `pi-report` with its user `claude-ro` |
 | A3 | `ha-mcp/setup.sh` with the option `--block-egress` |
 | C2, C4, C5, C8; on a Mac also C3 and C6 | guide `Setup/12 Admin computer hardening` |

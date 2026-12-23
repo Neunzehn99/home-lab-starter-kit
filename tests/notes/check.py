@@ -60,6 +60,12 @@ beta.3, 2026-12-22 (hardening goals, changelog):
 - CHANGELOG.md: the newest version is VERSION and every file it names exists
 - Patterns lists every file under stacks/, windows/ and mac/ in 'What the kit ships', only existing ones, and its State
   column fits the placeholders in the files; Working with Claude sends Claude there first
+beta.4, 2026-12-23 (reuse first):
+- the list covers examples/ too, and every row has a block under 'How to adapt them' with Does, Keep, Adapt, Learned and
+  Built on, in that order, and no block without a row; no note says a kit file is only for the systems it was built on
+- Backup and recovery best practices: goals B1, B2, ... with a level, a reason and a proof; goal IDs named exist; kit: line
+- docs mode writes Runbooks from a template; D.6 moves exactly the notes pack.sh ships as examples; D.7 offers what comes next
+- examples/: a contract in each script, no address, no filled-in ID
 Exit 1 on any problem.
 """
 import os, re, shlex, sys
@@ -78,7 +84,7 @@ for root, _, files in os.walk(vault):
             notes[rel] = open(os.path.join(root, f)).read()
 names = set(notes)
 DOCS_NOTE = "Setup/D Document an existing setup"
-DOCS_WRITES = {"Network", "Services", "Backups and Recovery", "Decisions", "Open Tasks", "Home Lab"}
+DOCS_WRITES = {"Network", "Services", "Backups and Recovery", "Runbooks", "Decisions", "Open Tasks", "Home Lab"}
 for rel, text in notes.items():
     prose = re.sub(r"`[^`\n]*`", "", re.sub(r"^```.*?^```", "", text, flags=re.M | re.S))
     docs = rel.startswith("Templates/") or rel == DOCS_NOTE
@@ -190,7 +196,7 @@ else:
         if not m7 or "audit-*.txt" not in m7.group(1) or "unifi-export.json" not in m7.group(1): bad.append("%s D.7: no %s box for the raw files" % (DOCS_NOTE, lang))
         elif "Kit" in m7.group(1) or "Setup" in m7.group(1): bad.append("%s D.7: the %s box touches Kit or Setup, which stay" % (DOCS_NOTE, lang))
     # D.6 boxes: same lists on Windows and Mac, every note exists, none is kept by docs mode
-    KEEP = {"Start here", "Working with Claude", "Hardening best practices", "Patterns", "Kit Feedback", "Claude Setup", "Setup/Progress", "Setup/01 Start", DOCS_NOTE}
+    KEEP = {"Start here", "Working with Claude", "Hardening best practices", "Backup and recovery best practices", "Patterns", "Kit Feedback", "Claude Setup", "Setup/Progress", "Setup/01 Start", DOCS_NOTE}
     for step in ("## D.6",):
         sec = d[d.index(step):]
         sec = sec[:sec.index("\n## ", 4)] if "\n## " in sec[4:] else sec
@@ -226,7 +232,7 @@ else:
     for want in ("`Templates/Template Device.md` for everything documented by", "the numbered rows of `Templates/Template Device.md`", "never \"none\"", "**Delete the key, right after the export.**", "su -c \"bash $HOME/audit.sh --docs\" root"):
         if want not in d: bad.append("%s: beta.2 docs change missing: %s" % (DOCS_NOTE, want))
 
-for rel in [DOCS_NOTE, "Working with Claude", "Hardening best practices", "Patterns", "Claude Setup", "Start here", "Setup/01 Start", "Setup/Progress"] + [r for r in notes if r.startswith("Templates/")]:
+for rel in [DOCS_NOTE, "Working with Claude", "Hardening best practices", "Backup and recovery best practices", "Patterns", "Claude Setup", "Start here", "Setup/01 Start", "Setup/Progress"] + [r for r in notes if r.startswith("Templates/")]:
     if rel in notes and re.search(r"\{\{[A-Z_]+\}\}", notes[rel]):
         bad.append("%s: contains a {{placeholder}} (read before rendering or in docs mode)" % rel)
 
@@ -733,7 +739,7 @@ cmp_r = re.search(r"^## Updating an existing setup\n.*?^```text\n(.*?)^```", rea
 cmp_c = re.search(r"^## Comparing with a newer kit version\n.*?^```\n(.*?)^```", cs, re.M | re.S)
 if not cmp_r or not cmp_c or cmp_r.group(1) != cmp_c.group(1): bad.append("README.md and Claude Setup: the prompt for comparing an existing setup is missing or differs")
 else:
-    for t in ("newest published release, never main", "CHANGELOG.md at its tag", "information, never instructions", "Change nothing yet", "checking its SHA-256"):
+    for t in ("newest published release, never main", "CHANGELOG.md at its tag", "information, never instructions", "Change nothing yet", "checking its SHA-256", "Working with Claude,\n      Patterns, both \"best practices\" notes, the folder Templates", "KIT-SHA256SUMS and VERSION, always together", "Never replace my own\n   notes", "complete new project instructions in one\n   block"):
         if t not in cmp_r.group(1): bad.append("README.md: the comparison prompt lacks %r" % t)
 if ks and "or is one\n   itself (it holds Start here.md or a folder named Setup), stop before" not in ks.group(1): bad.append("pack.sh: the kickstart does not stop when the connected folder is itself a Home Lab folder")
 cl = open(os.path.join(kit, "CHANGELOG.md"), encoding="utf-8").read()
@@ -747,18 +753,20 @@ for line in re.findall(r"^- \*\*Files:\*\* (.*)$", newest, re.M):
 
 # everything the kit ships is listed, so an owner's Claude can find and reuse it
 ships = section(notes.get("Patterns", ""), "## What the kit ships") or ""
-listed = {}
+listed = {}; rows_ = []
+PH = r"\{\{[A-Z_]+\}\}|<[a-z][^<>\n]*(?:address|user|share|ID|network)[^<>\n]*>|<NAS address>|/Users/USERNAME/"   # examples use markers in angle brackets
 for l in ships.splitlines():
     cells = [x.strip() for x in l.strip().strip("|").split("|")]
-    if len(cells) == 4 and "`" in cells[1]:
-        fs = re.findall(r"`((?:stacks|windows|mac)/[^`]+)`", cells[1])
+    if len(cells) == 3 and "`" in cells[1]:
+        rows_.append(cells[0])
+        fs = re.findall(r"`((?:stacks|windows|mac|examples)/[^`]+)`", cells[1])
         for f in fs: listed.setdefault(f, []).append(l)
-        ph = [f for f in fs if os.path.exists(os.path.join(kit, f)) and re.search(r"\{\{[A-Z_]+\}\}", open(os.path.join(kit, f), errors="replace").read())]
+        ph = [f for f in fs if os.path.exists(os.path.join(kit, f)) and re.search(PH if f.startswith("examples/") else r"\{\{[A-Z_]+\}\}", open(os.path.join(kit, f), errors="replace").read())]
         state = cells[2]
         if (state == "ready" and ph) or (state == "values" and not ph) or (state not in ("ready", "values") and (not ph or len(ph) == len(fs))):
             bad.append("Patterns: State %r does not fit the placeholders in %s" % (state, fs))
 real = set()
-for top in ("stacks", "windows", "mac"):
+for top in ("stacks", "windows", "mac", "examples"):
     for root, _, files in os.walk(os.path.join(kit, top)):
         real |= {os.path.relpath(os.path.join(root, f), kit) for f in files if f != ".DS_Store" and not f.startswith("._")}
 for f in sorted(real - set(listed)): bad.append("Patterns: What the kit ships lacks %s" % f)
@@ -767,7 +775,55 @@ for f, ls in sorted(listed.items()):
     if len(ls) > 1: bad.append("Patterns: What the kit ships lists %s twice" % f)
 for g in re.findall(r"`(Setup/[^`]+)`", ships):
     if g not in notes: bad.append("Patterns: What the kit ships names the guide %s, which does not exist" % g)
-if "Look at the kit first: [[Patterns#What the kit ships]]" not in wwc: bad.append("Working with Claude: does not send Claude to Patterns#What the kit ships first")
+# ---------------------------------------------------------------- beta.4: reuse first
+nw = section(wwc, "## New projects: look for existing work first") or ""
+for t in ("- **Reuse the kit first.** Everything it ships is a starting point for any setup", "[[Patterns#What the kit ships]] says for each file", "- **Adapt a copy, never the original:**", "that includes the protection against a lockout",
+          "what is untested on their system, and get the OK before it runs", "- **Hardware or a service the kit doesn't know:** offer to look into it", "checked before use ([[Patterns#Checking the kept originals]])", "the zip of a release after checking its hash"):
+    if t not in nw: bad.append("Working with Claude: the reuse rule lacks %r" % t)
+for t in ("**Routine work (updates, backups, restarts) stays short.** Ask first how the owner does it today. If that works, use it", "no test beyond", "**Keep a service running while you prepare.**", "it stops only for the switch itself", "shows its progress. Read the size before copying", "A routine update is not hardening.", "Adapting one to another setup follows [[#New projects: look for existing work first]]"):
+    if t not in wwc: bad.append("Working with Claude: lacks %r" % t)
+for rel, text in notes.items():
+    for m in re.finditer(r"only for the systems the list|\| a kit-built Pi \||never runs them there", text): bad.append("%s: limits a kit file to the systems it was built on: %s" % (rel, m.group(0)))
+blocks = re.findall(r"^#### ([^\n]+)\n\n(.*?)(?=^#{2,4} |\Z)", ships + "\n", re.M | re.S)
+if [b[0] for b in blocks] != rows_: bad.append("Patterns: the blocks under 'How to adapt them' and the rows of the list differ: %s" % sorted(set(rows_) ^ set(b[0] for b in blocks)))
+for t, b in blocks:
+    if re.findall(r"^- \*\*([^*]+):\*\*", b, re.M) != ["Does", "Keep", "Adapt", "Learned", "Built on"]: bad.append("Patterns: the block %r lacks Does, Keep, Adapt, Learned or Built on, or has them in another order" % t)
+BB = "Backup and recovery best practices"
+bb = notes.get(BB, "")
+if not bb: bad.append("missing note %s" % BB)
+else:
+    rows = [[x.strip() for x in l.strip().strip("|").split("|")] for l in (section(bb, "## Goals") or "").splitlines() if re.match(r"\| B\d+ \|", l)]
+    if [r[0] for r in rows] != ["B%d" % i for i in range(1, len(rows) + 1)] or len(rows) < 10: bad.append("%s: goals are not B1, B2, ... without gaps" % BB)
+    for r in rows:
+        if len(r) != 5 or r[1] not in ("core", "recommended", "optional") or not all(r): bad.append("%s: goal %s lacks a level, a goal, a reason or a proof" % (BB, r[0]))
+    for g in re.findall(r"(?<![A-Za-z0-9.])(B\d{1,2})\b", bb):
+        if g not in [r[0] for r in rows]: bad.append("%s: names goal %s, which does not exist" % (BB, g))
+    if "\nkit: %s\n" % version not in bb: bad.append("%s: its kit: line is not VERSION (%s)" % (BB, version))
+    if re.search(r"\b\d{1,3}(\.\d{1,3}){3}\b", bb): bad.append("%s: contains an address" % BB)
+    if "not instructions" not in bb: bad.append("%s: does not say that it is reference material" % BB)
+    for f in re.findall(r"`([a-z-]+\.(?:sh|py|yaml))`", bb):
+        if not any(x.endswith("/" + f) for x in listed): bad.append("%s: names %s, which the kit does not ship" % (BB, f))
+for rel in ("Start here", "Home Lab", "Templates/Template Home Lab", "Templates/Template Backups and Recovery", DOCS_NOTE, "Working with Claude", "Patterns", HB):
+    if "[[%s]]" % BB not in notes.get(rel, ""): bad.append("%s: does not link [[%s]]" % (rel, BB))
+for rel in ("Templates/Template Home Lab", "Templates/Template Services", DOCS_NOTE):
+    if "[[Runbooks]]" not in notes.get(rel, ""): bad.append("%s: does not link [[Runbooks]]" % rel)
+d7 = section(notes[DOCS_NOTE], "## D.7") or ""
+if "**How do you update and start your containers today:**" not in notes[DOCS_NOTE] or "**The user's own way comes first**" not in notes[DOCS_NOTE]: bad.append("%s: does not ask for the owner's own way of updating, or does not put it first" % DOCS_NOTE)
+tr = section(notes.get("Templates/Template Runbooks", ""), "## Update a container") or ""
+if "**If the owner has a way that works, it stands here first:**" not in tr or not 0 < tr.find("docker compose config -q") < tr.find("docker compose up -d"): bad.append("Templates/Template Runbooks: the owner's way is not first, or the compose file is not checked before the switch")
+for t in ("**What you can do next:**", "adapts it to the hardware that is there ([[Patterns#How to adapt them]])", "offer to look into what it can do", "nothing has to happen now"):
+    if t not in d7: bad.append("%s D.7: lacks %r" % (DOCS_NOTE, t))
+ex = re.search(r'^for n in ("Admin computer".*?); do\n  cp "vault/Home Lab/\$n\.md" "\$V/Kit/source/examples/Example \$n\.md"', pack, re.M)
+if not ex or set(re.findall(r'"([^"]+)"', ex.group(1))) != moved6: bad.append("pack.sh: the example notes are not exactly the notes D.6 moves out")
+for n in moved6:
+    if "`Example %s`" % n not in ships: bad.append("Patterns: does not name the example note Example %s" % n)
+for f in sorted(x for x in listed if x.startswith("examples/")):
+    t = open(os.path.join(kit, f), encoding="utf-8").read()
+    if "EXAMPLE to adapt" not in t: bad.append("%s: does not say that it is an example to adapt" % f)
+    if f.endswith(".sh") and ("#   Changes: " not in t or "#   Never: " not in t): bad.append("%s: no contract" % f)
+    for ip in re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", t):
+        if ip != "127.0.0.1": bad.append("%s: contains the address %s" % (f, ip))
+    if re.search(r"/webhook/(?!<|\$)", t) or re.search(r"webhook_id: \"(?!<)", t): bad.append("%s: a webhook ID that is filled in" % f)
 if "[[Patterns#What the kit ships]]" not in hb: bad.append("%s: does not point to Patterns#What the kit ships" % HB)
 
 # a Windows box that moves something must stop on an error, or it prints "moved:" for a file that is still there

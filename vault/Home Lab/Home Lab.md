@@ -20,6 +20,7 @@ My self-hosted home lab: reliable, small attack surface, everything reproducible
 - Why things are the way they are: [[Decisions]]
 - What is still open: [[Open Tasks]]
 - What else is worth hardening, with a proof for each goal: [[Hardening best practices]]
+- What good backups look like, and the way back: [[Backup and recovery best practices]]
 - For the household, printed near the router: [[If the internet doesn't work]]
 - How it was set up, step by step: [[Start here]], [[Setup/Progress]] and the phase notes in `Setup/`
 - Files Claude prepares for the Pi: folder `Transfer` (read them before copying)

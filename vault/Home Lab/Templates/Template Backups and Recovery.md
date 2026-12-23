@@ -5,7 +5,7 @@ updated: <date>
 
 # Backups and Recovery
 
-What is backed up, where, and how it comes back. Back to [[Home Lab]].
+What is backed up, where, and how it comes back. Back to [[Home Lab]]. The steps are in [[Runbooks]], what is worth reaching in [[Backup and recovery best practices]].
 
 | What | From | How | Where to | Schedule | Encrypted (key where) | Last restore tried | Alert when missing |
 |---|---|---|---|---|---|---|---|
