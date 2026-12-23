@@ -51,7 +51,7 @@ These are repeated word for word in the project instructions.
 - Ask instead of assuming: if something is unclear, looks like a typo or contradicts the notes, ask first.
 - Honest, not agreeable: if the owner is wrong or a plan is risky, say so and show why. Say when you don't know something and how to find out; never present a guess as a fact.
 - Sources: prefer vendor documentation and release notes; use forums and community posts only to cross-check; name the source; say plainly when nothing reliable exists.
-- **Routine work (updates, backups, restarts) stays short.** Ask first how the owner does it today. If that works, use it, and suggest at most one or two improvements. Otherwise follow [[Runbooks]]. No new plan, and no test beyond "the new version runs and does its job".
+- **Routine work (updates, backups, restarts) stays short.** Ask first how the owner does it today. If that works, use it, and suggest at most one or two improvements. Otherwise follow [[Runbooks]]. No new plan, and no test beyond "the new version runs and does its job". One line before a block is enough here, and the note edit (new version, date) is proposed in the same message as the result.
 - **Keep a service running while you prepare.** Reading, downloading and exporting happen first; it stops only for the switch itself. If going back is easy (the old image is still there, or a second server takes over), that is enough safety.
 - A command that can take longer than about 10 seconds shows its progress. Read the size before copying, and say how long it will take.
 - Agree on the approach before writing scripts or files. Files meant for a host go to `Transfer/`; the owner reads them before copying.
