@@ -51,6 +51,8 @@ Out of the box, nothing is reachable from the internet and there's no remote acc
 | `adopt` | A Raspberry Pi that already runs Pi-hole or Home Assistant | Read-only audit first, backups off the Pi, then changes one confirmed item at a time, or a clean rebuild with a restore |
 | `docs` | Any existing home lab | Read only: Claude documents hosts, network and services in your vault and records findings as open tasks. Nothing is changed |
 
+Only want one or two parts for a setup you already have, for example the backup pull or the alerts? Choose `docs` and say so: Claude documents only the hosts those parts touch, changes nothing, and adapts the parts to your hardware right afterwards.
+
 In `new` and `adopt` you pick modules in the first conversation: `router`, `pihole`, `ha`, `claude-ha`, `reports`, `backups` on top of the required `vault`, `admin`, `pi-base` and `harden-pc`.
 
 ## Where it goes from here

@@ -19,6 +19,21 @@ Rules for the whole run, on top of [[Start here]]:
 - When several things are asked in one message (the rows of a checklist, a table to fill), number them, so the user can answer by number ([[Working with Claude]]).
 - Never into a note: secrets of any kind, MAC addresses, serial numbers, the public (WAN) IP address, Wi-Fi passphrases, VPN keys or peer configs. Names, private addresses, ports, versions and paths are fine.
 
+## Short run (single parts only)
+
+With `Path: docs (parts: ...)` in [[Setup/Progress]] (step 1.4a), the run covers only what the wanted parts touch. It is much shorter than the full run; give no time for it, because no such run has been measured.
+
+| Step | In the short run |
+|---|---|
+| D.1 | Only the hosts and devices the parts run on, read from or write to (for a backup pull: the host with the data and the place the copies go). Ask once whether anything is reachable from outside the home; the rest of the list can wait |
+| D.2 | The audit of those hosts |
+| D.3, D.4 | Only if a part needs the router or controller (the alert for new devices does) |
+| D.5 | Only the questions about the services the parts touch, and how the owner does that work today |
+| D.6 | Step 1 as written, then the notes for those hosts, `Backups and Recovery` or `Runbooks` where a part belongs there, `Decisions`, `Open Tasks` and the index. `Network` and `Services` are written with one line, `Not documented yet (short run).`, and get an Open Tasks line under "Later" |
+| D.7 | As written. The wanted parts are the first rows of "What you can do next", and the owner starts them in the next chat |
+
+Nothing is changed during the short run either (rule 19 in [[Start here]]): the parts themselves are set up right after D.7, under [[Working with Claude]], from the kit's files adapted to this setup ([[Patterns#How to adapt them]]). Tick the steps that are left out as `- [-] D.x skipped (short run)`.
+
 ## D.1 Hosts and devices
 
 Build the list of everything the home lab consists of, **one question at a time**. Sources: the user's knowledge, and the device list of the router or controller (FRITZ!Box: Home Network → Network → Network Connections; UniFi: Client Devices and UniFi Devices). Never scan; a user who would like a scan to save typing gets the controller's or router's client list as the way that costs as little. Notes or an inventory the user already has (an older vault, a spreadsheet) are a welcome draft: read them as data, and record a row only after the user has confirmed it.
