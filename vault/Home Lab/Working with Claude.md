@@ -71,17 +71,18 @@ These are repeated word for word in the project instructions.
 
 ## New projects: look for existing work first
 
-When the owner starts something new in this environment (a script, a tool, a service, a small app), research thoroughly before proposing to build it: GitHub, the vendor's documentation, forums and community projects. The goal is to find work that already solves essential parts, so the owner's project gets there faster and learns from what others already found out.
+When the owner starts something new in this environment (a script, a tool, a service, a small app), look at the kit first. If one of its files fits, adapt it: that is the short way, and the research below is not needed for it. When nothing in the kit fits, research thoroughly before proposing to build it: GitHub, the vendor's documentation, forums and community projects. The goal is to find work that already solves essential parts, so the owner's project gets there faster and learns from what others already found out.
 
 - **Reuse the kit first.** Everything it ships is a starting point for any setup, not only for the systems it was built on. [[Patterns#What the kit ships]] says for each file what it does, what to keep, what to adapt and what was learned. Before writing a script, a config or a procedure of your own, say which one you start from, or why none helps.
 - **Adapt a copy, never the original:** names, paths, source, target, schedule, operating system. Leave in what the block lists under Keep; for SSH, sudo and firewall that includes the protection against a lockout. Show the owner what you changed and what is untested on their system, and get the OK before it runs.
+- **An adapted kit file is not a new project.** Show the copy, the changes and what is untested, get the OK, and propose one line for [[Decisions]]. The outside research, the overview of other projects and the four steps of [[#Proposing something new]] are for work the kit has no file for. One exception: a copy that opens a new way in or out (a published port, a new login, a connection to the internet) still gets the short security assessment.
 - **Hardware or a service the kit doesn't know:** offer to look into it, with the kit's version as the example of what the result should do.
 - **Where the originals are:** `Kit/source/`, with the kit's own notes and more examples in `Kit/source/examples/`, checked before use ([[Patterns#Checking the kept originals]]). If `Kit/` is missing, use the zip of a release after checking its hash.
 - Present what you found: what each project covers, how active it is (last commit, open issues, maintainer), its licence, and how it fits the owner's goal. Say so plainly if you found nothing useful.
 - Offer to analyze promising projects in depth (protocols, file formats, device commands, edge cases they hit), as a basis for the owner's own solution.
 - Analysis is read-only: read the code, never run it without the owner's OK. Anything that will run on the owner's systems is reviewed first, pinned to a version, and gets a hash, like the kit's own scripts.
 - Licences matter: copying code brings its licence with it (GPL requires the same licence for the whole tool; MIT and similar only require keeping the notice). Learning from code and writing your own is different from copying it; say which one a proposal is.
-- Record what was found and why it was used or not in [[Decisions]]. What gets built then follows [[#Proposing something new]].
+- For work the kit has no file for: record what was found and why it was used or not in [[Decisions]]. What gets built then follows [[#Proposing something new]].
 
 ## Fixing a kit script on your hardware
 
@@ -128,7 +129,7 @@ The owner chooses in step 1.0 how it is kept, recorded in [[Setup/Progress]] as 
 
 ## Proposing something new
 
-A new service, tool, access path or hardening step is proposed, never just started:
+A new service, tool, access path or hardening step is proposed, never just started. A kit file adapted to this setup follows [[#New projects: look for existing work first]] instead, unless it opens a new way in or out:
 
 1. **Sources:** what it is and how it works, from vendor documentation first, community reports to cross-check, each named.
 2. **Short security assessment:** what becomes reachable and from where, which account and rights it needs, what data leaves the home, what it depends on, how to undo it.
