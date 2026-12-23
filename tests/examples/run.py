@@ -9,6 +9,10 @@ first run, second run the same day, --force, a file that fails its check, a copy
 that is not there, a refused mount, rotation (automatic only, never backups made by hand), deletions at the source are not copied,
 an existing file is never overwritten, the source stays untouched, unfilled values are refused.
 The YAML files parse, are local_only where they have a webhook, and hold no filled-in webhook ID.
+scheduled-pull.ps1 and register-task.ps1 have their own test, tests/examples/win-pull.ps1, written in PowerShell so that it
+also runs on Windows. It is started from here when PowerShell 7 (pwsh, or the path in the variable PWSH) is there, with
+folder sources only; without it this run says so and the Windows scripts are NOT tested. Its SSH part needs a host and is
+started by hand (see the top of that file).
 """
 import glob, hashlib, os, re, shutil, subprocess, sys, tempfile, plistlib
 import yaml
@@ -149,6 +153,15 @@ def _(c):
         for t in y["triggers"]:
             if t["trigger"] == "webhook": check(c, t.get("local_only") is True and t["webhook_id"].startswith("<"), "%s: webhook reachable from outside or with an ID" % f)
     p = plistlib.load(open(os.path.join(kit, "examples", "scheduled-pull", "local.home-lab-pull.plist"), "rb")); check(c, p["StartCalendarInterval"] == {"Hour": 6, "Minute": 30} and "applet" in p["ProgramArguments"][0], "%s" % p)
+
+pw = os.environ.get("PWSH") or shutil.which("pwsh")
+if pw:
+    r = subprocess.run([pw, "-NoProfile", "-File", os.path.join(kit, "tests", "examples", "win-pull.ps1"), "-Kit", kit], capture_output=True, text=True, timeout=900,
+                       env=dict(os.environ, POWERSHELL_TELEMETRY_OPTOUT="1"))
+    print(r.stdout.rstrip())
+    if r.returncode != 0 or "failures: 0" not in r.stdout: PROBLEMS.append("win-pull.ps1: %s" % (r.stderr.strip()[-300:] or "see above"))
+else:
+    print("win-pull.ps1: NOT RUN (no pwsh): scheduled-pull.ps1 and register-task.ps1 are untested in this run")
 
 shutil.rmtree(W, ignore_errors=True)
 print("problems: %d" % len(PROBLEMS)); sys.exit(1 if PROBLEMS else 0)

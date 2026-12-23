@@ -145,7 +145,7 @@ for d in "$H7" "$T/Home Lab"; do
     grep -qF "  ./Kit/source/examples/Example $n" "$d/Kit/KIT-SHA256SUMS" || fail "self-test: Example $n is not in KIT-SHA256SUMS"
   done < "$TMP/d6"
   [ "$(find "$d/Kit/source/examples" -name 'Example *.md' | grep -c '')" = 11 ] || fail "self-test: other example notes than D.6 names"
-  [ -f "$d/Kit/source/examples/scheduled-pull/scheduled-pull.sh" ] || fail "self-test: the example scripts are missing"
+  [ -f "$d/Kit/source/examples/scheduled-pull/scheduled-pull.sh" ] && [ -f "$d/Kit/source/examples/scheduled-pull/scheduled-pull.ps1" ] || fail "self-test: the example scripts are missing"
 done
 if [ -e "$T/Home Lab/Kit/pi/examples" ] || [ -e "$T/Home Lab/Kit/pc/examples" ]; then fail "self-test: the examples went to the Pi"; fi
 # The pin in the project instructions is the line of Working with Claude.md in KIT-SHA256SUMS; rendering must not change the note

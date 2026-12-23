@@ -65,7 +65,7 @@ What each does, what to keep and what to adapt: [[Patterns#How to adapt them]].
 | Goals | In the kit |
 |---|---|
 | B2, B10 | The daily Pi-hole export (`teleporter-backup.sh` with its service and timer), a pattern for any service with an export command |
-| B3, B4, B10 | `pull-backups` by hand, the example `scheduled-pull.sh` every day, `offpc-copy-backups` to a second folder |
+| B3, B4, B10 | `pull-backups` by hand, the example `scheduled-pull.sh` (Mac) or `scheduled-pull.ps1` (Windows) every day, `offpc-copy-backups` to a second folder |
 | B5 | `check-backup` |
 | B6, B7 | The restore steps in the example notes `Runbooks`, `Setup/04B Rebuild an existing Pi` and `Setup/07 Home Assistant`, `ha-restore-manual.py` |
 | B8 | The example `pihole-export-heartbeat.yaml`; "Backup overdue warning" in the example note `Home Assistant` |

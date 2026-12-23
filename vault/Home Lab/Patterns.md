@@ -23,7 +23,7 @@ Ready-made scripts, configs and guides, so nobody has to write them again ([[Wor
 | Containers | `stacks/pihole/compose.yml`, `stacks/homeassistant/compose.yml`, `stacks/ha-mcp/compose.yml` | values |
 | A daily export | `stacks/pihole/teleporter-backup.sh`, `stacks/host/pihole-teleporter-backup.service`, `stacks/host/pihole-teleporter-backup.timer` | values; the timer is ready |
 | Backup pull by hand | `windows/pull-backups.ps1`, `mac/pull-backups.sh` | values |
-| Scheduled backup pull | `examples/scheduled-pull/scheduled-pull.sh`, `examples/scheduled-pull/local.home-lab-pull.plist` | values |
+| Scheduled backup pull | `examples/scheduled-pull/scheduled-pull.sh`, `examples/scheduled-pull/local.home-lab-pull.plist`, `examples/scheduled-pull/scheduled-pull.ps1`, `examples/scheduled-pull/register-task.ps1` | values; the task script is ready |
 | Checking a backup file | `windows/check-backup.ps1`, `mac/check-backup.sh` | ready |
 | Copies off the computer | `windows/offpc-copy-backups.ps1`, `windows/offpc-mirror-vault.ps1` | values |
 | Restoring Home Assistant by hand | `stacks/host/ha-restore-manual.py` | ready |
@@ -117,15 +117,18 @@ Every script also starts with a "Contract for local fixes" that says what it cha
 #### Scheduled backup pull
 
 - **Does:** copies new backups from one place to another every day, checks each file and keeps a set number.
-- **Keep:** read-only access to the source; copy only new files, compare them and check them before they count; its own rotation, never a mirror; backups made by hand are never deleted; a message when something fails.
-- **Adapt:** the source (a NAS share, a USB disk or another folder with `NAS=""`; a host over SSH needs its own key that can only read), the target, the file types and their check, how many to keep, the time, the message, the operating system (Windows: Task Scheduler; Linux: a systemd timer).
+- **Keep:** read-only access to the source; copy only new files, compare them and check them before they count; its own rotation, never a mirror; backups made by hand are never deleted; a message when something fails. Over SSH: a key of its own that can only read and gets no shell, and a host key that is never accepted unseen.
+- **Adapt:** start from the file for the computer that pulls: `scheduled-pull.sh` on a Mac (from a NAS share, or from folders with `NAS=""`), `scheduled-pull.ps1` on Windows (from a Linux host over SSH, or from folders with `$SshHost = ""`; `register-task.ps1` starts it every day). Then the source, the target, one line per kind of backup with its check, how many to keep, the time and the message. Linux as the pulling computer: the shell script with a systemd timer. A copy built from both keeps what this block lists under Keep.
 - **Learned:**
   - Unattended runs need access without an approval. An SSH key in a password manager asks every time, so use a separate read-only account or key.
   - macOS: `mount_smbfs` ignores the Keychain. Mounting through `osascript` uses it.
   - macOS: a script started by `launchd` never gets asked for privacy permissions and fails silently. A small wrapper app does get asked.
   - One attempt a day is enough, even after a failure. That lets a NAS with hibernation sleep; without hibernation, retrying is fine.
   - A sleeping laptop may stay awake for only about a minute. Test the run time before adding large files.
-- **Built on:** macOS with a Synology NAS. This cleaned-up copy has run on a Mac with real backups from a folder; its NAS part only with stand-ins. Not tried: Windows, Linux.
+  - A key with `restrict,command="internal-sftp -R"` in front of it in `authorized_keys` got no shell and no forwarding, and could not write or delete even in its own home folder (OpenSSH 9.6 on Ubuntu 24.04). A file the reading user may not open makes the run fail instead of being skipped.
+  - With `UsePAM no` in the host's `sshd_config`, a user created without a password counts as locked and its key is refused.
+  - A full read with `tar -tf` works for a zip only with bsdtar, which the `tar.exe` of Windows is. GNU tar on Linux does not read zip files.
+- **Built on:** macOS with a Synology NAS. The cleaned-up shell script has run on a Mac with real backups from a folder; its NAS part only with stand-ins. The PowerShell script is new and has run under PowerShell 7 on Linux only: from folders, and from a real OpenSSH server with a read-only key. Not tried: the PowerShell script on Windows, its scheduled task and its message on the desktop; a Linux computer that pulls.
 
 #### Checking a backup file
 

@@ -216,7 +216,7 @@ Accepted risks, stated so you can decide:
 
 ## Tested
 
-Tested with beta.2 and again with beta.3 and beta.4 on Linux, macOS and Windows. In this release (beta.5) only note text and two messages of `audit.sh` changed; the notes, the renderer, the command boxes and the audit were tested again on Linux, and the build with its self-test and the boxes that clean up at the end on macOS:
+Tested with beta.2 and again with beta.3 and beta.4 on Linux, macOS and Windows. In beta.5 only note text and two messages of `audit.sh` changed. In this release (beta.6) note text changed again and one example was added, a scheduled backup pull for Windows; the notes, the renderer, the command boxes, the audit and the examples were tested again on Linux:
 
 - Renderers on Linux, macOS (bash 3.2) and Windows PowerShell 5.1, with identical output
 - `setup-base.sh`, `audit.sh`, the backup checks, the UniFi export and the Claude Desktop config tools against mock systems with stubbed tools and planted secrets that must never appear in the output
@@ -258,8 +258,10 @@ Not tested yet:
 - The beta.3 and beta.4 changes to `docs` mode: the runbooks, the examples, the offer at the end
 - Adapting a kit file to another system by an owner's Claude
 - The new rules for routine work. The first update by an owner's Claude, with the rules of beta.3 (Pi-hole on a Raspberry Pi 4 the kit had not set up), worked but took about an hour instead of a few minutes; the new rules are the answer to that
+- The beta.6 changes to the start, all of them wording for Claude: the first question, the overview for someone who is only looking, and single parts that start with the part. One dry run by a Claude that only read the kit led to them; no owner has used them
+- The scheduled backup pull for Windows on Windows: `scheduled-pull.ps1` has run under PowerShell 7 on Linux, from folders and from a real OpenSSH server with a read-only key, but not under Windows PowerShell 5.1, and neither its scheduled task nor its message on the desktop has run at all
 - The beta.5 changes, all of them wording for Claude: the short run for single parts, adapting a kit file without the research round, the two changed audit messages on a host that is not a Raspberry Pi, a fixed address on the Pi for a router without reservations, the changed prompt for existing setups
-- The new examples as they are in the kit: the originals run in the maintainer's home, but the cleaned-up copies have only been tested in parts (the scheduled pull ran on a Mac with real backups from a folder, its NAS part only with stand-ins; of the alerts only the templates)
+- The new examples as they are in the kit: the originals run in the maintainer's home, but the cleaned-up copies have only been tested in parts (the scheduled pull for the Mac ran on a Mac with real backups from a folder, its NAS part only with stand-ins; of the alerts only the templates)
 
 If you hit one of these, your feedback is especially useful.
 
