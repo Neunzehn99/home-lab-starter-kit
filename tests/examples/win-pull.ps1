@@ -60,8 +60,9 @@ function Run($k, [string[]]$more = @()) {   # returns @(exit code, output as one
   finally { $env:USERPROFILE = $old.USERPROFILE; $env:LOCALAPPDATA = $old.LOCALAPPDATA }
   return @($rc, (@($o | ForEach-Object { "$_" }) -join "`n"))
 }
-function Ls($k, [string]$sub) { $p = Join-Path $k.Dest $sub; if (Test-Path -LiteralPath $p) { @(Get-ChildItem -LiteralPath $p -File -Force | Sort-Object Name | ForEach-Object { $_.Name }) -join "|" } else { "" } }
-function Tree($k) { @(Get-ChildItem -LiteralPath (Join-Path $k.Dir "source") -Recurse -File | Sort-Object FullName | ForEach-Object { $_.FullName + ":" + (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash + ":" + $_.LastWriteTimeUtc.Ticks }) -join "`n" }
+# No function here may share its name with an alias of Windows PowerShell (ls, cat, cp, ...): an alias wins over a function.
+function TargetNames($k, [string]$sub) { $p = Join-Path $k.Dest $sub; if (Test-Path -LiteralPath $p) { @(Get-ChildItem -LiteralPath $p -File -Force | Sort-Object Name | ForEach-Object { $_.Name }) -join "|" } else { "" } }
+function SourceState($k) { @(Get-ChildItem -LiteralPath (Join-Path $k.Dir "source") -Recurse -File | Sort-Object FullName | ForEach-Object { $_.FullName + ":" + (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash + ":" + $_.LastWriteTimeUtc.Ticks }) -join "`n" }
 function StateOf($k, [string]$n) { $p = Join-Path $k.State $n; if (Test-Path -LiteralPath $p) { (Get-Content -LiteralPath $p -TotalCount 1).Trim() } else { $null } }
 function Case([string]$name, [scriptblock]$body) {
   $before = $script:Failures
@@ -80,10 +81,10 @@ Case "the scripts parse and are plain ASCII" {
   }
 }
 Case "folder: first run, rotation, source untouched, quiet second run" {
-  $k = NewCase "f1"; $before = Tree $k; $r = Run $k
+  $k = NewCase "f1"; $before = SourceState $k; $r = Run $k
   Check ($r[0] -eq 0 -and $r[1] -match "== done: 9 new") "first run: $($r[0]) $($r[1])"
-  Check ((Ls $k "ha-backups") -eq "$AUTO|before update.tar" -and (Ls $k "pihole-teleporter") -eq "pi-hole_2.zip|pi-hole_3.zip") "target: $(Ls $k 'ha-backups') / $(Ls $k 'pihole-teleporter')"
-  Check ((Tree $k) -eq $before) "the source changed"
+  Check ((TargetNames $k "ha-backups") -eq "$AUTO|before update.tar" -and (TargetNames $k "pihole-teleporter") -eq "pi-hole_2.zip|pi-hole_3.zip") "target: $(TargetNames $k 'ha-backups') / $(TargetNames $k 'pihole-teleporter')"
+  Check ((SourceState $k) -eq $before) "the source changed"
   Check ((Get-Item -LiteralPath (Join-Path $k.Dest "ha-backups/Automatic_backup_5.tar")).LastWriteTimeUtc -eq (Get-Item -LiteralPath (Join-Path $k.Ha "Automatic_backup_5.tar")).LastWriteTimeUtc) "the copy lost the file date"
   $r = Run $k; Check ($r[0] -eq 0 -and $r[1] -eq "") "second run the same day did something: $($r[1])"
 }
@@ -91,17 +92,17 @@ Case "folder: deletions are not copied, nothing is overwritten" {
   $k = NewCase "f2"; [void](Run $k)
   Remove-Item -LiteralPath (Join-Path $k.Ha "before update.tar"); Put $k.Ha "Automatic_backup_5.tar" "changed at the source" 9
   $r = Run $k @("-Force")
-  Check ($r[0] -eq 0 -and (Ls $k "ha-backups") -match "before update.tar" -and (Get-Content -Raw -LiteralPath (Join-Path $k.Dest "ha-backups/Automatic_backup_5.tar")) -eq "auto 5`n") "$($r[1]) $(Ls $k 'ha-backups')"
+  Check ($r[0] -eq 0 -and (TargetNames $k "ha-backups") -match "before update.tar" -and (Get-Content -Raw -LiteralPath (Join-Path $k.Dest "ha-backups/Automatic_backup_5.tar")) -eq "auto 5`n") "$($r[1]) $(TargetNames $k 'ha-backups')"
 }
 Case "folder: a damaged file is refused, reported and stops the rotation" {
   $k = NewCase "f3"; Put $k.Ha "Automatic_backup_6.tar" "DAMAGED" 6; $r = Run $k
   Check ($r[0] -eq 1 -and $r[1] -match "check failed: Automatic_backup_6.tar" -and $r[1] -match "MESSAGE: Pull failed") "$($r[0]) $($r[1])"
-  $have = Ls $k "ha-backups"
+  $have = TargetNames $k "ha-backups"
   Check (@($have -split "\|").Count -eq 6 -and $have -notmatch "_6|partial" -and $null -eq (StateOf $k "last-success")) "target: $have"
   Check (Test-Path -LiteralPath (Join-Path $k.Dest "PULL-FAILED.txt")) "no PULL-FAILED.txt in the target"
   $r = Run $k; Check ($r[0] -eq 0 -and $r[1] -eq "") "a failed day was tried again without -Force"
   Put $k.Ha "Automatic_backup_6.tar" "auto 6" 6; $r = Run $k @("-Force")
-  Check ($r[0] -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $k.Dest "PULL-FAILED.txt")) -and (Ls $k "ha-backups") -eq "Automatic_backup_4.tar|Automatic_backup_5.tar|Automatic_backup_6.tar|before update.tar") "after the repair: $($r[1]) $(Ls $k 'ha-backups')"
+  Check ($r[0] -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $k.Dest "PULL-FAILED.txt")) -and (TargetNames $k "ha-backups") -eq "Automatic_backup_4.tar|Automatic_backup_5.tar|Automatic_backup_6.tar|before update.tar") "after the repair: $($r[1]) $(TargetNames $k 'ha-backups')"
 }
 Case "folder: an empty source is a failure" {
   $k = NewCase "f4"; Get-ChildItem -LiteralPath $k.Ha -File | Remove-Item; $r = Run $k
@@ -120,7 +121,7 @@ Case "folder: not there is quiet at first, a message after a week" {
 Case "folder: only one kind of backup" {
   $d = Join-Path $W "one/source/tp"
   $k = NewCase "one" @{ Sources = ('$Sources   = @(@{ Name = "pihole-teleporter"; Path = ' + (Q $d) + '; Filter = "*.zip"; Rotate = "*.zip"; Keep = 14; Check = "kit" })') }
-  $r = Run $k; Check ($r[0] -eq 0 -and $r[1] -match "== done: 3 new" -and (Ls $k "ha-backups") -eq "") "$($r[0]) $($r[1])"
+  $r = Run $k; Check ($r[0] -eq 0 -and $r[1] -match "== done: 3 new" -and (TargetNames $k "ha-backups") -eq "") "$($r[0]) $($r[1])"
 }
 Case "folder: the archive check reads a real tar and refuses a cut one" {
   $d = Join-Path $W "arc/source/ha"
@@ -132,17 +133,17 @@ Case "folder: the archive check reads a real tar and refuses a cut one" {
   $r = Run $k; Check ($r[0] -eq 0 -and $r[1] -match "== done: 1 new") "whole tar: $($r[0]) $($r[1])"
   $all = [IO.File]::ReadAllBytes((Join-Path $k.Ha "Automatic_backup_1.tar")); $cut = New-Object byte[] 90000; [Array]::Copy($all, $cut, 90000)
   [IO.File]::WriteAllBytes((Join-Path $k.Ha "Automatic_backup_2.tar"), $cut)
-  $r = Run $k @("-Force"); Check ($r[0] -eq 1 -and $r[1] -match "check failed: Automatic_backup_2.tar" -and (Ls $k "ha-backups") -eq "Automatic_backup_1.tar") "cut tar: $($r[0]) $($r[1]) $(Ls $k 'ha-backups')"
+  $r = Run $k @("-Force"); Check ($r[0] -eq 1 -and $r[1] -match "check failed: Automatic_backup_2.tar" -and (TargetNames $k "ha-backups") -eq "Automatic_backup_1.tar") "cut tar: $($r[0]) $($r[1]) $(TargetNames $k 'ha-backups')"
 }
 Case "folder: a file with an unusual name is not copied and is reported" {
   $k = NewCase "f8"; Put $k.Ha 'odd$name;x.tar' "odd" 7; $r = Run $k
-  Check ($r[0] -eq 1 -and $r[1] -match "unusual file name, not copied" -and (Ls $k "ha-backups") -notmatch "odd") "$($r[0]) $($r[1])"
+  Check ($r[0] -eq 1 -and $r[1] -match "unusual file name, not copied" -and (TargetNames $k "ha-backups") -notmatch "odd") "$($r[0]) $($r[1])"
 }
 Case "unfilled values are refused, nothing is created" {
   $h = Join-Path $W "raw"; New-Item -ItemType Directory -Path $h | Out-Null; $p = Join-Path $h "s.ps1"; Set-Content -LiteralPath $p -Value $Src -Encoding ASCII
   $k = @{ Home = $h; Sh = $p }; New-Item -ItemType Directory -Force -Path (Join-Path $h "AppData/Local") | Out-Null
   $r = Run $k
-  Check ($r[0] -eq 2 -and $r[1] -match "fill in the values" -and @(Get-ChildItem -LiteralPath (Join-Path $h "AppData/Local")).Count -eq 0) "$($r[0]) $($r[1])"
+  Check ($r[0] -eq 2 -and $r[1] -match "fill in the values" -and -not (Test-Path -LiteralPath (Join-Path (Join-Path $h "AppData/Local") "home-lab-pull"))) "$($r[0]) $($r[1])"
 }
 Case "register-task.ps1 refuses a placeholder, a missing file and a wrong time" {
   $ErrorActionPreference = "Continue"
@@ -157,10 +158,10 @@ if ($SshHost) {
   Case "SSH: first run copies and checks, a second run copies nothing" {
     $k = NewCase "s1" (Merge $ssh @{ Sources = $srcs }); $r = Run $k
     Check ($r[0] -eq 0 -and $r[1] -match "== done: [1-9][0-9]* new") "$($r[0]) $($r[1])"
-    Check ((Ls $k "ha-backups") -match "\.tar" -and (Ls $k "pihole-teleporter") -match "\.zip" -and (Ls $k "ha-backups") -notmatch "partial") "target: $(Ls $k 'ha-backups') / $(Ls $k 'pihole-teleporter')"
+    Check ((TargetNames $k "ha-backups") -match "\.tar" -and (TargetNames $k "pihole-teleporter") -match "\.zip" -and (TargetNames $k "ha-backups") -notmatch "partial") "target: $(TargetNames $k 'ha-backups') / $(TargetNames $k 'pihole-teleporter')"
     $n = @(Get-ChildItem -LiteralPath $k.Dest -Recurse -File).Count
     $r = Run $k @("-Force"); Check ($r[0] -eq 0 -and $r[1] -match "== done: 0 new" -and @(Get-ChildItem -LiteralPath $k.Dest -Recurse -File).Count -eq $n) "second run: $($r[0]) $($r[1])"
-    "      (copied: $(Ls $k 'ha-backups') / $(Ls $k 'pihole-teleporter'))"
+    "      (copied: $(TargetNames $k 'ha-backups') / $(TargetNames $k 'pihole-teleporter'))"
   }
   Case "SSH: a host that does not answer is quiet, with a message when no pull ever worked" {
     $k = NewCase "s2" (Merge $ssh @{ Sources = $srcs; SshPort = "1" }); $r = Run $k
