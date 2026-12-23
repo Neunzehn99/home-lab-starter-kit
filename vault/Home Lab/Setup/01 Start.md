@@ -9,7 +9,7 @@ Check the kit, learn about the PC and the home, decide together what to set up a
 
 This note has no `{{…}}` placeholders on purpose: it runs before rendering. Its boxes contain the marker `<vault path>` instead: replace it with the vault's full path from 1.1 (exactly, including capitals and spaces, with forward slashes also on Windows) before giving the box. Do not write to [[Setup/Progress]] before step 1.2 has passed (the check covers that note too).
 
-**Windows or Mac:** the admin computer is either a Windows 10/11 PC or an Apple Silicon Mac. Steps that differ have a **Windows** box (PowerShell) and a **macOS** box (Terminal, zsh); use the one for this computer. Until step 1.3 has shown which it is, ask.
+**Windows or Mac:** the tested admin computers are a Windows 10/11 PC and an Apple Silicon Mac. Steps that differ have a **Windows** box (PowerShell) and a **macOS** box (Terminal, zsh); use the one for this computer. Until step 1.3 has shown which it is, ask.
 
 ## 1.0 Before the first step
 
@@ -119,7 +119,7 @@ echo "User: $USER"; echo "Admin: $(dseditgroup -o checkmember -m "$USER" admin |
 
 - **Expect and use:**
   - Which system it is: record `PC_OS` (`windows` or `macos`) and the user folder name (`PC_USER`: `User` on Windows, `$USER` on the Mac).
-  - Mac: the chip must be `arm64` (Apple Silicon); an Intel Mac is not supported (stop, see [[Setup/Hardware]]). `Admin: yes` is normal now. `FileVault` is handled in Phase 12.
+  - Mac: `arm64` is Apple Silicon, the tested case. On an Intel Mac (`x86_64`) docs mode goes on unchanged; for a new or adopt setup see [[Setup/Hardware#No prepared path: decide with the owner]] and decide with the owner before 1.4d. `Admin: yes` is normal now. `FileVault` is handled in Phase 12.
   - `Gateway` is usually the router (for example `192.168.178.1` on a FRITZ!Box, `192.168.1.1` or `192.168.0.1` on many others); `IPv4` and `Prefix` give the home network (`/24` = 255.255.255.0) and the PC's current address.
   - `IsAdmin True` is normal now; Phase 12 changes it. `Account` shows whether it's a Microsoft account (`MicrosoftAccount\...` later in Phase 12) or a local one.
   - `Edition`: Home or Pro (Phase 12 differs slightly).
@@ -302,7 +302,7 @@ Write `Transfer/site.conf` in the vault from `Kit/source/site.conf.example` (rea
 Compare the hardware from 1.5 with [[Setup/Hardware]] (adopt: also the board and boot disk from the audit; Hardware lists what adopt supports):
 - **Tested:** say so; nothing changes.
 - **Supported through detection:** tell the user this is a first run on that hardware: Phase 5 takes longer, and some steps are decided only after the detection. Record it under Deviations.
-- **Stop and ask for help:** say so clearly and don't continue past Phase 3 until it's resolved.
+- **No prepared path:** say so clearly, agree with the owner how to go on as [[Setup/Hardware]] says for that line, and record it under Deviations. Don't continue past Phase 3 until that is settled.
 - **Raspberry Pi 3 with `MODE=new`:** allowed only with `MODULES` that hold neither `ha` nor `claude-ha` (1.4d), an A1 or A2 SD card and the official supply; with `ha` it is a stop. Check `MODULES` in `site.conf` now and refuse to render otherwise: the renderer does not know the board.
 
 ## 1.8 Render the kit
