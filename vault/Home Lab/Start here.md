@@ -21,7 +21,7 @@ The notes belong to you, not to Claude. They are Markdown files in Obsidian: you
 
 | Mode | For | What happens |
 |---|---|---|
-| New | A new Raspberry Pi 4 or 5 (a Raspberry Pi 3 only as a Pi-hole host, [[Setup/Hardware]]) | Full setup from a blank SSD or card |
+| New | A new Raspberry Pi 4 or 5 (a Raspberry Pi 3 is recommended only as a Pi-hole host, [[Setup/Hardware]]) | Full setup from a blank SSD or card |
 | Adopt | A Pi that already runs Pi-hole or Home Assistant | Read-only audit, backups first, then changes one confirmed item at a time, or a clean rebuild |
 | Docs | Any existing home lab | Read only: Claude documents what is there and records findings as open tasks. Nothing changes. Also the way in for single parts of the kit on a setup that exists: a short run for the hosts they touch, then the parts |
 

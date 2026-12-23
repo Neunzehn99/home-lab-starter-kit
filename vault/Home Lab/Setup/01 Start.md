@@ -248,7 +248,7 @@ Every other DECIDE finding is decided later at its own step (1.5 or [[Setup/04A 
 
 Always part of `MODE=new` and `MODE=adopt`, explain them briefly: `vault` (these notes), `admin` (1Password, SSH keys and Claude Desktop on the admin computer), `pi-base` (the Pi's system, hardening and fixed addresses) and `harden-pc` (Phase 12: the everyday account becomes a standard user). `harden-pc` is not optional, because the admin computer holds the only access path to the home lab ([[Decisions]]).
 
-**Raspberry Pi 3 (new setup):** a Pi 3 with 1GB is accepted for `MODE=new` only as a Pi-hole host ([[Setup/Hardware]]). If the board is a Pi 3 (ask now if it is not known yet; 1.7 checks it again), don't offer `ha` and `claude-ha`, and refuse them if the user asks: say why (Home Assistant alone took about half of the memory in the kit's test run) and that a Pi 4 or 5 is the way to Home Assistant. `reports` and `backups` stay available.
+**Raspberry Pi 3 (new setup):** a Pi 3 with 1GB is accepted for `MODE=new` only as a Pi-hole host ([[Setup/Hardware]]). If the board is a Pi 3 (ask now if it is not known yet; 1.7 checks it again), don't offer `ha` and `claude-ha` by yourself. If the user asks for them, advise against it: say why (Home Assistant alone took about half of the memory in the kit's test run) and that a Pi 4 or 5 is the better way to Home Assistant. A user who still wants it decides: record the waiver, with the reason, under Agreed for this setup in [[Setup/Progress]]. `reports` and `backups` stay available.
 
 **Adopt, this kit version:** an adopted Pi-hole container must be named `pihole`, and an adopted Home Assistant whose config folder is not `/home/<PI_USER>/stacks/homeassistant/config` can't be combined with `reports` or `backups` yet (their scripts still use the kit's names; the renderer refuses it). Tell the user before asking about those two modules, and offer them without that container or later.
 
@@ -304,7 +304,7 @@ Compare the hardware from 1.5 with [[Setup/Hardware]] (adopt: also the board and
 - **Tested:** say so; nothing changes.
 - **Supported through detection:** tell the user this is a first run on that hardware: Phase 5 takes longer, and some steps are decided only after the detection. Record it under Deviations.
 - **No prepared path:** say so clearly, agree with the owner how to go on as [[Setup/Hardware]] says for that line, and record it under Deviations. Don't continue past Phase 3 until that is settled.
-- **Raspberry Pi 3 with `MODE=new`:** allowed only with `MODULES` that hold neither `ha` nor `claude-ha` (1.4d), an A1 or A2 SD card and the official supply; with `ha` it is a stop. Check `MODULES` in `site.conf` now and refuse to render otherwise: the renderer does not know the board.
+- **Raspberry Pi 3 with `MODE=new`:** recommended with `MODULES` that hold neither `ha` nor `claude-ha` (1.4d), and only with an A1 or A2 SD card and the official supply. Check `MODULES` in `site.conf` now: with `ha` or `claude-ha`, render only when the owner's waiver from 1.4d is recorded under Agreed for this setup. The renderer does not know the board.
 
 ## 1.8 Render the kit
 

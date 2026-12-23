@@ -670,7 +670,7 @@ need("Home Assistant", "carries an `instructions` block written for the AI clien
 # Pi 3 board entry
 need("Setup/Hardware", "| Raspberry Pi 3 Model B (1GB, 64-bit OS) as a new setup (`MODE=new`) |", "official 5.1V 2.5A micro-USB supply", "A1 or A2 SD card", "- A Raspberry Pi 3 as a new setup (`MODE=new`) with Home Assistant",
      "Not a stop: the Raspberry Pi 3 as a Pi-hole host", "## Measured: 1GB of memory", "about 0.5 GB (485 MiB)", "`/proc/pressure` is missing", "never PSI")
-need("Setup/01 Start", "**Raspberry Pi 3 (new setup):**", "refuse them if the user asks", "- **Raspberry Pi 3 with `MODE=new`:**")
+need("Setup/01 Start", "**Raspberry Pi 3 (new setup):**", "advise against it: say why", "- **Raspberry Pi 3 with `MODE=new`:**")
 for f in ("stacks/host/check-base.sh", "stacks/host/pi-report"):
     if "/proc/pressure" in open(os.path.join(kit, f)).read():
         bad.append("%s: reads /proc/pressure (missing on Raspberry Pi kernels)" % f)

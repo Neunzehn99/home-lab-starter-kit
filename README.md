@@ -47,7 +47,7 @@ Out of the box, nothing is reachable from the internet and there's no remote acc
 
 | Mode | For | What happens |
 |---|---|---|
-| `new` | A new Raspberry Pi 4 or 5 (a Raspberry Pi 3 with 1GB only as a Pi-hole host, without Home Assistant) | Full setup from a blank SSD or card, about 7 hours |
+| `new` | A new Raspberry Pi 4 or 5 (a Raspberry Pi 3 with 1GB is recommended only as a Pi-hole host, without Home Assistant) | Full setup from a blank SSD or card, about 7 hours |
 | `adopt` | A Raspberry Pi that already runs Pi-hole or Home Assistant | Read-only audit first, backups off the Pi, then changes one confirmed item at a time, or a clean rebuild with a restore |
 | `docs` | Any existing home lab | Read only: Claude documents hosts, network and services in your vault and records findings as open tasks. Nothing is changed |
 
@@ -82,7 +82,7 @@ You can stop using Claude, or AI altogether, the day after the setup and lose no
 
 ## Requirements
 
-- Raspberry Pi 4 or 5 with Raspberry Pi OS Lite 64-bit (Trixie), booting from an SSD on a USB adapter or NVMe (other adapters work after a detection step; untested adapters need an explicit confirmation). A Raspberry Pi 3 (1GB) is accepted for a new setup only as a Pi-hole host without Home Assistant, from an A1 or A2 SD card with the official power supply
+- Raspberry Pi 4 or 5 with Raspberry Pi OS Lite 64-bit (Trixie), booting from an SSD on a USB adapter or NVMe (other adapters work after a detection step; untested adapters need an explicit confirmation). A Raspberry Pi 3 (1GB) is recommended for a new setup only as a Pi-hole host without Home Assistant (Claude advises against Home Assistant there and shows the measurements; the decision is yours), from an A1 or A2 SD card with the official power supply
 - A router with DHCP reservations and a setting for the DNS server it hands out. Every router step states its goal; the menu paths are those of a **FRITZ!Box**, the tested case. With any other router Claude researches the paths in the manufacturer's documentation and works the way you choose: screenshots, your description, or the router's official local API. No such run has been reported yet, so expect the router steps to take longer
 - No prepared path yet: a router that can't hand out a custom DNS server (Pi-hole then serves only the devices you point at it by hand; Pi-hole as the DHCP server is planned), and a router that allows no reservation for the Pi (the Pi then gets a fixed address of its own, which no setup has tried yet). If the router isn't yours to change (a shared household, a landlord's or a locked provider router), the kit leaves it alone apart from that one reservation, and Pi-hole then serves only the devices you point at it by hand
 - Windows 10/11 or an Apple Silicon Mac as the admin computer, with [Obsidian](https://obsidian.md), [Claude Desktop](https://claude.ai/download) and [1Password](https://1password.com) (SSH keys and secrets live there)
