@@ -46,7 +46,7 @@ There are no direct links to single pages: on a FRITZ!Box (FRITZ!OS 8.51, tested
 | 3.2, 3.5, 3.6 | Not done: the `router` module can't be chosen (the renderer refuses it) |
 | 3.3 | Reading only: look up the DHCP pool, change nothing |
 | 3.4 | No new reservation: the admin computer keeps `{{CLIENT_IP}}` through a reservation that already exists, or through a static address on the computer itself |
-| 4.3 (adopt: A.2) | The one change. If the router's owner doesn't allow it either, stop: this kit version has no other way to give the Pi a fixed address |
+| 4.3 (adopt: A.2) | The one change. If the router's owner doesn't allow it either, there is no prepared path: the way forward is a fixed address on the Pi itself, outside the pool and agreed with the router's owner, as 4.3 says |
 | 6.6 | Not done: the router keeps handing out its own DNS server, and only devices whose DNS server is set by hand use Pi-hole (6.7) |
 
 Tick the steps that are not done as `- [-] x.y skipped (ROUTER_CHANGES=no)`. A step that is skipped for two reasons (its module was not chosen, rule 14 of [[Start here]], and `ROUTER_CHANGES=no`) names the module, as rule 14 says; one reason in the tick is enough.
