@@ -115,7 +115,7 @@ scp "<user>@<address>:audit.txt" "<vault path>/Home Lab/Transfer/audit-<host>.tx
 rm -f ~/audit.sh ~/audit.txt
 ```
 
-- **The audit stops early** with `os.haos` (Home Assistant OS) or `os.notdebian` (Alpine, Fedora and other systems): document that host by interview (D.5) and change its row in the Hosts table.
+- **The audit stops early** with `os.haos` (Home Assistant OS) or `os.notdebian` (Alpine, Fedora and other systems): document that host by interview (D.5) and change its row in the Hosts table. For a Linux system the audit cannot read, the owner can instead run that system's own read-only commands for the same sections (users, SSH, ports, firewall, containers, storage; "Looking at a host" in [[Patterns#How to adapt them]]): research them in the distribution's documentation, show each box first, and ask only for names and states, never for file contents.
 - **`run.owner`:** the audit ran as root directly; repeat steps 2 to 4 as the admin user with sudo, so the compose folders are found. Expected, and kept, when the restricted-sudo box above was used: say in the host note that compose folders in the user's home were not searched.
 - **No SSH access** (keyboard and screen only): copy `audit.sh` with a USB stick, run step 2 on the console without `> ~/audit.txt`, and let the user paste the output from `Home Lab Starter Kit audit` to the counts line.
 - **Record** in the Hosts table: audit version and time from the first line, and the counts line.
