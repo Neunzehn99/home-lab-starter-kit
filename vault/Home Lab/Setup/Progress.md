@@ -9,7 +9,7 @@ State of the setup. Claude updates this note after each step, the way the owner 
 
 ## Status
 
-**Setup: incomplete.** Becomes "complete" only when the last check of [[Setup/12 Admin computer hardening]] has passed. Docs mode: "complete (docs)" when D.7 is ticked; Phase 12 is offered there, not required.
+**Setup: incomplete.** Becomes "complete" only when the last check of [[Setup/12 Admin computer hardening]] has passed. Docs mode: "complete (docs)" when D.7 is ticked; Phase 12 is offered there, not required. Single parts: "complete (parts)" after step 1.4a; Phase 12 is offered once the parts run.
 
 | Item | Value |
 |---|---|
@@ -99,6 +99,22 @@ Only if step 1.4 found an existing Pi; otherwise `Path: new Pi` and the rest of 
 | Swapped container (old name, stopped, removal date in Open Tasks) | |
 | Second audit, `Transfer/audit-after.txt`: what changed, findings left | |
 
+## Single parts
+
+Only with `Path: parts` in step 1.4a ([[Setup/01 Start#Single parts: the short way in]]); otherwise this section stays empty.
+
+| Item | Value |
+|---|---|
+| Path: parts (which), date | |
+| Kit notes moved out (D.6 step 1), date | |
+| Docs run offered (taken, later, or no) | |
+
+One row per part, written when it runs.
+
+| Part | Started from (kit file) | The copy lives at | Tested (date, how) | Written down in |
+|---|---|---|---|---|
+| | | | | |
+
 ## Docs mode (notes only)
 
 Only with `Path: docs` in step 1.4a; otherwise this section stays empty.
@@ -127,7 +143,7 @@ Steps of modules that were not chosen in 1.4 are ticked as `- [-] x.y skipped (m
 - [ ] 1.1 Who is here, language
 - [ ] 1.2 Kit hash check
 - [ ] 1.3 PC facts (read-only), pin recorded, filled stub pasted
-- [ ] 1.4a Starting point (adopt: notice given, answer recorded; docs: continue with D)
+- [ ] 1.4a Starting point (adopt: notice given, answer recorded; docs: continue with D; single parts: status `complete (parts)`, then the parts)
 - [ ] 1.4b Audit of the existing Pi (existing Pi only)
 - [ ] 1.4c Path decided (existing Pi only)
 - [ ] 1.4d Modules

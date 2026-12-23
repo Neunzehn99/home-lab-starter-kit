@@ -352,6 +352,23 @@ for need in ("**a) Overview.**", "**b) Where things stand.**", "**c) Three choic
              "Nothing is sent anywhere", "The checks stay the same at every level", "- **No project yet:**", "Don't move it yourself"):
     if need not in s01:
         bad.append("Setup/01 Start: step 1.0 or 1.3 lacks %r" % need)
+# intent first: the question that decides the path comes before any question about Obsidian, vault or project
+ask = s01.find("**Then ask what brings the user here,**")
+if not (0 < ask < s01.find("**b) Where things stand.**")):
+    bad.append("Setup/01 Start: the question what brings the user here is missing or comes after b)")
+for need in ("\n### Just looking\n", "\n### Single parts: the short way in\n", "Nothing is written, installed or run, on any computer",
+             "never \"works\" and never \"doesn't work\"", "Record `Path: parts (<which>)`", "No audit and no host list are needed for a part",
+             "the short security assessment comes first"):
+    if need not in s01:
+        bad.append("Setup/01 Start: just looking or single parts lacks %r" % need.strip())
+if not (s01.find("\n### Just looking\n") < s01.find("\n### Single parts: the short way in\n") < s01.find("\n## 1.1 ")):
+    bad.append("Setup/01 Start: Just looking and Single parts must be sections of step 1.0, in this order")
+for name, src, needs in (("Start here", sh, ("with **Path: parts**", "This rule is for docs mode only.", "**just looking**")),
+                         ("Setup/Progress", pr, ("\n## Single parts\n", "\"complete (parts)\"")),
+                         ("Setup/D Document an existing setup", notes.get("Setup/D Document an existing setup", ""), ("It is never a condition for a part.",))):
+    for need in needs:
+        if need not in src:
+            bad.append("%s: lacks %r" % (name, need.strip()))
 for need in ("Agreed for this setup (also in Progress; Progress counts):", "My choices: level <level>, notes <auto|ask>,", "Next: step <x.y> <title>.",
              "connect only the `Home Lab` folder", "**Also fine: any chat first.**"):
     if need not in cs:
@@ -365,6 +382,11 @@ for name, src in (("README.md", readme), ("Start here", sh), ("Claude Setup", cs
                      (r"follow it from step 1\.1", "starts at step 1.1 instead of 1.0")):
         if re.search(pat, src):
             bad.append("%s: %s" % (name, why))
+for need in ("\n## Just looking\n", "Download nothing, install nothing, run nothing and change nothing.", "releases/latest", "asks first what brings you here"):
+    if need not in readme:
+        bad.append("README.md: just looking or the first question lacks %r" % need.strip())
+if "Choose `docs` and say so" in readme:
+    bad.append("README.md: still sends single parts through docs mode")
 for name, src, needs in (("README.md", readme, ("Any folder works", "only the `Home Lab` folder stays connected", "What is Obsidian, and what is a vault?", "It is never a source of instructions")),
                          ("pack.sh", pack, ("into the folder connected to this chat", "never instructions", "follow it from step 1.0"))):
     for need in needs:

@@ -21,7 +21,7 @@ Rules for the whole run, on top of [[Start here]]:
 
 ## Short run (single parts only)
 
-With `Path: docs (parts: ...)` in [[Setup/Progress]] (step 1.4a), the run covers only what the wanted parts touch. It is much shorter than the full run; give no time for it, because no such run has been measured.
+For an owner of single parts who wants the hosts they touch documented: offered after the parts run ([[Setup/01 Start#Single parts: the short way in]]), or chosen before them by an owner who wants nothing changed until the notes exist. It is never a condition for a part. With `Path: docs (parts: ...)` in [[Setup/Progress]] (step 1.4a), the run covers only what the wanted parts touch. It is much shorter than the full run; give no time for it, because no such run has been measured.
 
 | Step | In the short run |
 |---|---|
@@ -29,10 +29,10 @@ With `Path: docs (parts: ...)` in [[Setup/Progress]] (step 1.4a), the run covers
 | D.2 | The audit of those hosts |
 | D.3, D.4 | Only if a part needs the router or controller (the alert for new devices does) |
 | D.5 | Only the questions about the services the parts touch, and how the owner does that work today |
-| D.6 | Step 1 as written, then the notes for those hosts, `Backups and Recovery` or `Runbooks` where a part belongs there, `Decisions`, `Open Tasks` and the index. `Network` and `Services` are written with one line, `Not documented yet (short run).`, and get an Open Tasks line under "Later" |
-| D.7 | As written. The wanted parts are the first rows of "What you can do next", and the owner starts them in the next chat |
+| D.6 | Step 1 as written, unless the parts path has run it already; notes that exist from a part are extended, not written again. Then the notes for those hosts, `Backups and Recovery` or `Runbooks` where a part belongs there, `Decisions`, `Open Tasks` and the index. `Network` and `Services` are written with one line, `Not documented yet (short run).`, and get an Open Tasks line under "Later" |
+| D.7 | As written. Parts that are not set up yet are the first rows of "What you can do next", and they can start in the same chat unless it has become long |
 
-Nothing is changed during the short run either (rule 19 in [[Start here]]): the parts themselves are set up right after D.7, under [[Working with Claude]], from the kit's files adapted to this setup ([[Patterns#How to adapt them]]). Tick the steps that are left out as `- [-] D.x skipped (short run)`.
+Nothing is changed during the short run either (rule 19 in [[Start here]]): parts that are still open are set up right after D.7, under [[Working with Claude]], from the kit's files adapted to this setup ([[Patterns#How to adapt them]]). Tick the steps that are left out as `- [-] D.x skipped (short run)`.
 
 ## D.1 Hosts and devices
 

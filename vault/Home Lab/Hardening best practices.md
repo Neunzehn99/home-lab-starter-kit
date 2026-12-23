@@ -1,6 +1,6 @@
 ---
 tags: [homelab, hardening, reference]
-kit: 2.0.0-beta.5
+kit: 2.0.0-beta.6
 ---
 
 # Hardening best practices

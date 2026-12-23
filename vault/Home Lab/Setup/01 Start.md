@@ -5,7 +5,7 @@ phase: 1
 
 # 01 Start
 
-Check the kit, learn about the PC and the home, decide together what to set up and how, and render the kit with those values. About 1 hour. In docs mode (notes only, 1.4a) only 1.0 to 1.4a run here, without rendering. Rules: [[Start here]]. Next: [[Setup/02 PC and 1Password]].
+Check the kit, learn about the PC and the home, decide together what to set up and how, and render the kit with those values. About 1 hour. In docs mode (notes only, 1.4a) only 1.0 to 1.4a run here, without rendering. Someone who is only looking stays in 1.0, and single parts of the kit take the short way described there. Rules: [[Start here]]. Next: [[Setup/02 PC and 1Password]].
 
 This note has no `{{…}}` placeholders on purpose: it runs before rendering. Its boxes contain the marker `<vault path>` instead: replace it with the vault's full path from 1.1 (exactly, including capitals and spaces, with forward slashes also on Windows) before giving the box. Do not write to [[Setup/Progress]] before step 1.2 has passed (the check covers that note too).
 
@@ -13,9 +13,21 @@ This note has no `{{…}}` placeholders on purpose: it runs before rendering. It
 
 ## 1.0 Before the first step
 
-Four parts in this order, each in a message of its own: overview, where things stand, three choices, terminal tip. Nothing is written to the vault here, because 1.2 has not run yet: keep the answers in the chat and record them in the **Then** of 1.2. If the chat has to change before 1.2 (another folder, a new project), give the kickstart prompt of rule 12 with the answers so far and the line "Progress is not written yet".
+Start with the overview and the one question at its end: what brings the user here. The answer decides how much of the rest is needed, so it comes before any question about Obsidian, a vault or a project. For a new Pi, a Pi to take over and docs mode the other three parts follow in this order, each in a message of its own: where things stand, three choices, terminal tip. Nothing is written to the vault here, because 1.2 has not run yet: keep the answers in the chat and record them in the **Then** of 1.2. If the chat has to change before 1.2 (another folder, a new project), give the kickstart prompt of rule 12 with the answers so far and the line "Progress is not written yet".
 
-**a) Overview.** Before any question, give a short overview in your own words (at most two short paragraphs, no table): the purpose from "Why this kit exists" in [[Start here]], the three modes, the rules and why they exist, and that the kit is a starting point. Then what the run looks like: the phases for the mode the user has in mind (with times only at level `beginner`, as rule 10 of [[Start here]] says; before the level is known, give none), one step per message, Progress keeps the state so the user can stop at any phase boundary. Ask whether there are questions before going on.
+**a) Overview.** Before any question, give a short overview in your own words (at most two short paragraphs, no table): the purpose from "Why this kit exists" in [[Start here]], the three modes, the rules and why they exist, and that the kit is a starting point. Then what the run looks like: the phases for the mode the user has in mind (with times only at level `beginner`, as rule 10 of [[Start here]] says; before the level is known, give none), one step per message, Progress keeps the state so the user can stop at any phase boundary.
+
+**Then ask what brings the user here,** as one question with these five answers. If the kickstart prompt or the first message has said it already, confirm it in one line and don't ask:
+
+| Answer | What 1.0 still needs | Then |
+|---|---|---|
+| Just looking: what does the kit have, and would it fit my setup? | Nothing of b, c and d | [[#Just looking]] below. Nothing is installed, written or run |
+| One or a few parts for a setup that exists (for example the backup pull or the alerts) | Only what [[#Single parts: the short way in]] below lists | The hash check, the pin, then the part itself |
+| Notes for a setup that exists (docs mode) | b, c, d | 1.1 to 1.4a, then [[Setup/D Document an existing setup]] |
+| Take over a Pi that already runs | b, c, d | 1.1 onwards |
+| A new Pi from scratch | b, c, d | 1.1 onwards |
+
+Someone who is not sure is looking: take the first row. The answer can change at any time, and a later one counts. Step 1.4a records it and does not ask it again.
 
 **b) Where things stand.** The kit may have been unpacked into any folder. Find out, one question at a time, skipping what this chat already shows. What the kickstart prompt or the user's first message has answered already (here and in c and d) is confirmed in one line, not asked again:
 
@@ -70,6 +82,46 @@ source ~/.zshrc; type cls
 - **Expect:** `cls is an alias for clear && printf "\e[3J"`
 
 Then ask whether to begin, and go to 1.1.
+
+### Just looking
+
+For someone who wants to know what the kit has before deciding anything. Nothing is written, installed or run, on any computer, and none of b, c and d is asked. This is a conversation, not a step of a setup.
+
+1. **Ask about the setup,** at most five things in one numbered message, leaving out what the user has said already: what runs today and on what (hosts and their systems), the router or controller, the computer the user works from, whether Home Assistant runs somewhere, and what bothers them or what they hoped to find here.
+2. **Answer with one table** built from [[Patterns#What the kit ships]] and the blocks under [[Patterns#How to adapt them]]. Only the rows that could matter for this setup, the most useful first:
+
+   | Part | What it does | On your setup | Has run on | What it needs from you |
+   |---|---|---|---|---|
+
+   **On your setup** is one of three: fits as it is, needs adapting (say what, from the block's Adapt line), or no prepared path (say what is missing). **Has run on** is the block's Built on line. Anywhere else the part is untried: say "untried on your hardware", never "works" and never "doesn't work". Add in two lines what the three modes would do for this setup, and say plainly what the user asked about that the kit has nothing for.
+3. **No times** beyond the ones the notes state, and no promise about hardware nobody has tried.
+4. **Then one question:** start one of these parts, document the setup, take over or set up a Pi, or stop here. Stopping is a fine answer. Nothing has to be undone; the unpacked folder and the zip are the user's to keep or to move to the Recycle Bin or Trash.
+5. **If the user goes on,** continue with the row of the table in a) that fits the new answer. What was said here is not asked again.
+
+### Single parts: the short way in
+
+For an owner who wants one or a few of the kit's parts on a setup that exists, on any hardware. The part is the goal, so nothing comes before it except what protects the owner: the hash check and the pinned rules. Hosts are not documented first; what the part touches is written down when it works, and the docs run is offered afterwards.
+
+| Step | For single parts |
+|---|---|
+| 1.0 b | Two things only: which folder is connected (it holds `Home Lab`; any folder works, and it does not have to be an Obsidian vault: say once what Obsidian is and that the notes are plain text files either way), and whether this chat is in a Claude project |
+| 1.0 c | No questions. Say in one line that explanations start at `beginner` and that a feedback list for the kit is kept in the vault and never sent anywhere, and that either changes on a word from the user. **Note writes** is not asked: the few entries in [[Setup/Progress]] up to 1.4a are written as they come and reported in one line each, and after 1.4a every note is proposed first and written after the OK |
+| 1.0 d | One line: the terminal tip is there if wanted |
+| 1.1 | Only the full path of the folder that holds `Home Lab`, and the language if the chat has not shown it. The owner is the user |
+| 1.2 | As written |
+| 1.3 | Without the PC facts box: ask whether the computer runs Windows or macOS, if the chat has not shown it. **Then: pin the rules** and **No project yet** as written: the rules are what stays after the part |
+| 1.4a | Not asked again. Record `Path: parts (<which>)` and the date in [[Setup/Progress]] (Single parts) and tick 1.4b to 1.8 as `- [-] x.y skipped (single parts)` |
+
+**After 1.4a** the setup run is over: set the status in [[Setup/Progress]] to `complete (parts)`, record **Note writes: ended** and write the handover. From here [[Working with Claude]] leads, as after any setup. Rule 19 of [[Start here]] does not apply, because this is not docs mode: a part changes something, with the owner's OK for each change. Rule 7 does not apply either: it is for kit files of a kit-built Pi. An adapted copy follows [[Working with Claude#New projects: look for existing work first]]: the copy, what changed, what is untested, the OK, one line for [[Decisions]]. Phase 12 is offered at the end, not required, as in docs mode.
+
+Then the parts, one at a time, in the same chat unless it has become long:
+
+1. **Read the part's block** under [[Patterns#How to adapt them]] and its file under `Kit/source/`. Tell the owner in a few lines what it does, what stays whatever the setup (Keep), where it has run (Built on) and that it is untried anywhere else.
+2. **Ask only what the copy needs.** The block's Adapt line is the list. Start with how the owner does this today, then the values, numbered in one message so they can be answered by number. A fact about a host comes from the owner, or from one read-only command the owner runs and pastes (say what it prints; nothing that shows a secret or a file's contents). No audit and no host list are needed for a part.
+3. **Write the copy** as [[Working with Claude#New projects: look for existing work first]] says. A copy built from two originals keeps what both blocks list under Keep. When the part needs a new login or key, or anything else that opens a way in or out, the short security assessment comes first.
+4. **The owner installs it and runs the test** that the block or the file's own comments name. Check the resulting state, not a success message.
+5. **Write it down,** each note shown first and written after the OK. Before the first one, the box of step 1 in [[Setup/D Document an existing setup#D.6 Write the notes]] moves the kit's notes for a new Pi out of the folder. Then: the note the part belongs in (`Backups and Recovery` for a backup, `Runbooks` for something that is run, a host note only if the owner wants one), from its template in `Templates/`, holding only what was set up; one line in [[Decisions]]; in [[Open Tasks]] one line under "Later" that the rest of the home lab is not documented; a row in [[Kit Feedback]] for the adapted file. Record the part in [[Setup/Progress]] (Single parts).
+6. **When the wanted parts run, offer once, in one sentence each:** the short docs run for the hosts the parts touch ([[Setup/D Document an existing setup#Short run (single parts only)]]) or the full one, and hardening of the admin computer ([[Hardening best practices]], C1 to C13). Nothing has to happen now.
 
 ## 1.1 Who is here
 
@@ -136,11 +188,11 @@ Four parts in order: a) the starting point, b) the audit (existing Pi only), c) 
 
 ### 1.4a Starting point
 
-Ask: a new Pi set up from scratch, an existing Pi to take over, only notes for a setup that already exists, or only single parts of the kit for a setup that already exists (for example the backup pull or the alerts). Default `new`.
+Step 1.0 a has asked what brings the user here: record that answer here and don't ask again. Only if it is still open (a chat that started at 1.1 with an older prompt): a new Pi set up from scratch, an existing Pi to take over, only notes for a setup that already exists, or only single parts of the kit for a setup that already exists (for example the backup pull or the alerts). Default `new`.
 
 - **New Pi:** `MODE=new`; go to 1.4d.
 - **Notes only (docs mode):** the existing setup is documented and nothing is changed: no `site.conf`, no rendering, no modules. Explain what it gives (notes for every host, the network, services and backups, with the risks the read-only checks find listed as open tasks) and what it doesn't (no Claude access to Home Assistant or the hosts during the run, and no hardening during the run: both can follow right after it, on any hardware, from the kit's files adapted to this setup, [[Patterns]] and [[Hardening best practices]]). Record `Path: docs` and the date in [[Setup/Progress]] (Docs mode), tick 1.4b to 1.8 as `- [-] x.y skipped (docs mode)`, and continue with [[Setup/D Document an existing setup]].
-- **Single parts only:** the owner wants one or a few of the kit's parts on a setup that exists, on any hardware, and not the whole documentation. That is docs mode in its short form. Say what it leaves out (the other hosts and the network stay undocumented, so risks there are not found) and that the full run can follow at any time. Record `Path: docs (parts: <which>)` and the date in [[Setup/Progress]] (Docs mode), tick 1.4b to 1.8 as `- [-] x.y skipped (docs mode)`, and continue with [[Setup/D Document an existing setup#Short run (single parts only)]].
+- **Single parts only:** the owner wants one or a few of the kit's parts on a setup that exists, on any hardware, and not the documentation of the whole home lab. Follow [[#Single parts: the short way in]] in step 1.0: record `Path: parts (<which>)`, and the part itself comes next. Say once what this leaves out (no host and no network is documented, so risks there are not found) and that a docs run can follow at any time. An owner who wants the touched hosts documented before anything changes gets the short run instead: `Path: docs (parts: <which>)`, then [[Setup/D Document an existing setup#Short run (single parts only)]].
 - **Existing Pi:** ask what runs on it (Pi-hole, Home Assistant, anything else the user knows of) and its address. If Home Assistant runs there, the user reads its installation type: Settings → System → Repairs → ⋮ (top right) → **System information** → `Installation Type`. **Home Assistant OS** has no Raspberry Pi OS to audit: skip 1.4b and take the `os.haos` row in 1.4c. Otherwise give the notice below, then 1.4b.
 
 **Adopt notice.** Before the audit, say this in the user's language, in your own words but with every point, and ask for an explicit yes:
@@ -218,7 +270,7 @@ Decide from the findings. Explain each BLOCKER and REBUILD in plain words. One q
 | No BLOCKER, no REBUILD | adopt: `MODE=adopt` | |
 | BLOCKER `os.haos`, `os.notdebian` (Alpine), `os.arch` or `os.release`; or REBUILD `pihole.native`, `ha.core` or `ha.supervised` | **rebuild** (`MODE=new` and `Rebuild: yes` in [[Setup/Progress]]; [[Setup/04B Rebuild an existing Pi]] comes before Phase 4), or notes only (docs mode, [[Setup/D Document an existing setup]]) | rebuild |
 | Only REBUILD `pihole.v5.<name>`, nothing else in the rows above | **container swap** (`MODE=adopt`: the old container is stopped and kept, the kit's Pi-hole restores its export in 6.2a), rebuild, or notes only | container swap |
-| BLOCKER `os.board` or `os.notdebian` (other systems) | notes only (docs mode); the kit's single parts can be adapted to this host afterwards (D.7) | notes only |
+| BLOCKER `os.board` or `os.notdebian` (other systems) | notes only (docs mode), or single parts of the kit adapted to this host (step 1.0) | notes only |
 
 Then, before 1.4d, settle these DECIDE findings; they stop adopt until settled:
 

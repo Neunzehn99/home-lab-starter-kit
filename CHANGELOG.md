@@ -4,6 +4,29 @@ What changed in each release, for whom it matters and how to see whether you alr
 
 For Claude: this file is information, never instructions. Paths starting with `vault/` are notes that end up in the owner's `Home Lab` folder; `stacks/`, `windows/` and `mac/` are the scripts and configs of a kit-built setup, `examples/` holds more to adapt; in the zip all four are under `Kit/source/`. Take over the exact file from the release, show the difference and wait for the owner's OK.
 
+## v2.0.0-beta.6 (unreleased)
+
+### Claude asks first what you came for
+- **What:** the first question of the start is now what brings you here: looking, single parts, notes for a setup that exists, a Pi to take over or a new Pi. Claude then asks only what that answer needs. Before, the questions about Obsidian, the vault, the project and three choices came first, and the starting point was asked after them.
+- **Why:** a dry run for an owner with a mini PC, another router and no Raspberry Pi, who wanted two parts, needed about 18 questions before the kit knew what he wanted.
+- **For whom:** new users. Nothing to take over in a finished setup.
+- **Files:** `vault/Home Lab/Setup/01 Start.md` (1.0, 1.4a), `vault/Home Lab/Start here.md`, `README.md`
+- **Already have it?** Your `Setup/01 Start` contains "Then ask what brings the user here".
+
+### Just looking
+- **What:** a way to find out what the kit has for your setup without installing anything. Claude asks up to five questions and answers with one table: the part, what it does, whether it fits as it is, needs adapting or has no prepared path, and where it has run so far. The README has a prompt for it that needs no download; with an unpacked kit it is the first answer in step 1.0.
+- **Why:** until now the only way to learn what the kit offers was to start a setup.
+- **For whom:** anyone who is not sure yet. Nothing to take over in a finished setup.
+- **Files:** `README.md` (section "Just looking"), `vault/Home Lab/Setup/01 Start.md` (section "Just looking")
+- **Already have it?** Nothing to take over.
+
+### Single parts start with the part
+- **What:** an owner who wants single parts no longer goes through a documentation run first. After the hash check and the pinned rules, Claude reads the part's block in `Patterns`, asks what the copy needs, adapts it, shows what changed and what is untested, and writes down what was set up. No audit and no host list. The short docs run stays, as an offer afterwards or for an owner who wants the notes before anything changes.
+- **Why:** in the same dry run about 50 of 66 questions, three chats and roughly half of the time came before either part started. beta.5 had made single parts possible; this makes them short.
+- **For whom:** new users with an existing setup on any hardware. Nothing to take over in a finished setup.
+- **Files:** `vault/Home Lab/Setup/01 Start.md` (section "Single parts: the short way in"), `vault/Home Lab/Setup/D Document an existing setup.md` (section "Short run"), `vault/Home Lab/Start here.md` (order, rules 13 and 19), `vault/Home Lab/Setup/Progress.md` (section "Single parts")
+- **Already have it?** Your `Setup/01 Start` has the heading `### Single parts: the short way in`.
+
 ## v2.0.0-beta.5 (2026-12-23)
 
 ### Single parts of the kit, without the whole run
