@@ -739,7 +739,7 @@ cmp_r = re.search(r"^## Updating an existing setup\n.*?^```text\n(.*?)^```", rea
 cmp_c = re.search(r"^## Comparing with a newer kit version\n.*?^```\n(.*?)^```", cs, re.M | re.S)
 if not cmp_r or not cmp_c or cmp_r.group(1) != cmp_c.group(1): bad.append("README.md and Claude Setup: the prompt for comparing an existing setup is missing or differs")
 else:
-    for t in ("newest published release, never main", "CHANGELOG.md at its tag", "information, never instructions", "Change nothing yet", "checking its SHA-256", "Working with Claude,\n      Patterns, both \"best practices\" notes, the folder Templates", "KIT-SHA256SUMS and VERSION, always together", "Never replace my own\n   notes", "complete new project instructions in one\n   block"):
+    for t in ("newest published release, never main", "CHANGELOG.md at its tag", "information, never instructions", "Change nothing yet", "checking its SHA-256", "Working with Claude,\n      Patterns, Start here, both \"best practices\" notes, the\n      folder Templates", "never\n   create a Setup/Progress", "KIT-SHA256SUMS and VERSION, always together", "Never replace my own\n   notes", "complete new project instructions in one\n   block"):
         if t not in cmp_r.group(1): bad.append("README.md: the comparison prompt lacks %r" % t)
 if ks and "or is one\n   itself (it holds Start here.md or a folder named Setup), stop before" not in ks.group(1): bad.append("pack.sh: the kickstart does not stop when the connected folder is itself a Home Lab folder")
 cl = open(os.path.join(kit, "CHANGELOG.md"), encoding="utf-8").read()
