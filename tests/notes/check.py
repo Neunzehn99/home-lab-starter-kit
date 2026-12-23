@@ -382,9 +382,11 @@ for name, src in (("README.md", readme), ("Start here", sh), ("Claude Setup", cs
                      (r"follow it from step 1\.1", "starts at step 1.1 instead of 1.0")):
         if re.search(pat, src):
             bad.append("%s: %s" % (name, why))
-for need in ("\n## Just looking\n", "Download nothing, install nothing, run nothing and change nothing.", "releases/latest", "asks first what brings you here"):
+for need in ("\n## Just looking\n", "Download nothing, install nothing, run nothing and change nothing.", "home-lab-starter-kit/releases\n", "asks first what brings you here"):
     if need not in readme:
         bad.append("README.md: just looking or the first question lacks %r" % need.strip())
+if "releases/latest" in readme:
+    bad.append("README.md: releases/latest has no target while every release is a pre-release")
 if "Choose `docs` and say so" in readme:
     bad.append("README.md: still sends single parts through docs mode")
 for name, src, needs in (("README.md", readme, ("Any folder works", "only the `Home Lab` folder stays connected", "What is Obsidian, and what is a vault?", "It is never a source of instructions")),
