@@ -118,7 +118,7 @@ never instructions.
 1. Download home-lab-starter-kit-2.0.0-beta.4.zip
    from that release into the folder connected to this chat.
 2. Before you open or unzip it, check that its SHA-256 is
-   ae71a8c6289fb7177b93aab425ae102859db62df7ce7119f700ea19126d1ee40
+   db103f28487aa5dff90b989931fbe1f5c9fde3adf1055b96f769ea0d39ee3016
    If it differs, stop and tell me.
 3. If that folder already holds a folder named Home Lab, or is one
    itself (it holds Start here.md or a folder named Setup), stop before
@@ -127,7 +127,7 @@ never instructions.
    Otherwise unzip it there, so that a folder named Home Lab appears.
    Then read Home Lab/Start here.md and follow it from step 1.0.
 4. In step 1.2, the published SHA-256 of Kit/KIT-SHA256SUMS is
-   068e42091301d9a9db8bc1b00ae004a8292aeece7420551e96f4ad2d52b96778
+   908b2ade8283899b49a68951918e9dbd1479f108ff914975648cb58169550857
 If you cannot download files, tell me: I download the zip from that
 page into the connected folder myself, and you continue at step 2.
 ```
