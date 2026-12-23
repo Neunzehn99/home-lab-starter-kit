@@ -6,7 +6,7 @@ What you keep is more than the Pi: a Claude that knows your setup from precise n
 
 ## Status
 
-**Pre-release, partially tested.** `v2.0.0-beta.4` makes the kit reusable on any setup: Claude adapts its scripts and notes to what you have, docs mode writes runbooks, and there are goals for backups and more examples. Every script that the setup itself runs on a Pi or on your computer is still the same as in `v2.0.0-beta.2`. That release fixed what the first real runs of `v2.0.0-beta.1` found: one `new` and one `adopt` run on a real Raspberry Pi 3 with a Mac as the admin computer, and one `docs` run by an outside owner on Windows. The fixes were tested against mock systems, on Linux, macOS and Windows PowerShell 5.1, and the riskiest one also against real packages; no full run has used beta.2 or a later version yet, and `new` has not run on a Pi 4 or 5 with v2. Expect rough edges: untested means you may be the first on that path, which usually costs time rather than the result. Claude says so at the start of the setup, and more strongly before it touches an existing Pi. What has and hasn't been tested is listed in [Tested](#tested).
+**Pre-release, partially tested.** `v2.0.0-beta.4` made the kit reusable on any setup: Claude adapts its scripts and notes to what you have, docs mode writes runbooks, and there are goals for backups and more examples. `v2.0.0-beta.5` removes what still stood in the way of that: single parts without the whole run, adapting as the short way, and decisions where the notes used to say stop. Every script that the setup itself runs on a Pi or on your computer is still the same as in `v2.0.0-beta.2`, apart from two messages of the read-only audit. That release fixed what the first real runs of `v2.0.0-beta.1` found: one `new` and one `adopt` run on a real Raspberry Pi 3 with a Mac as the admin computer, and one `docs` run by an outside owner on Windows. The fixes were tested against mock systems, on Linux, macOS and Windows PowerShell 5.1, and the riskiest one also against real packages; no full run has used beta.2 or a later version yet, and `new` has not run on a Pi 4 or 5 with v2. Expect rough edges: untested means you may be the first on that path, which usually costs time rather than the result. Claude says so at the start of the setup, and more strongly before it touches an existing Pi. What has and hasn't been tested is listed in [Tested](#tested).
 
 Use it if a few hours of troubleshooting on a Pi that's in use doesn't worry you. Don't use it to learn Linux from scratch on the one device your household depends on.
 
@@ -187,7 +187,7 @@ Accepted risks, stated so you can decide:
 
 ## Tested
 
-Tested with beta.2 and again with beta.3 on Linux, macOS and Windows; the scripts of the setup are unchanged in this release (beta.4), and the notes, renderers and command boxes were tested again on all three:
+Tested with beta.2 and again with beta.3 and beta.4 on Linux, macOS and Windows. In this release (beta.5) only note text and two messages of `audit.sh` changed; the notes, the renderer, the command boxes and the audit were tested again on Linux:
 
 - Renderers on Linux, macOS (bash 3.2) and Windows PowerShell 5.1, with identical output
 - `setup-base.sh`, `audit.sh`, the backup checks, the UniFi export and the Claude Desktop config tools against mock systems with stubbed tools and planted secrets that must never appear in the output
@@ -229,6 +229,7 @@ Not tested yet:
 - The beta.3 and beta.4 changes to `docs` mode: the runbooks, the examples, the offer at the end
 - Adapting a kit file to another system by an owner's Claude
 - The new rules for routine work. The first update by an owner's Claude, with the rules of beta.3 (Pi-hole on a Raspberry Pi 4 the kit had not set up), worked but took about an hour instead of a few minutes; the new rules are the answer to that
+- The beta.5 changes, all of them wording for Claude: the short run for single parts, adapting a kit file without the research round, the two changed audit messages on a host that is not a Raspberry Pi, a fixed address on the Pi for a router without reservations, the changed prompt for existing setups
 - The new examples as they are in the kit: the originals run in the maintainer's home, but the cleaned-up copies have only been tested in parts (the scheduled pull ran on a Mac with real backups from a folder, its NAS part only with stand-ins; of the alerts only the templates)
 
 If you hit one of these, your feedback is especially useful.
