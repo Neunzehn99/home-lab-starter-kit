@@ -157,4 +157,4 @@ Sources: Prefer well-supported, independent sources. Say clearly when something 
 - Tools: Home Assistant via ha-mcp ([[Home Assistant#MCP access (Claude)]]), optionally `pi_report` ([[Pi#Claude read-only reports (claude-ro)]])
 - Tool prompts: never "Always allow" for Home Assistant write tools or `pi_report`. `pi_report` asks 1Password for every call (each call is a new SSH connection, so "remember approval" doesn't help); that is intended
 - Config file and how to edit it: [[Admin computer]]
-- Docs mode (notes only): no tools and no SSH access for Claude; Claude reads and writes only this folder, and the owner runs every read-only command. The links above then point to notes that are not part of a docs setup
+- Docs mode (notes only): at the end of the run Claude has no tools and no SSH access yet; it reads and writes only this folder, and the owner runs every read-only command. Reports and access to Home Assistant can be added afterwards, on any hardware ([[Patterns#What the kit ships]]). The links above then point to notes that are not part of a docs setup

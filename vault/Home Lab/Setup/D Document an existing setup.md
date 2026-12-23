@@ -236,7 +236,7 @@ V="<vault path>/Home Lab"; T="$HOME/.Trash/Home Lab raw files $(date +%Y%m%d-%H%
 
 - **Expect:** a `moved:` line for each audit file and for the export (if there was one). Left: the notes written in D.6, `Hosts`, `Templates`, `Backup and recovery best practices.md`, `Claude Setup.md`, `Hardening best practices.md`, `Kit`, `Kit Feedback.md` (and `Kit Feedback Drafts`, if drafts were written), `Patterns.md`, `Setup`, `Start here.md`, `Working with Claude.md`; in `Transfer/` only `README.md`. When run again: no `moved:` line, the same lists.
 
-4. **Pin check.** Give the check line from the project instructions once and compare it with the pin, so the user has seen it work. Then tell the user what changes now: from the next chat on, [[Working with Claude]] leads, `Templates/` is there for hosts and devices added later (Claude writes the new note from `Templates/Template Host.md` or `Templates/Template Device.md`), and a new or adopt setup can start later from a fresh kit.
+4. **Pin check.** Give the check line from the project instructions once and compare it with the pin, so the user has seen it work. Then tell the user what changes now: from the next chat on, [[Working with Claude]] leads, `Templates/` is there for hosts and devices added later (Claude writes the new note from `Templates/Template Host.md` or `Templates/Template Device.md`), and everything in the table of step 6 can follow on the hardware that is there. A new or adopt setup, for a Raspberry Pi, can still start later from a fresh kit.
 
 5. **Progress:** Status `complete (docs)`, the dates in the Docs mode table, **Note writes: ended** (rule 21 in [[Start here]]: from now on every note change is proposed first and written after the owner's OK), and a last handover. Suggest checking that the admin computer's own backup covers the vault (Time Machine, File History or similar); if unsure, an Open Tasks line.
 
@@ -251,8 +251,9 @@ V="<vault path>/Home Lab"; T="$HOME/.Trash/Home Lab raw files $(date +%Y%m%d-%H%
      | "tell me when something is wrong" | Alerts for a missed backup, a new device or a message from the NAS: through Home Assistant, or through what the router or NAS can do by itself |
      | "harden <host>" | The goals in [[Hardening best practices]], starting with a backup and a way back ([[Working with Claude#Hardening]]) |
      | "let Claude look at <host>" | Read-only health reports without a shell |
+| "let Claude use Home Assistant" | Claude's access through a container that cannot reach the internet, behind an SSH login that can do nothing else, adapted to the host Home Assistant runs on |
      | "a page for the household" | What to do when the internet doesn't work, for this network |
 
      For hardware the kit doesn't know, offer to look into what it can do.
-   - What the kit's other modes could do later (adopt: harden and take over a Raspberry Pi that already runs; new: a fresh Pi), without recommending either unasked.
+   - What the kit's other modes could do later (adopt: harden and take over a Raspberry Pi that already runs; new: a fresh Pi), without recommending either unasked. None of the rows above needs them.
    - Unless **Feedback** is `off`, the one question of [[Working with Claude#Feedback for the kit]]: whether the user wants to post the drafts in `Kit Feedback Drafts/` and a tested setup report, with the link given only now.
