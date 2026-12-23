@@ -108,8 +108,10 @@ Download nothing, install nothing, run nothing and change nothing.
 1. Read README.md and vault/Home Lab/Patterns.md at that tag.
 2. Ask me at most five questions, in one message: what runs in my home
    and on what, my router, the computer I work from, whether I use
-   Home Assistant, and what I hoped to find.
-3. Answer with one table: the part, what it does, whether it fits my
+   Home Assistant, and what I hoped to find, including how I make
+   backups today.
+3. Answer with one table of at most eight rows, the most useful
+   first: the part, what it does, whether it fits my
    setup as it is, needs adapting or has no prepared path, where it
    has run so far, and what it would need from me. Call a part that
    has not run on hardware like mine untried, not working.

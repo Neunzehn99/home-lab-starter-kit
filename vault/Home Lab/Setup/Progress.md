@@ -9,7 +9,7 @@ State of the setup. Claude updates this note after each step, the way the owner 
 
 ## Status
 
-**Setup: incomplete.** Becomes "complete" only when the last check of [[Setup/12 Admin computer hardening]] has passed. Docs mode: "complete (docs)" when D.7 is ticked; Phase 12 is offered there, not required. Single parts: "complete (parts)" after step 1.4a; Phase 12 is offered once the parts run.
+**Setup: incomplete.** Becomes "complete" only when the last check of [[Setup/12 Admin computer hardening]] has passed. Docs mode: "complete (docs)" when D.7 is ticked; Phase 12 is offered there, not required. Single parts: "complete (parts)" when the wanted parts run; Phase 12 is offered then.
 
 | Item | Value |
 |---|---|
@@ -143,7 +143,7 @@ Steps of modules that were not chosen in 1.4 are ticked as `- [-] x.y skipped (m
 - [ ] 1.1 Who is here, language
 - [ ] 1.2 Kit hash check
 - [ ] 1.3 PC facts (read-only), pin recorded, filled stub pasted
-- [ ] 1.4a Starting point (adopt: notice given, answer recorded; docs: continue with D; single parts: status `complete (parts)`, then the parts)
+- [ ] 1.4a Starting point (adopt: notice given, answer recorded; docs: continue with D; single parts: the parts follow, then status `complete (parts)`)
 - [ ] 1.4b Audit of the existing Pi (existing Pi only)
 - [ ] 1.4c Path decided (existing Pi only)
 - [ ] 1.4d Modules

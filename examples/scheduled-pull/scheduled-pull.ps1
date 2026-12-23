@@ -32,7 +32,7 @@ $SshUser   = "<read-only user>"
 $SshPort   = 22
 $SshKey    = "$env:USERPROFILE\.ssh\<key file of the read-only user>"
 $Dest      = "$env:USERPROFILE\Backups\scheduled"
-$Check     = "$env:USERPROFILE\mcp\check-backup.ps1"  # the kit's check: exit code 0 means the file is complete
+$Check     = "$env:USERPROFILE\mcp\check-backup.ps1"  # your copy of the kit's windows/check-backup.ps1: exit code 0 = complete
 # One line per kind of backup. Path: the folder at the source (on the host with forward slashes).
 # Rotate: only files matching it are ever removed in $Dest, the newest Keep stay. Keep at least as many as the
 # source keeps, or old ones are copied again every day. Check: "kit" = $Check, "archive" = a full read with tar.exe.
