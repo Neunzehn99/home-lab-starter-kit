@@ -128,7 +128,7 @@ Every script also starts with a "Contract for local fixes" that says what it cha
   - A key with `restrict,command="internal-sftp -R"` in front of it in `authorized_keys` got no shell and no forwarding, and could not write or delete even in its own home folder (OpenSSH 9.6 on Ubuntu 24.04). A file the reading user may not open makes the run fail instead of being skipped.
   - With `UsePAM no` in the host's `sshd_config`, a user created without a password counts as locked and its key is refused.
   - A full read with `tar -tf` works for a zip only with bsdtar, which the `tar.exe` of Windows is. GNU tar on Linux does not read zip files.
-- **Built on:** macOS with a Synology NAS. The cleaned-up shell script has run on a Mac with real backups from a folder; its NAS part only with stand-ins. The PowerShell script is new and has run under PowerShell 7 on Linux only: from folders, and from a real OpenSSH server with a read-only key. Not tried: the PowerShell script on Windows, its scheduled task and its message on the desktop; a Linux computer that pulls.
+- **Built on:** macOS with a Synology NAS. The cleaned-up shell script has run on a Mac with real backups from a folder; its NAS part only with stand-ins. The PowerShell script is new. From folders it has run on Windows 11 under Windows PowerShell 5.1; from a real OpenSSH server with a read-only key only under PowerShell 7 on Linux. Not tried: the SSH part on Windows, the scheduled task, a Linux computer that pulls. The message on the desktop did not appear in the one Windows run, for a reason nobody looked into: rely on the log and on `PULL-FAILED.txt` in the target until it has.
 
 #### Checking a backup file
 
