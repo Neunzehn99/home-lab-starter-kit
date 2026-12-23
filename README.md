@@ -187,7 +187,7 @@ Accepted risks, stated so you can decide:
 
 ## Tested
 
-Tested with beta.2 and again with beta.3 and beta.4 on Linux, macOS and Windows. In this release (beta.5) only note text and two messages of `audit.sh` changed; the notes, the renderer, the command boxes and the audit were tested again on Linux:
+Tested with beta.2 and again with beta.3 and beta.4 on Linux, macOS and Windows. In this release (beta.5) only note text and two messages of `audit.sh` changed; the notes, the renderer, the command boxes and the audit were tested again on Linux, and the build with its self-test and the boxes that clean up at the end on macOS:
 
 - Renderers on Linux, macOS (bash 3.2) and Windows PowerShell 5.1, with identical output
 - `setup-base.sh`, `audit.sh`, the backup checks, the UniFi export and the Claude Desktop config tools against mock systems with stubbed tools and planted secrets that must never appear in the output
