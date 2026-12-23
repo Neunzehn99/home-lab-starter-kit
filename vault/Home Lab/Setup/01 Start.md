@@ -226,11 +226,12 @@ Then, before 1.4d, settle these DECIDE findings; they stop adopt until settled:
 |---|---|
 | `user.pi` | The admin user is `pi`, which the kit doesn't accept. Adopt creates a new admin user in [[Setup/04A Adopt existing Pi]] (A.3) and keeps `pi` until the new one works; or rebuild |
 | `stacks.foreign.used` | A foreign `~/stacks` is in use. It must be moved, together with what uses it, before adopt; explain what the audit lists as its users. Otherwise rebuild |
-| `stacks.kit` | An earlier kit setup. Not supported in this kit version: rebuild, or notes only (docs mode) |
 | `os.bookworm`, `os.rpios` | Adopt is untested there: continue knowingly (record under Deviations), or rebuild |
 | `pihole.envpassword.<name>` | The Pi-hole container gets its web password from its environment, so it stands in plain text in the compose file or run command, and `pihole setpassword` is refused while the key is set. Two questions for now, nothing is changed yet: is that password in 1Password (if not, R.1 in A.1 has a way to put it there without showing it), and should it stay in the environment or become a hash (the key is taken out and the container recreated in Phase 6, after the backups of A.1)? Record both answers |
 
 Two INFO findings to talk through here as well, because they shape A.12: `fw.ufw.wide` names the ports UFW lets in from anywhere, over IPv4 and IPv6 (each such rule becomes a held item in the firewall stage; say so now, so the question does not come as a surprise), and `run.leftover` names audit files left in another account's home (removed in a deletion box of their own at the end of 1.4b).
+
+A third INFO finding ends this path: `stacks.kit` means `~/stacks` has the kit's layout, so an earlier kit version set this Pi up. Adopt does not take it over a second time (the rollback point of A.8 refuses a `~/stacks` that is already a repository), and that is no reason for a rebuild. The usual way: leave this new setup, and bring the existing one up to date in its own project with the prompt in [[Claude Setup#Comparing with a newer kit version]]. Only if that vault and project are gone: notes only (docs mode), or a rebuild if the owner wants a fresh start.
 
 Every other DECIDE finding is decided later at its own step (1.5 or [[Setup/04A Adopt existing Pi]]); list them under Open questions in [[Setup/Progress]]. Record the path under Existing Pi.
 
