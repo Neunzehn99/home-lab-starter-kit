@@ -201,7 +201,7 @@ Every script also starts with a "Contract for local fixes" that says what it cha
 
 ### Checking the kept originals
 
-If your `Home Lab` folder has another name, change it in the box. Claude can edit the vault, so a file in `Kit/source/` counts as an original only after this check, right before it is copied out or used.
+If your `Home Lab` folder has another name, change it in the box. Claude can edit the vault, so a file in `Kit/source/` counts as an original only after this check. It is needed before a script or config from there is run, copied out, or taken as the base of an adapted copy that will run; once per chat is enough, as long as nothing under `Kit/` was written since. The example notes, and an example that ends up as text the owner reads in full and pastes in themselves (a Home Assistant automation), can be read as a model without it.
 
 - **What it does:** compares every file in `Kit/source/` with `Kit/KIT-SHA256SUMS`, names files that are not in that list, and prints the kit version and the list's own hash. Changes nothing.
 - **Where:** Windows: PowerShell (normal). Mac: Terminal.
