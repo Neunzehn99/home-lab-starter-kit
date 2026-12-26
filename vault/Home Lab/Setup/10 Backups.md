@@ -68,7 +68,7 @@ if [ ! -f /tmp/restore-test.bundle ]; then echo "no bundle in /tmp: run the firs
 
 The copies on the admin computer count only if it is backed up itself: the backups folder from 10.2 and the whole vault `{{VAULT_PATH}}`.
 
-**Windows:** ask what the user has (File History to an external disk, OneDrive, another backup tool) and check together that it covers `%USERPROFILE%\Backups` and the whole vault. If the vault is not in a synced or backed-up folder, the off-PC copies in 10.5 are the way to get it off the computer.
+**Windows:** ask what the user has (File History to an external disk, OneDrive, another backup tool) and check together that it covers `%USERPROFILE%\Backups` and the whole vault. If the vault is not in a synced or backed-up folder, the off-PC copies in 10.5 are the way to get it off the computer. Two things to ask about any backup tool, neither tested by the kit on Windows: files that a sync client keeps only online (OneDrive's Files On-Demand) are not on the disk, so find out whether the backup holds them; and one file that has changed since the last backup is restored and compared, as the proof.
 
 **Mac** (Terminal, read-only):
 
@@ -80,6 +80,19 @@ for p in "{{VAULT_PATH}}" "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Ho
 - **Expect and ask:** one line for the vault, one for the backups folder (`not there` if 10.2 pulled into another folder: ask which, and whether it is in iCloud), then the Time Machine destinations or `No destinations configured`. For a vault under Desktop or Documents ask whether **Desktop & Documents Folders** is on (System Settings → your name → iCloud → iCloud Drive). Record in [[Backups and Recovery]] (Off-PC copies) where the vault and the backups live and the Time Machine target.
 - **Encryption (suggest once, the user decides):** with the vault or the backups in iCloud, recommend Apple's **Advanced Data Protection** (System Settings → the user's name → iCloud): iCloud Drive is then encrypted end to end, so Apple can't read the notes or the Pi-hole exports. Say what it costs before the user turns it on: Apple can no longer help to get the data back, so a recovery contact or a recovery key is required (the key belongs in the password manager), every device on the account needs a current system version, iCloud.com access is off until the user turns it back on, and Apple doesn't offer it in every country. Check Apple's current support page for the requirements. Record the choice in [[Decisions]]; without it, as an accepted risk.
 - **Rules:** something in iCloud is off the computer, but iCloud mirrors deletions, so **Time Machine** (to an external disk or a network drive) should run too, for older versions. A vault or backups folder that is neither in iCloud nor covered by Time Machine exists only on this Mac: suggest Time Machine or moving the vault into iCloud (Obsidian's iCloud folder; that changes `VAULT_PATH`: before any later box, update the Values table in [[Setup/Progress]] and the notes that name the old path).
+
+**Mac, with any Time Machine setup** (Terminal, read-only). Time Machine's own schedule to an external disk or a network drive is the normal way and needs nothing from the kit. These checks apply to it too; offer them, the user decides:
+
+```bash
+# Read-only: count the files that iCloud Drive keeps only in the cloud (a size, but no blocks on this disk)
+find ~/Library/Mobile\ Documents ~/Desktop ~/Documents -type f -size +0 -exec stat -f '%b %z' {} + 2>/dev/null | awk '$1==0 {n++; s+=$2} END {printf "%d files, %.2f GB not on disk\n", n+0, s/1e9}'
+```
+
+- **Expect:** `0 files, 0.00 GB not on disk`. macOS may ask whether Terminal may read these folders.
+- **If not:** those files are in no backup of this Mac, because they are not on it. With **Optimise Mac Storage** off (System Settings → the user's name → iCloud) macOS downloads them again; the box says how much disk space that takes. The user decides; with it left on, record in [[Backups and Recovery]] that these files exist only in iCloud. Run the box again until it prints `0 files`.
+- **One restore as the proof:** pick a file that has changed since the last backup, restore the older version with Time Machine to another folder and compare the two. A file that has not changed only proves a copy. "Keep Both" puts the restored file next to the original: remove it afterwards when the folder syncs. Record date, file and result in [[Backups and Recovery]].
+- **A network drive as the destination:** if Time Machine does not list the share, mount it in Finder first (Go → Connect to Server), then add it. Time Machine warns about a share smaller than twice the Mac's internal disk, so settle a quota on the NAS before adding. If a pull on this Mac reads from the same NAS, both use one NAS user: [[Patterns#The Mac's own backup at a set time]].
+- **A set time, or an alert when the backup is overdue:** only if the user wants one. The example `timemachine-after-pull.sh` is the starting point, in the same block of [[Patterns]]; it says where it has run.
 
 If there is no such backup on either system, add an item to [[Open Tasks]].
 

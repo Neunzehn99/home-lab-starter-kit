@@ -11,6 +11,9 @@
 #   bash scheduled-pull.sh --force    run now, whatever happened today
 # NAS access: an account of its own that can only read these shares. macOS keeps its password in the login
 # Keychain: connect once in Finder (Cmd+K, smb://<user>@<NAS>/<share>) and tick "Remember this password".
+# If this Mac also backs up to the same NAS with Time Machine, use Time Machine's NAS user here instead, read-only
+# on these shares: macOS sends one saved login per NAS address, whatever user a mount names, so a second user
+# fails without a person there ("share does not exist", and the NAS logs no login).
 set -u
 
 # ---- adapt from here ----
@@ -25,6 +28,7 @@ CHECK="$HOME/mcp/check-backup.sh"            # the kit's check: exit code 0 mean
 KEEP_HA=7                                    # automatic HA backups (Automatic_backup_*.tar); others are never removed. At least as many as the source keeps, or old ones are copied again every day
 KEEP_TP=14                                   # Pi-hole exports
 STALE_DAYS=7                                 # away from home: stay quiet until the last success is older than this
+AFTER=""                                     # a script to start whenever this one ends, for example the Mac's own backup (examples/mac-backup); "" = none
 # ---- to here ----
 
 STATE="$HOME/Library/Application Support/$NAME"
@@ -32,6 +36,8 @@ LOG="$HOME/Library/Logs/$NAME.log"
 TODAY=$(date +%F)
 case "$NAS$NAS_USER$HA_SRC$TP_SRC" in *"<"*) echo "fill in the values at the top first" >&2; exit 2 ;; esac
 [ -n "$HA_SRC$TP_SRC" ] || { echo "no source given" >&2; exit 2; }
+after() { [ -z "$AFTER" ] || bash "$AFTER" || echo "AFTER ended with an error: $AFTER"; }   # on every way out; it keeps its own once-a-day rule
+trap after EXIT
 
 mkdir -p "$STATE" "$(dirname "$LOG")"
 exec > >(tee -a "$LOG") 2>&1
@@ -53,7 +59,7 @@ echo "== $(date '+%F %T') start (last success: $LAST)"
 
 MP_HA=""; MP_TP=""; MOUNTED=no
 cleanup() { if [ "$MOUNTED" = yes ]; then for m in "$MP_HA" "$MP_TP"; do [ -n "$m" ] && diskutil unmount "$m" >/dev/null 2>&1; done; fi; }
-trap cleanup EXIT
+trap 'cleanup; after' EXIT
 mnt() {   # <share>: mount through macOS's own mount service (it reads the Keychain), print the mount point
   osascript -e "mount volume \"smb://$NAS_USER@$NAS/$1\"" >/dev/null 2>&1 || return 1
   mount | sed -n "s|^//$NAS_USER@$NAS/$1 on \(.*\) (smbfs.*|\1|p" | head -n 1

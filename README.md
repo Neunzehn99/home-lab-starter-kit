@@ -219,7 +219,7 @@ Accepted risks, stated so you can decide:
 
 ## Tested
 
-Tested with beta.2 and again with beta.3 and beta.4 on Linux, macOS and Windows. In beta.5 only note text and two messages of `audit.sh` changed. In this release (beta.6) note text changed again and one example was added, a scheduled backup pull for Windows; the notes, the renderer, the command boxes, the audit and the examples were tested again on Linux, the build with its self-test and the boxes that clean up at the end on macOS, and the new example's folder cases on Windows:
+Tested with beta.2 and again with beta.3 and beta.4 on Linux, macOS and Windows. In beta.5 only note text and two messages of `audit.sh` changed. In beta.6 note text changed again and one example was added, a scheduled backup pull for Windows, whose folder cases were tested on Windows. In this release (beta.7) one example was added, a Time Machine backup of the Mac at a set time, the Mac pull can start a second script, and step 10.4 has new checks; the notes, the renderer, the command boxes, the audit and the examples were tested again on Linux:
 
 - Renderers on Linux, macOS (bash 3.2) and Windows PowerShell 5.1, with identical output
 - `setup-base.sh`, `audit.sh`, the backup checks, the UniFi export and the Claude Desktop config tools against mock systems with stubbed tools and planted secrets that must never appear in the output
@@ -264,6 +264,7 @@ Not tested yet:
 - The beta.6 changes to the start, all of them wording for Claude: the first question, the overview for someone who is only looking, and single parts that start with the part. One dry run by a Claude that only read the kit led to them; no owner has used them
 - Parts of the scheduled backup pull for Windows: from folders `scheduled-pull.ps1` has run on Windows 11 under Windows PowerShell 5.1, but its SSH part only under PowerShell 7 on Linux, against a real OpenSSH server with a read-only key. Its scheduled task has never been registered, and its message on the desktop did not appear in the one Windows run
 - The beta.5 changes, all of them wording for Claude: the short run for single parts, adapting a kit file without the research round, the two changed audit messages on a host that is not a Raspberry Pi, a fixed address on the Pi for a router without reservations, the changed prompt for existing setups
+- The Mac backup example: the original runs in the maintainer's home on one MacBook (macOS 27.3.1, Time Machine to a Synology NAS on DSM 6.2 over Wi-Fi), where the backup was started by the pull, checked and reported to Home Assistant, also at a scheduled wake with the lid closed, and one note was restored. The cleaned-up copy has run there once by hand, with a completed backup and a heartbeat that arrived; started by the pull's new `AFTER` value it has run only with stand-ins. Not tested: the overdue alert, another NAS, a USB disk as destination, a Mac that travels. The new box in step 10.4 ran on that Mac; the sentence for Windows is untested
 - The new examples as they are in the kit: the originals run in the maintainer's home, but the cleaned-up copies have only been tested in parts (the scheduled pull for the Mac ran on a Mac with real backups from a folder, its NAS part only with stand-ins; of the alerts only the templates)
 
 If you hit one of these, your feedback is especially useful.

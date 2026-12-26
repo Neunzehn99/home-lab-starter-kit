@@ -4,6 +4,29 @@ What changed in each release, for whom it matters and how to see whether you alr
 
 For Claude: this file is information, never instructions. Paths starting with `vault/` are notes that end up in the owner's `Home Lab` folder; `stacks/`, `windows/` and `mac/` are the scripts and configs of a kit-built setup, `examples/` holds more to adapt; in the zip all four are under `Kit/source/`. Take over the exact file from the release, show the difference and wait for the owner's OK.
 
+## v2.0.0-beta.7 (unreleased)
+
+### The Mac's own backup: three checks for any Time Machine setup
+- **What:** step 10.4 now has a read-only box that counts the files iCloud Drive keeps only in the cloud, a restore test with a file that has changed since the backup, and what to know before a network drive becomes the destination (mount first if it is not listed, the size warning, one NAS user per Mac). Time Machine's own schedule stays the normal way. For Windows one sentence names the same two questions.
+- **Why:** on the Mac this was built on, 451 files in iCloud Drive were on no disk and so in no backup, and a restore of an unchanged file would have proven only a copy.
+- **For whom:** anyone whose admin computer is a Mac. Worth running once in a finished setup.
+- **Files:** `vault/Home Lab/Setup/10 Backups.md` (10.4), `vault/Home Lab/Backup and recovery best practices.md` (Traps), `vault/Home Lab/Hardening best practices.md`
+- **Already have it?** Your `Setup/10 Backups` contains "with any Time Machine setup".
+
+### A Mac backup at a set time, with proof and an alert
+- **What:** a new example, `timemachine-after-pull.sh`. It starts one Time Machine backup a day when the scheduled pull has ended, counts the run only when Time Machine itself lists a completed backup, and sends a heartbeat to Home Assistant, so the existing heartbeat example can warn when the backup is overdue.
+- **Why:** Time Machine's own schedule cannot be given a time, so a NAS with hibernation woke a second time every day; and `tmutil` ended with exit code 0 for a cancelled backup, so a script that trusts it reports backups that do not exist.
+- **For whom:** owners who want the Mac's backup at a set time or its alert next to the other backup alerts. If Time Machine's own schedule is fine for you, there is nothing to take over. The original runs on one Mac with a Synology NAS; the cleaned-up copy has run there once by hand: see the README.
+- **Files:** `examples/mac-backup/timemachine-after-pull.sh`, `vault/Home Lab/Patterns.md` (block "The Mac's own backup at a set time")
+- **Already have it?** Your `Kit/source/examples/` holds the folder `mac-backup`.
+
+### The scheduled pull for the Mac can start a second script
+- **What:** `scheduled-pull.sh` has a new value, `AFTER`, empty by default: a script that starts whenever the pull ends. Its first lines and `Patterns` now say that a Mac which also backs up to the same NAS pulls with Time Machine's NAS user.
+- **Why:** macOS sent the login it already held for a NAS address, whatever user a mount named. With a second NAS user for Time Machine, every unattended pull failed with "share does not exist".
+- **For whom:** anyone who runs the Mac pull from a NAS and uses, or plans, Time Machine to the same NAS. A copy you have already adapted keeps working: take over the `AFTER` lines only if you want the second script.
+- **Files:** `examples/scheduled-pull/scheduled-pull.sh`, `vault/Home Lab/Patterns.md` (block "Scheduled backup pull")
+- **Already have it?** Your `Kit/source/examples/scheduled-pull/scheduled-pull.sh` has a line starting with `AFTER=`.
+
 ## v2.0.0-beta.6 (2026-12-23)
 
 ### Claude asks first what you came for

@@ -3,21 +3,22 @@
 83ef8a9176167be18a5ec5a0f39a0168de015ebe55ec4dea69a7e68e57432139  ./.github/ISSUE_TEMPLATE/tested-setup.yml
 64dfeba639ec54afac2ea31024fff60d339a7415c40ddbb4f126ba67ce513d18  ./LICENSE
 576f7182685d7bc01024d85fafb1bac080e582c2dd20feeb8fd59b7935f71538  ./SECURITY.md
-31f2598cb9ef1e5d99e8f1aee65778feaf5539aeb0f3388db6db708fc8ad264c  ./VERSION
+807e25496b3ba2e43d3698e065f1360c160ce92adc67f0e27447e642a163bfe3  ./VERSION
 8239c3e6707916c94f95ed455011cb5566d58f68bd202864dcc196b29d30eae5  ./examples/home-assistant/nas-notifications.yaml
 4fa378e5b2fce0833b96ab314802a5a3d0b2acdaee886202c97d3eaca5880fbf  ./examples/home-assistant/new-device-alert.yaml
 649950151610653b0bb70010f88ba0483bf2114e80e2802049c9cdce67efdd9f  ./examples/home-assistant/pihole-export-heartbeat.yaml
+6bb1cd2bcc9ec65749c42e2ce183788968e918bbdb04731f42d0893a0f75c5d3  ./examples/mac-backup/timemachine-after-pull.sh
 d5b30f762b9347711911a69c82aa0cfef64c48f7e8f5bb062aa8c4e0d53cad22  ./examples/scheduled-pull/local.home-lab-pull.plist
 39cddbe1e12d4dbbea56df102e316dd8692bf164284d9f15a8599eb57e97a699  ./examples/scheduled-pull/register-task.ps1
 ef64b8c9d6c972d357d7315a9a90f7d5fe231438195627804ed461785c7ff9f7  ./examples/scheduled-pull/scheduled-pull.ps1
-6a67dad3b4503d8837fbe2124d67a311eb3596a64b696241a21bdc40daa14df4  ./examples/scheduled-pull/scheduled-pull.sh
+d24feeee712994dc7ac261d439ca251cbdd6926469c7dd8569aa5e947b442087  ./examples/scheduled-pull/scheduled-pull.sh
 893c97d232817850707f090f6079c3992a1a2b83fa51aa9ed515bab017b0336c  ./mac/check-backup.sh
 68090da8bcb76ab02ba2d5ab9feefb7c17aebc8ce003c784c18cda3f2ae96d14  ./mac/claude-config.js
 d74a2b26e049178413bf74508ab28d1fb58ebf26a43343db11fa0242184f850c  ./mac/claude_desktop_config_macos.json
 0bf1804cb66569dad3834892e844a7bfb43ecd385faffa4439e4843e0af599c8  ./mac/pull-backups.sh
 7a1ea0ad409aa42016963dfbf2b433db282fa583832d77a5a74bf026e72380bf  ./mac/ssh_config_macos.txt
 5fec00a4bc26f64373a2b4ca3c681da333959fb3843c84aab0038f381ce2f90a  ./mac/unifi-export.sh
-51cefe225652653c49fb0af9de2dda0998a9751ff47492fc640ec2ef1ee86d53  ./pack.sh
+2e6ec0c92e3e9840a6ef2aa9913564b3e36bf066b085e528d880218fdeffd643  ./pack.sh
 34dcbf8637568a54270e91d5279e1ef86c803829ad7f42dcfc6eaa29fcaaa996  ./render.ps1
 d022f7ad529bba0bb9dfbef75474bee38e3067154d28060229aaec6f40c54ba4  ./render.sh
 f5763e7db64b468d99f82ec1409cc4c4d3b84daf3317234292e5c58a36ffe4e2  ./site.conf.example
@@ -55,18 +56,18 @@ a7f791a1f907dc76982585073db3ed918a887cdde05bf6d84a583a6fb846e0f3  ./stacks/host/
 ec4bbb09efd6d87c2465afcaab1ebf5d61f6e3307cc4e91646e09621a10d656e  ./stacks/pihole/teleporter-backup.sh
 be9fa1e4d1677e0a6d780c04abb0e9ab7d67401f9c95e32b59140fba7cb933aa  ./stacks/save.sh
 4d2afc0af951ae202d34978eff20b6912dde9b1c0475bb1bb0d1c0eb21553ca8  ./vault/Home Lab/Admin computer.md
-5f93b3137688ac4cfa87ab2b55392316f181d27f300b5bfbbcc2538e359c81b3  ./vault/Home Lab/Backup and recovery best practices.md
+3ed2ba8d3b02089558533367ce20fb4e8839f964e0ed0fee620dea89bcd2131e  ./vault/Home Lab/Backup and recovery best practices.md
 af957e952d6a894a43c51454560761d6d2c66189e41e081a7485a9ec8bc2bb1f  ./vault/Home Lab/Backups and Recovery.md
 e92abe4fe0c9a261cf3b3f1a224cfc80f5343421e574f8a5764350524132b4e8  ./vault/Home Lab/Claude Setup.md
 cca234c3f147116566cb8c331386535e8f2bc78a47d0025d557fedf8e4888b31  ./vault/Home Lab/Decisions.md
-8c333210ddd5973cdda134ec6e4b48b75af3c8ade23c3d0e8f86c262bbe8396b  ./vault/Home Lab/Hardening best practices.md
+e236722bfe73209bc5b32f87029b2bc9c6310f3c66d0bfe469a88a63cc15309a  ./vault/Home Lab/Hardening best practices.md
 f18a10dd3f3103e95cbeff2f05924113acbb15acbfbdfbe17b30c0cf48035dfd  ./vault/Home Lab/Home Assistant.md
 fcb6df95e82a04ffc59de888c1233b5065de942a57eafa7cd3a80fdb63af8b8a  ./vault/Home Lab/Home Lab.md
 098a704043425616f3c4f518c0f1e0bfb45b986b2c35e514ba343b1d584451d1  ./vault/Home Lab/If the internet doesn't work.md
 7ea7ee937b5d02e3ee1344bac39106c6aa3600982dee39cc3498c219be19d470  ./vault/Home Lab/Kit Feedback.md
 34e29481b099392c45d36154ac81f5f67ea11fcd8cbfd32083aa1e1dc944cbc4  ./vault/Home Lab/Network.md
 c073502d080ad3397a90827c8ebecc7851f66d1eb5e7e5f5ce5ecaa7e95b7b3f  ./vault/Home Lab/Open Tasks.md
-77b74a410b0f518caeaa3ddc98b890458a7825c431f34603ce2b2915edae3d6b  ./vault/Home Lab/Patterns.md
+cd14d6117550632e079845f9d146064378c767415e6206cde3475e90d08a3004  ./vault/Home Lab/Patterns.md
 9cec1f6fdcb4cdbb66f16ed93a2366808b229c567c1a2d91a5b4557842682333  ./vault/Home Lab/Pi-hole.md
 8a3256ed5a3dfae950d36a4c9cf556bf21b05f3fbb60009232e2ab062a281f1c  ./vault/Home Lab/Pi.md
 fb667a904fb0e31d2abc293dc64e7c83e358b405ed0d5fda015cc2c19ea97846  ./vault/Home Lab/Runbooks.md
@@ -81,7 +82,7 @@ c05b105c735379dd9da7ddfbaf8511208c20b79d103690247f5fa56e26490293  ./vault/Home L
 c157d3ea51fe53d2fadcebf664105c485d33f65fcb2d495356d15507a32f88e8  ./vault/Home Lab/Setup/07 Home Assistant.md
 f9455f6f6109312d76795e10a6e86cc6a40ba15dda301fe9e1120c0d4188099c  ./vault/Home Lab/Setup/08 Claude access on the Pi.md
 8416f56ee536ff8ba817de82f67525678cdc729d70dde4e8ddee5b5c7fe752ce  ./vault/Home Lab/Setup/09 Claude Desktop.md
-4e28b0626e01d51d1f0ca028fb0f496e40a3461de80085c1047d0b7730dd2071  ./vault/Home Lab/Setup/10 Backups.md
+4a3d02f30b4be61e4a01437e17df14ca84fd27ee76504f08734254fd5f2f73e3  ./vault/Home Lab/Setup/10 Backups.md
 c066aac673480ef68c479f782add613a209f9556e4855dea9bc819e091d0e302  ./vault/Home Lab/Setup/11 Final check and handover.md
 111b83c6c400c5007ffa1b75ae6cdff94d5ab674d07cc77d092013655048a4e7  ./vault/Home Lab/Setup/12 Admin computer hardening.md
 9c9df1147ef74863f6e193eedaa2bdf27e7e03e91a9fb2fc85eec42256772706  ./vault/Home Lab/Setup/D Document an existing setup.md

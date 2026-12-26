@@ -1,6 +1,6 @@
 ---
 tags: [homelab, hardening, reference]
-kit: 2.0.0-beta.6
+kit: 2.0.0-beta.7
 ---
 
 # Hardening best practices
@@ -127,6 +127,8 @@ What a well-protected home lab looks like, as goals with a proof each. Claude co
 
 **Trap:** new password rules can hit existing service accounts at once and stop backups. Check the next backup after such a change.
 
+**Trap:** macOS sends the login it already holds for a NAS address, whatever user a mount names. Two NAS users from one Mac did not work without a person there, so one Mac gets one NAS user, read-only wherever it only reads.
+
 ## Guardrails for risky changes
 
 The rules for backups, SSH, firewall and router changes are in [[Working with Claude#Hardening]], because only that note binds Claude.
@@ -141,7 +143,8 @@ Claude looks here before writing its own commands. The complete list, with what 
 | H3 to H5, H8, H9, H15 and the sudo part of H6 | `setup-base.sh` with its stages `base`, `sshd`, `sudo` and `ufw`. Not covered: the group `docker`, and ports that Docker publishes |
 | H7 | `audit.sh` finds them, read-only |
 | H11, H12 | `save.sh`, `collect.sh` and the compose files |
-| H14, N17 | the examples `pihole-export-heartbeat.yaml` and `new-device-alert.yaml` |
+| H14, N17 | the examples `pihole-export-heartbeat.yaml` and `new-device-alert.yaml`; for a Mac's own backup the example `timemachine-after-pull.sh` |
+| C1 | guide `Setup/10 Backups`, step 10.4 |
 | H16, A1 | `pi-report` with its user `claude-ro` |
 | A3 | `ha-mcp/setup.sh` with the option `--block-egress` |
 | C2, C4, C5, C8; on a Mac also C3 and C6 | guide `Setup/12 Admin computer hardening` |
@@ -154,7 +157,7 @@ Tested means done on real hardware. Everything else is a good goal without a tes
 | Area | Tested | Not tested yet |
 |---|---|---|
 | Hosts | Raspberry Pi 3, Raspberry Pi OS Trixie: H1 to H8, H11, H12, H15, H16, with the kit's scripts | Bookworm; a full run on Pi 4 or 5; H10, H13, H14, H17; `DOCKER-USER` rules for published ports; macvlan |
-| Admin computer | C7 with 1Password on a Mac | C2 to C6 and C8: steps exist for Windows and Mac, no complete run; C10 to C13 |
+| Admin computer | C7 with 1Password on a Mac; C1 on one Mac with Time Machine to a Synology NAS, one note restored and compared | C2 to C6 and C8: steps exist for Windows and Mac, no complete run; C10 to C13 |
 | Claude | A1 and A3 on the same Raspberry Pi 3 | A2, A4 |
 | Network | FRITZ!Box 7690, FRITZ!OS 8.51: N2, N5, N6, N8, with an earlier kit version | UniFi: documented read-only, nothing hardened yet; every other router; N15 to N20 |
 | NAS | nothing | everything |

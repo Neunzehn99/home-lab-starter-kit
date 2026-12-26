@@ -8,6 +8,12 @@ mount, diskutil, caffeinate, date -j) and for check-backup.sh. Two sources: a pr
 first run, second run the same day, --force, a file that fails its check, a copy that differs, an empty source, a source
 that is not there, a refused mount, rotation (automatic only, never backups made by hand), deletions at the source are not copied,
 an existing file is never overwritten, the source stays untouched, unfilled values are refused.
+The AFTER value of scheduled-pull.sh: the script it names starts on every way out and never changes the pull's exit code.
+timemachine-after-pull.sh runs unmodified except for the values at its top and its PATH line, with stand-ins for tmutil,
+defaults, plutil, pmset, curl and sleep. Checked: a completed backup counts and sends one heartbeat, the webhook ID is in
+no output, a cancelled backup with exit 0 is a failure, as is another exit code or a missing destination, quiet skips on
+battery, away from home and while a backup runs (none of them uses up the day's attempt), one attempt a day, --force,
+--check starts nothing, no ID file or no Home Assistant address sends nothing, unfilled values are refused.
 The YAML files parse, are local_only where they have a webhook, and hold no filled-in webhook ID.
 scheduled-pull.ps1 and register-task.ps1 have their own test, tests/examples/win-pull.ps1, written in PowerShell so that it
 also runs on Windows. It is started from here when PowerShell 7 (pwsh, or the path in the variable PWSH) is there, with
@@ -28,7 +34,7 @@ STUBS = {
     "mount": '#!/bin/sh\n[ -e "$FAKE/mounted" ] || exit 0\nwhile read -r s; do echo "//reader@10.9.8.7/$s on $FAKE/nas/$s (smbfs, nodev, nosuid)"; done < "$FAKE/mounted"\n',
     "diskutil": '#!/bin/sh\necho "$*" >> "$FAKE/unmounted"\n',
     "caffeinate": '#!/bin/sh\nexit 0\n',
-    "date": '#!/bin/sh\nif [ "$1" = -j ]; then exec /bin/date -d "$4" +%s; fi\nif [ "$1" = +%F ] && [ -e "$FAKE/today" ]; then cat "$FAKE/today"; exit 0; fi\nexec /bin/date "$@"\n',
+    "date": '#!/bin/sh\nif [ "$1" = -j ] && [ "$2" = -u ]; then exec /bin/date -u -d "$5" +%s; fi\nif [ "$1" = -j ]; then exec /bin/date -d "$4" +%s; fi\nif [ "$1" = +%F ] && [ -e "$FAKE/today" ]; then cat "$FAKE/today"; exit 0; fi\nexec /bin/date "$@"\n',
 }
 for n, c in STUBS.items():
     open(os.path.join(BIN, n), "w").write(c); os.chmod(os.path.join(BIN, n), 0o755)
@@ -143,6 +149,142 @@ def _(c):
 def _(c):
     h = os.path.join(W, "raw"); os.makedirs(h); p = os.path.join(h, "s.sh"); open(p, "w").write(SRC)
     r = subprocess.run(["bash", p], capture_output=True, text=True, env={"HOME": h, "PATH": BIN + ":/usr/bin:/bin", "FAKE": h})
+    check(c, r.returncode == 2 and "fill in the values" in r.stderr and os.listdir(h) == ["s.sh"], "%s %s" % (r, os.listdir(h)))
+
+@case("AFTER: started on every way out, the pull's exit code stays")
+def _(c):
+    k = Case("after", False); mark = os.path.join(k.d, "after ran"); a = os.path.join(k.d, "after script.sh")
+    open(a, "w").write('#!/bin/bash\necho x >> "%s"\nexit 3\n' % mark)
+    t = open(k.sh).read(); t, n = re.subn(r'(?m)^AFTER=""', lambda m: 'AFTER="%s"' % a, t); assert n == 1; open(k.sh, "w").write(t)
+    count = lambda: open(mark).read().count("x") if os.path.exists(mark) else 0
+    r, o = k.run(); check(c, r == 0 and "== done: 9 new" in o and count() == 1 and "AFTER ended with an error" in o, "%s %s %s" % (r, o, count()))
+    r, o = k.run(); check(c, r == 0 and count() == 2, "not started on the quiet exit of a second run: %s %s" % (r, count()))
+    k.put(k.ha, "Automatic_backup_6.tar", "DAMAGED", 6); r, o = k.run("--force"); check(c, r == 1 and count() == 3, "after a failed pull: %s %s" % (r, count()))
+    os.rename(k.ha, k.ha + "-gone"); r, o = k.run("--force"); check(c, r == 0 and "nothing done" in o and count() == 4, "source not there: %s %s" % (r, count()))
+
+TM_SRC = open(os.path.join(kit, "examples", "mac-backup", "timemachine-after-pull.sh")).read()
+TMBIN = os.path.join(W, "tmbin"); os.makedirs(TMBIN)
+DEST = "11111111-2222-3333-4444-555555555555"; SECRET = "s3cr3t-webhook-id-0123456789"
+TM_STUBS = {
+    # tmutil: the pretend Time Machine. $FAKE/tm.json is what its settings file would hold; $FAKE/mode says how a backup ends
+    "tmutil": """#!/usr/bin/env python3
+import json, os, sys, time
+F = os.environ["FAKE"]; a = sys.argv[1:]; open(F + "/tmutil", "a").write(" ".join(a) + "\\n")
+if a[0] == "status": print("    Running = %d;" % os.path.exists(F + "/running")); sys.exit(0)
+if a[0] == "destinationinfo":
+    if not os.path.exists(F + "/nodest"): print("Name          : backup\\nKind          : Network\\nID            : %s" % json.load(open(F + "/tm.json"))[1]["id"])
+    sys.exit(0)
+if a[0] == "startbackup":
+    mode = open(F + "/mode").read().strip(); d = json.load(open(F + "/tm.json"))
+    if mode == "rc": sys.exit(1)
+    if mode == "ok": d[1]["result"] = 0; d[1]["dates"].append(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 2)))
+    if mode == "cancel": d[1]["result"] = 99
+    json.dump(d, open(F + "/tm.json", "w")); sys.exit(0)
+sys.exit(64)
+""",
+    "defaults": """#!/usr/bin/env python3
+import datetime, json, os, plistlib, sys
+if sys.argv[1:] != ["export", "/Library/Preferences/com.apple.TimeMachine", "-"]: sys.exit(1)
+d = json.load(open(os.environ["FAKE"] + "/tm.json"))
+out = {"Destinations": [dict({"DestinationID": x["id"], "SnapshotDates": [datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ") for t in x["dates"]]}, **({} if x["result"] is None else {"RESULT": x["result"]})) for x in d]}
+sys.stdout.buffer.write(plistlib.dumps(out))
+""",
+    "plutil": """#!/usr/bin/env python3
+import plistlib, sys
+a = sys.argv[1:]
+if len(a) != 6 or a[0] != "-extract" or a[3:] != ["-o", "-", "-"]: sys.exit(64)
+v = plistlib.loads(sys.stdin.buffer.read())
+try:
+    for k in a[1].split("."): v = v[int(k)] if isinstance(v, list) else v[k]
+except (KeyError, IndexError, ValueError): sys.exit(1)
+if a[2] == "raw": print(v)
+elif a[2] == "xml1": sys.stdout.buffer.write(plistlib.dumps(v))
+else: sys.exit(64)
+""",
+    "pmset": '#!/bin/sh\n[ -e "$FAKE/battery" ] && echo "Now drawing from \'Battery Power\'" || echo "Now drawing from \'AC Power\'"\n',
+    "curl": '#!/bin/sh\necho "$*" >> "$FAKE/curl"\n[ ! -e "$FAKE/hafail" ]\n',
+    "sleep": '#!/bin/sh\nexit 0\n',
+}
+for n, x in TM_STUBS.items():
+    open(os.path.join(TMBIN, n), "w").write(x.replace("\\\\n", "\\n")); os.chmod(os.path.join(TMBIN, n), 0o755)
+
+
+class TM:
+    def __init__(self, name, mode="ok", ha="http://10.9.8.6:8123", idfile=True):
+        import json
+        self.d = os.path.join(W, name); self.home = os.path.join(self.d, "home dir"); self.fake = os.path.join(self.d, "fake")
+        os.makedirs(self.home); os.makedirs(self.fake); self.st = os.path.join(self.home, "Library", "Application Support", "mac-backup")
+        json.dump([{"id": "AAAAAAAA-0000-0000-0000-000000000000", "result": 0, "dates": ["2030-01-01T00:00:00Z"]},
+                   {"id": DEST, "result": None, "dates": ["2020-01-01T05:00:00Z"]}], open(os.path.join(self.fake, "tm.json"), "w"))
+        self.mode(mode); t = TM_SRC
+        for k, x in {"DEST_ID": DEST, "NAS": "10.9.8.7", "HA": ha}.items():
+            t, n = re.subn(r'(?m)^%s="[^"\n]*"' % k, lambda m: '%s="%s"' % (k, x), t, count=1); assert n == 1, k
+        t, n = re.subn(r"(?m)^PATH=.*$", lambda m: 'PATH="%s:%s:/usr/bin:/bin"' % (TMBIN, BIN), t, count=1); assert n == 1
+        self.sh = os.path.join(self.d, "tm.sh"); open(self.sh, "w").write(t)
+        if idfile: os.makedirs(self.st); open(os.path.join(self.st, "ha-webhook-id"), "w").write(SECRET + "\n")
+    def mode(self, m): open(os.path.join(self.fake, "mode"), "w").write(m)
+    def flag(self, n, on=True):
+        p = os.path.join(self.fake, n)
+        if on: open(p, "w").close()
+        elif os.path.exists(p): os.remove(p)
+    def run(self, *a):
+        for f in ("notes", "curl", "tmutil"): self.flag(f, False)
+        r = subprocess.run(["bash", self.sh] + list(a), capture_output=True, text=True, timeout=60, env={"HOME": self.home, "FAKE": self.fake, "PATH": "/usr/bin:/bin"})
+        return r.returncode, r.stdout + r.stderr
+    def read(self, n): p = os.path.join(self.fake, n); return open(p).read() if os.path.exists(p) else ""
+    def log(self): p = os.path.join(self.home, "Library", "Logs", "mac-backup.log"); return open(p).read() if os.path.exists(p) else ""
+    def state(self, n): p = os.path.join(self.st, n); return open(p).read().strip() if os.path.exists(p) else None
+    def started(self): return self.read("tmutil").count("startbackup")
+
+@case("Mac backup: a completed backup counts, one heartbeat, the ID is in no output")
+def _(c):
+    k = TM("tm1"); r, o = k.run()
+    check(c, r == 0 and o == "" and "completed backup: 20" in k.log() and "heartbeat sent" in k.log(), "%s %s %s" % (r, o, k.log()))
+    check(c, "startbackup --auto --block --destination " + DEST in k.read("tmutil") and k.started() == 1, k.read("tmutil"))
+    check(c, k.read("curl").strip().endswith("-X POST http://10.9.8.6:8123/api/webhook/" + SECRET) and k.read("curl").count("\n") == 1, "heartbeat: %s" % k.read("curl").replace(SECRET, "<id>"))
+    check(c, SECRET not in o + k.log() + k.read("notes"), "the webhook ID was printed")
+    check(c, k.state("last-success") == k.state("last-attempt") and k.state("last-success") is not None and k.read("notes") == "", "%s" % k.read("notes"))
+    check(c, oct(os.stat(k.st).st_mode & 0o777) == "0o700", "state folder open to others")
+    r, o = k.run(); check(c, r == 0 and k.started() == 0, "a second run the same day started a backup")
+    r, o = k.run("--force"); check(c, r == 0 and k.started() == 1, "--force did not run")
+
+@case("Mac backup: a cancelled backup with exit 0 is a failure")
+def _(c):
+    k = TM("tm2", "cancel"); r, o = k.run()
+    check(c, r == 1 and "FAIL: no completed backup" in k.log() and "Time Machine result: 99" in k.log() and "newest backup: 2020-01-01T05:00:00Z" in k.log(), "%s %s" % (r, k.log()))
+    check(c, "Time Machine backup failed" in k.read("notes") and k.read("curl") == "" and k.state("last-success") is None, "%s %s" % (k.read("notes"), k.read("curl")))
+    r, o = k.run(); check(c, r == 0 and k.started() == 0, "a failed day was tried again without --force")
+
+@case("Mac backup: another exit code, a missing destination")
+def _(c):
+    k = TM("tm3", "rc"); r, o = k.run(); check(c, r == 1 and "tmutil ended with exit code 1" in k.log() and k.read("curl") == "", k.log())
+    k = TM("tm4"); k.flag("nodest"); r, o = k.run(); check(c, r == 1 and "is not configured in Time Machine" in k.log() and k.started() == 0, k.log())
+
+@case("Mac backup: quiet on battery, away from home, while a backup runs")
+def _(c):
+    for f, text in (("battery", "on battery"), ("away", "NAS not reachable"), ("running", "already running")):
+        k = TM("tm5" + f); k.flag(f); r, o = k.run()
+        check(c, r == 0 and text in k.log() and k.started() == 0 and k.state("last-attempt") is None and k.read("curl") == "", "%s: %s %s" % (f, r, k.log()))
+        check(c, ("No Time Machine backup for more than" in k.read("notes")) == (f == "away"), "%s: %s" % (f, k.read("notes")))   # never a success yet: away is worth a message
+        k.flag(f, False); r, o = k.run(); check(c, r == 0 and k.started() == 1, "%s: the day's attempt was used up" % f)
+    k = TM("tm6"); k.run(); k.flag("away"); import datetime
+    for days, loud in ((2, False), (5, True)):
+        open(os.path.join(k.st, "last-success"), "w").write((datetime.date.today() - datetime.timedelta(days=days)).isoformat())
+        if os.path.exists(os.path.join(k.st, "last-attempt")): os.remove(os.path.join(k.st, "last-attempt"))
+        r, o = k.run(); check(c, r == 0 and (("No Time Machine backup" in k.read("notes")) == loud), "%d days: %s" % (days, k.read("notes")))
+    check(c, set(k.read("nc").split("\n")) == {"-z -G 3 10.9.8.7 445", ""}, "other connections: %s" % k.read("nc"))
+
+@case("Mac backup: --check starts nothing; no heartbeat without ID file or address, or when it fails")
+def _(c):
+    k = TM("tm7"); r, o = k.run("--check"); check(c, r == 0 and o.strip() == "none 1577854800 2020-01-01T05:00:00Z" and k.started() == 0 and k.state("last-attempt") is None, "%s %s" % (r, o))
+    k = TM("tm8", idfile=False); r, o = k.run(); check(c, r == 0 and k.read("curl") == "" and "heartbeat not sent" in k.log() and k.state("last-success"), k.log())
+    k = TM("tm9", ha=""); r, o = k.run(); check(c, r == 0 and k.read("curl") == "" and "heartbeat not sent" in k.log(), k.log())
+    k = TM("tm10"); k.flag("hafail"); r, o = k.run(); check(c, r == 0 and "heartbeat NOT sent" in k.log() and "expect an overdue alert" in k.read("notes") and k.state("last-success") and SECRET not in k.log() + k.read("notes"), k.log().replace(SECRET, "<id>"))
+
+@case("Mac backup: unfilled values are refused, nothing is created")
+def _(c):
+    h = os.path.join(W, "tmraw"); os.makedirs(h); p = os.path.join(h, "s.sh"); open(p, "w").write(TM_SRC)
+    r = subprocess.run(["bash", p], capture_output=True, text=True, env={"HOME": h, "PATH": "/usr/bin:/bin", "FAKE": h})
     check(c, r.returncode == 2 and "fill in the values" in r.stderr and os.listdir(h) == ["s.sh"], "%s %s" % (r, os.listdir(h)))
 
 @case("Home Assistant examples and the launchd file")

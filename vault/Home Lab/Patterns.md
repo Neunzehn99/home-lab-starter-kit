@@ -24,6 +24,7 @@ Ready-made scripts, configs and guides, so nobody has to write them again ([[Wor
 | A daily export | `stacks/pihole/teleporter-backup.sh`, `stacks/host/pihole-teleporter-backup.service`, `stacks/host/pihole-teleporter-backup.timer` | values; the timer is ready |
 | Backup pull by hand | `windows/pull-backups.ps1`, `mac/pull-backups.sh` | values |
 | Scheduled backup pull | `examples/scheduled-pull/scheduled-pull.sh`, `examples/scheduled-pull/local.home-lab-pull.plist`, `examples/scheduled-pull/scheduled-pull.ps1`, `examples/scheduled-pull/register-task.ps1` | values; the task script is ready |
+| The Mac's own backup at a set time | `examples/mac-backup/timemachine-after-pull.sh` | values |
 | Checking a backup file | `windows/check-backup.ps1`, `mac/check-backup.sh` | ready |
 | Copies off the computer | `windows/offpc-copy-backups.ps1`, `windows/offpc-mirror-vault.ps1` | values |
 | Restoring Home Assistant by hand | `stacks/host/ha-restore-manual.py` | ready |
@@ -118,17 +119,36 @@ Every script also starts with a "Contract for local fixes" that says what it cha
 
 - **Does:** copies new backups from one place to another every day, checks each file and keeps a set number.
 - **Keep:** read-only access to the source; copy only new files, compare them and check them before they count; its own rotation, never a mirror; backups made by hand are never deleted; a message when something fails. Over SSH: a key of its own that can only read and gets no shell, and a host key that is never accepted unseen.
-- **Adapt:** start from the file for the computer that pulls: `scheduled-pull.sh` on a Mac (from a NAS share, or from folders with `NAS=""`), `scheduled-pull.ps1` on Windows (from a Linux host over SSH, or from folders with `$SshHost = ""`; `register-task.ps1` starts it every day). Then the source (over SSH also the read-only user and its key on the host: the script's first lines say how), the target, one line per kind of backup with its check, how many to keep, the time and the message. Linux as the pulling computer: the shell script with a systemd timer. A copy built from both keeps what this block lists under Keep.
+- **Adapt:** start from the file for the computer that pulls: `scheduled-pull.sh` on a Mac (from a NAS share, or from folders with `NAS=""`), `scheduled-pull.ps1` on Windows (from a Linux host over SSH, or from folders with `$SshHost = ""`; `register-task.ps1` starts it every day). Then the source (over SSH also the read-only user and its key on the host: the script's first lines say how), the target, one line per kind of backup with its check, how many to keep, the time and the message. Linux as the pulling computer: the shell script with a systemd timer. A copy built from both keeps what this block lists under Keep. In the shell script, `AFTER` names a second script that starts whenever the pull ends, for example the Mac's own backup.
 - **Learned:**
   - Unattended runs need access without an approval. An SSH key in a password manager asks every time, so use a separate read-only account or key.
   - macOS: `mount_smbfs` ignores the Keychain. Mounting through `osascript` uses it.
   - macOS: a script started by `launchd` never gets asked for privacy permissions and fails silently. A small wrapper app does get asked.
+  - macOS: one login per NAS address. A Mac that also backs up to the same NAS with Time Machine pulls with Time Machine's NAS user: [[#The Mac's own backup at a set time]].
   - One attempt a day is enough, even after a failure. That lets a NAS with hibernation sleep; without hibernation, retrying is fine.
   - A sleeping laptop may stay awake for only about a minute. Test the run time before adding large files.
   - A key with `restrict,command="internal-sftp -R"` in front of it in `authorized_keys` got no shell and no forwarding, and could not write or delete even in its own home folder (OpenSSH 9.6 on Ubuntu 24.04). A file the reading user may not open makes the run fail instead of being skipped.
   - With `UsePAM no` in the host's `sshd_config`, a user created without a password counts as locked and its key is refused.
   - A full read with `tar -tf` works for a zip only with bsdtar, which the `tar.exe` of Windows is. GNU tar on Linux does not read zip files.
-- **Built on:** macOS with a Synology NAS. The cleaned-up shell script has run on a Mac with real backups from a folder; its NAS part only with stand-ins. The PowerShell script is new. From folders it has run on Windows 11 under Windows PowerShell 5.1; from a real OpenSSH server with a read-only key only under PowerShell 7 on Linux. Not tried: the SSH part on Windows, the scheduled task, a Linux computer that pulls. The message on the desktop did not appear in the one Windows run, for a reason nobody looked into: rely on the log and on `PULL-FAILED.txt` in the target until it has.
+- **Built on:** macOS with a Synology NAS. The cleaned-up shell script has run on a Mac with real backups from a folder; its NAS part and the `AFTER` value only with stand-ins. The PowerShell script is new. From folders it has run on Windows 11 under Windows PowerShell 5.1; from a real OpenSSH server with a read-only key only under PowerShell 7 on Linux. Not tried: the SSH part on Windows, the scheduled task, a Linux computer that pulls. The message on the desktop did not appear in the one Windows run, for a reason nobody looked into: rely on the log and on `PULL-FAILED.txt` in the target until it has.
+
+#### The Mac's own backup at a set time
+
+- **Does:** starts one Time Machine backup a day when the scheduled pull has ended, counts it only when Time Machine itself lists a completed backup, and reports it to Home Assistant for an overdue alert.
+- **Keep:** the proof from Time Machine's own settings, never from the exit code; one attempt a day; the quiet skips on battery, away from home and while a backup runs; the heartbeat only after a completed backup; the webhook ID in a file only the owner can read, never printed; Time Machine's settings, destinations and exclusions left alone.
+- **Adapt:** ask first whether Time Machine's built-in schedule is enough. For most Macs it is, and then this file is not needed: `Setup/10 Backups`, step 10.4, has the checks that apply either way. The script pays off when the backup should run at a set time, for example right after the pull so that a NAS with hibernation wakes once, or when its alert should sit next to the other backup alerts. Then: the destination's ID, the NAS address, the address of Home Assistant, and the alert from `pihole-export-heartbeat.yaml` with a helper, an ID and hours of its own. Without a pull on this Mac, start it from a launchd agent of its own, through a wrapper app as in the scheduled pull. With a USB disk as destination the test "at home or away" has to become "is the disk connected". Without Home Assistant set `HA=""`, and something else has to notice a backup that stops.
+- **Learned:**
+  - `tmutil startbackup --auto --block` ended with exit code 0 for a cancelled backup too.
+  - `plutil` could not open Time Machine's settings file. `defaults export` could, and `plutil` reads its output.
+  - macOS sent the login it already held for a NAS address, whatever user a mount named, also under a second host name for the same address. A second NAS user from the same Mac got "share does not exist" (-5018), and the NAS logged no login attempt. A typed password worked. Unmounting, a short sleep and deleting the saved entries for that address did not change it; a restart was not tried. So the pull and Time Machine use one NAS user.
+  - With that one user the pull mounted without a dialog and without an entry for the address in the login Keychain. Where macOS keeps that login was not identified. The only order that was run: the Time Machine destination first, then the first pull as that user.
+  - Started when the pull ends, the backup needed no new privacy permission: the pull's wrapper app and launchd agent stayed as they were.
+  - At a scheduled wake with the lid closed, `caffeinate` kept the Mac awake for a backup of 7 minutes; it slept 9 seconds after the script had ended.
+  - A NAS firewall that blocked Bonjour hid the share from Time Machine. After mounting it in Finder it could be added.
+  - Time Machine warned about a share smaller than twice the internal disk, whatever was in use. The quota was raised before the destination was added; whether the backup can grow after a later change is not known.
+  - With "Optimise Mac Storage" on, the files iCloud Drive had removed from the disk were in no backup: 451 of them on the Mac this was built on.
+  - A restore test with a file that had changed since the backup proved an older version, not just a copy. "Keep Both" puts the restored file next to the original: remove it afterwards when the folder syncs.
+- **Built on:** one MacBook with macOS 27.3.1 and Time Machine to a Synology NAS (DSM 6.2) over Wi-Fi. There the original has run by hand, started by launchd through the pull's wrapper app, and at a scheduled wake with the lid closed; the heartbeat arrived and one note was restored. The cleaned-up copy has run there once by hand: a completed backup and a heartbeat that arrived. Not tried: the overdue alert, another NAS, a USB disk as destination, a Mac that travels, a launchd agent of its own.
 
 #### Checking a backup file
 
@@ -158,7 +178,7 @@ Every script also starts with a "Contract for local fixes" that says what it cha
 
 - **Does:** three automations that send a push: a job has not reported in time, a new device is in the network, a NAS without internet has a message.
 - **Keep:** `local_only` on every webhook; the webhook's ID treated like a password; a test of both cases, "all good" and "overdue".
-- **Adapt:** the job, the hours, the phone; for new devices the integration of this router. Without Home Assistant ask first what the router, the controller or the NAS can send by itself.
+- **Adapt:** the job, the hours, the phone; for new devices the integration of this router. A job on another computer sends its request to Home Assistant's address and keeps the ID in a file only its user can read, as `timemachine-after-pull.sh` does. Without Home Assistant ask first what the router, the controller or the NAS can send by itself.
 - **Learned:** Home Assistant accepts a wrong webhook ID without an error, so look at the stored time, not at the job's "sent". Without the address check the new device alert sent dozens of pushes. A phone with a changing private address shows up as new.
 - **Built on:** Home Assistant 2026 with a FRITZ!Box and Synology DSM 6.2. The NAS automation was rewritten for the kit and only its templates were tested.
 
