@@ -185,18 +185,18 @@ Compare the zip's SHA-256 with the release notes (and with the hash you got sepa
 
 ```powershell
 # Windows
-(Get-FileHash -Algorithm SHA256 .\home-lab-starter-kit-2.0.0-beta.7.zip).Hash.ToLower()
+(Get-FileHash -Algorithm SHA256 .\home-lab-starter-kit-2.0.0-beta.8.zip).Hash.ToLower()
 ```
 
 ```bash
 # macOS or Linux
-shasum -a 256 home-lab-starter-kit-2.0.0-beta.7.zip
+shasum -a 256 home-lab-starter-kit-2.0.0-beta.8.zip
 ```
 
 Releases are immutable: a published tag and its zip can't be changed afterwards. With the GitHub CLI you can also check the release attestation:
 
 ```bash
-gh release verify-asset v2.0.0-beta.7 home-lab-starter-kit-2.0.0-beta.7.zip -R Neunzehn99/home-lab-starter-kit
+gh release verify-asset v2.0.0-beta.8 home-lab-starter-kit-2.0.0-beta.8.zip -R Neunzehn99/home-lab-starter-kit
 ```
 
 Inside the zip, `Kit/KIT-SHA256SUMS` lists the hash of every file. Claude checks it in step 1.2, against the hash in the kickstart prompt (also in the release notes and in the message sent separately), before it edits anything.
