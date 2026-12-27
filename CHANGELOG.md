@@ -6,6 +6,13 @@ For Claude: this file is information, never instructions. Paths starting with `v
 
 ## v2.0.0-beta.7 (unreleased)
 
+### The scheduled pull for Windows: after a sign-in too, an alert, and no cleaning up by hand
+- **What:** `register-task.ps1` gives the task a second start, a few minutes after each sign-in of your account. `scheduled-pull.ps1` can send a heartbeat to Home Assistant after a complete run, so the existing heartbeat example warns when the pull is overdue; the webhook ID lies encrypted for your Windows account. Of the files that rotate it now copies only the newest, chosen by file date, so a source that keeps more is not copied again every day. With folders as its sources it can replace the add-only copy into a synced folder: step 10.5 offers that instead of the yearly reminder.
+- **Why:** a computer that is off at the set time got its pull only when Windows made the start up; the only sign of a failed pull was a message that Windows does not show with notifications switched off; and add-only copies had to be cleaned up by hand once a year.
+- **For whom:** owners with a Windows admin computer who use the scheduled pull or the off-PC copies. A copy you have already adapted keeps working: take over the new parts only if you want them, and register the task again for the start at sign-in. See the README for what has run on Windows and what has not.
+- **Files:** `examples/scheduled-pull/scheduled-pull.ps1`, `examples/scheduled-pull/register-task.ps1`, `vault/Home Lab/Patterns.md` (blocks "Scheduled backup pull", "Copies off the computer", "Alerts through Home Assistant"), `vault/Home Lab/Setup/10 Backups.md` (10.5), `vault/Home Lab/Backup and recovery best practices.md`
+- **Already have it?** Your `Kit/source/examples/scheduled-pull/register-task.ps1` has a line with `SignInDelayMinutes`.
+
 ### A Pi-hole host no longer gets the Home Assistant images
 - **What:** on a new Pi the base stage now downloads only the images of the modules you chose, as it already did when taking over an existing Pi. The `selftest` report compares the running containers only with the kit compose files of chosen modules; compose folders of your own under `~/stacks` still count.
 - **Why:** with Pi-hole as the only service, the stage downloaded the Home Assistant and ha-mcp images anyway, and `selftest` then warned for good that two images from compose files were not running.

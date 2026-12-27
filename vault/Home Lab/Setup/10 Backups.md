@@ -121,6 +121,7 @@ $ErrorActionPreference = "Stop"; $vaultTarget = "<vault target folder>"; $backup
 
 - **Expect:** both tasks with today's `LastRunTime` and `LastTaskResult 0`; the target folders exist and fill. A result of `267009` means still running: run the last part again after a minute. Logs: `%USERPROFILE%\mcp\logs`.
 - Then Claude creates the **yearly cleanup reminder** from [[Home Assistant#Automations]] (shows the YAML first, waits for the OK): add-only copies pile up, so once a year old HA backups and Teleporter zips are deleted by hand, on the PC and in the copy.
+- **Instead of the reminder (offer it, the user decides):** the example `scheduled-pull.ps1` can do the copying of the backups. It adds only, checks each file and keeps a set number of each kind, so nothing has to be cleaned up by hand; backups made by hand stay. How to adapt it and where it has run: [[Patterns#Copies off the computer]]. Then the task "Home Lab - copy backups" and the reminder are not needed. The folder that `pull-backups.ps1` fills by hand keeps growing either way.
 - Record the targets in [[Backups and Recovery]] and the choice in [[Decisions]].
 
 ## 10.6 Commit

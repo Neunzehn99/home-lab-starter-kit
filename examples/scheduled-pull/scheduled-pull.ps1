@@ -1,9 +1,10 @@
 # Contract for local fixes (Working with Claude, "Fixing a kit script on your hardware"):
 #   Changes: copies new backup files into $Dest and removes the oldest ones there that match a source's
-#     Rotate pattern, beyond its Keep. Its own state, log and PULL-FAILED.txt.
+#     Rotate pattern, beyond its Keep. Its own state, log and PULL-FAILED.txt. After a complete run, one web
+#     request to Home Assistant if $HA is set.
 #   Never: write, change or delete anything at the source; overwrite a file in $Dest; delete a file that
-#     does not match Rotate; count a file that was not checked; accept an unknown host key; put a
-#     password or a key into this file or a command.
+#     does not match Rotate; count a file that was not checked; accept an unknown host key; print the
+#     webhook ID; put a password, a key or the ID into this file or a command.
 # scheduled-pull.ps1: unattended daily copy of backups to this computer, each file checked.
 # EXAMPLE to adapt, not a finished kit script: Patterns, "Scheduled backup pull", says what to keep and what
 # to change. As written it runs on Windows (Windows PowerShell 5.1) and pulls Home Assistant backups and
@@ -21,7 +22,16 @@
 #       sftp -i <key file> <user>@<host>      (compare the fingerprint, answer yes, then: bye)
 #   - Prove it before the first run: "ssh -i <key file> <user>@<host>" must give no shell, and in sftp
 #     "put" and "rm" must be refused.
-# Start it every day with register-task.ps1 (next to this file).
+# Start it with register-task.ps1 (next to this file): every day at a set time and after each sign-in.
+# Off this computer too: a second copy of this file with another $Name, $SshHost = "" and the first copy's
+#   folders under $Dest as its sources copies on into a synced folder, with a Keep of its own.
+# Alert: examples/home-assistant/pihole-export-heartbeat.yaml with a helper and a webhook ID of its own, and as
+#   many hours as this computer may stay off before it should warn. The ID is a secret. It lies encrypted for
+#   your Windows account in the file ha-webhook-id in the state folder, and it also belongs in the password
+#   manager. To create the file without the ID on the screen or in the history, run the next line with your
+#   $Name in it, paste the ID and press Enter:
+#     $d = "$env:LOCALAPPDATA\<Name>"; New-Item -ItemType Directory -Force $d | Out-Null; Read-Host -AsSecureString "Webhook ID" | ConvertFrom-SecureString | Set-Content -Encoding ASCII "$d\ha-webhook-id"
+#   Without the file, or with $HA = "", no heartbeat is sent.
 param([switch]$Force)
 $ErrorActionPreference = "Stop"
 
@@ -34,18 +44,20 @@ $SshKey    = "$env:USERPROFILE\.ssh\<key file of the read-only user>"
 $Dest      = "$env:USERPROFILE\Backups\scheduled"
 $Check     = "$env:USERPROFILE\mcp\check-backup.ps1"  # your copy of the kit's windows/check-backup.ps1: exit code 0 = complete
 # One line per kind of backup. Path: the folder at the source (on the host with forward slashes).
-# Rotate: only files matching it are ever removed in $Dest, the newest Keep stay. Keep at least as many as the
-# source keeps, or old ones are copied again every day. Check: "kit" = $Check, "archive" = a full read with tar.exe.
+# Rotate: only files matching it are ever removed in $Dest, the newest Keep stay. Of the files matching it at the
+# source, only the newest Keep are copied, so a source that keeps more is fine. Files that do not match Rotate
+# (backups made by hand) are always copied and never removed. Check: "kit" = $Check, "archive" = a full read with tar.exe.
 $Sources   = @(
   @{ Name = "ha-backups";        Path = "<folder with the HA backups>";      Filter = "*.tar"; Rotate = "Automatic_backup_*.tar"; Keep = 7;  Check = "kit" },
   @{ Name = "pihole-teleporter"; Path = "<folder with the Pi-hole exports>"; Filter = "*.zip"; Rotate = "*.zip";                  Keep = 14; Check = "kit" }
 )
 $StaleDays = 7                                        # away from home: stay quiet until the last success is older than this
+$HA        = ""                                       # "http://<Home Assistant address>:8123" = report each complete run; "" = no heartbeat
 $Sftp      = "$env:SystemRoot\System32\OpenSSH\sftp.exe"
 $Tar       = "$env:SystemRoot\System32\tar.exe"
 # ---- to here ----
 
-$all = "$SshHost$SshUser$SshKey$Dest" + (($Sources | ForEach-Object { $_.Path }) -join "")
+$all = "$SshHost$SshUser$SshKey$Dest$HA" + (($Sources | ForEach-Object { $_.Path }) -join "")
 if ($all.Contains("<")) { [Console]::Error.WriteLine("fill in the values at the top first"); exit 2 }
 if (@($Sources).Count -eq 0) { [Console]::Error.WriteLine("no source given"); exit 2 }
 foreach ($s in $Sources) {
@@ -65,7 +77,8 @@ $Last  = ReadState "last-success"
 $Tried = ReadState "last-attempt"
 $Flag  = Join-Path $Dest "PULL-FAILED.txt"
 
-function Notify([string]$m) {   # a message on the desktop, if there is one; the log and PULL-FAILED.txt hold it either way
+function Notify([string]$m) {   # a message on the desktop; Windows shows it only with notifications switched on.
+  # The log and PULL-FAILED.txt hold it either way, and the heartbeat alert does not depend on it
   Say "MESSAGE: $m"
   if ($env:OS -ne "Windows_NT") { return }
   try {   # built from text, so that a session without a desktop fails inside this try and nowhere else
@@ -97,15 +110,30 @@ function RunSftp([string[]]$lines) {   # one batch over the read-only key; retur
   Remove-Item -LiteralPath $b -Force -ErrorAction SilentlyContinue
   return @($rc, @($o | ForEach-Object { "$_" }))
 }
-function SourceNames($s) {   # file names at the source that match the filter; $null = the folder could not be read
+function SourceNames($s) {   # file names at the source that match the filter, newest first; $null = the folder could not be read
   if ($SshHost) {
-    $r = RunSftp @("ls -1 `"$($s.Path)`"")
+    $r = RunSftp @("ls -1t `"$($s.Path)`"")   # -t: by date, because a name does not have to sort like its date
     if ($r[0] -ne 0) { return $null }
     $names = @($r[1] | Where-Object { $_ -notmatch '^sftp> ' -and $_.Trim() } | ForEach-Object { ($_.Trim().TrimEnd('/') -split '/')[-1] })
   } else {
-    $names = @(Get-ChildItem -LiteralPath $s.Path -File -Force | ForEach-Object { $_.Name })
+    $names = @(Get-ChildItem -LiteralPath $s.Path -File -Force | Sort-Object LastWriteTimeUtc -Descending | ForEach-Object { $_.Name })
   }
-  return ,@($names | Where-Object { $_ -like $s.Filter } | Sort-Object)
+  return ,@($names | Where-Object { $_ -like $s.Filter })
+}
+function Heartbeat {   # one web request after a complete run; a heartbeat that fails never fails the pull
+  if (-not $HA) { return }
+  $f = Join-Path $State "ha-webhook-id"
+  if (-not (Test-Path -LiteralPath $f)) { Say "no heartbeat: $f is missing"; return }
+  $sent = $false
+  try {
+    $sec = (Get-Content -LiteralPath $f -TotalCount 1).Trim() | ConvertTo-SecureString
+    $id = (New-Object System.Net.NetworkCredential("", $sec)).Password
+    if ($id -match '^[A-Za-z0-9_-]+$') {
+      Invoke-WebRequest -UseBasicParsing -Method Post -Uri "$($HA.TrimEnd('/'))/api/webhook/$id" -TimeoutSec 10 | Out-Null
+      $sent = $true
+    }
+  } catch { $sent = $false }   # the error text can hold the address with the ID: never log it
+  if ($sent) { Say "heartbeat sent" } else { Say "heartbeat not sent (Home Assistant not reachable, or the ID file cannot be read by this account)" }
 }
 function CheckFile($s, [string]$file, [string]$out) {   # $true when the file is complete
   $ErrorActionPreference = "Continue"
@@ -148,10 +176,14 @@ foreach ($s in $Sources) {
   if ($null -eq $names) { Fail "cannot read $($s.Name) at the source (the key, the host's key or the folder)" }
   # An empty source is a failure, not "nothing new": a folder without permission also looks empty
   if (@($names).Count -eq 0) { Fail "no $($s.Filter) file for $($s.Name) at the source" }
-  foreach ($n in $names) {
+  # Of the files that rotate, only the newest Keep are wanted: an older one would be removed again right away
+  $old = @($names | Where-Object { $_ -like $s.Rotate } | Select-Object -Skip ([int]$s.Keep))
+  $left = 0
+  foreach ($n in ($names | Sort-Object)) {
     if (-not (SafeName $n)) { Say "unusual file name, not copied: $n"; $Bad = $true; continue }
     $dst = Join-Path $dir $n
     if (Test-Path -LiteralPath $dst) { continue }
+    if ($old -contains $n) { $left++; continue }
     $tmp = Join-Path $dir ".partial-$n"
     $ok = $false
     if ($SshHost) {
@@ -176,6 +208,7 @@ foreach ($s in $Sources) {
       Get-Content -LiteralPath $out | Where-Object { $_ -like "RESULT*" } | ForEach-Object { Say $_ }
     }
   }
+  if ($left) { Say "$($s.Name): $left older than the newest $($s.Keep) at the source, not copied" }
 }
 
 if ($Bad) { Fail "a copy or check failed (see $Log); nothing was rotated out" }
@@ -190,4 +223,5 @@ WriteState "last-success" $Today
 Remove-Item -LiteralPath $Flag -Force -ErrorAction SilentlyContinue
 $counts = ($Sources | ForEach-Object { "$(@(Get-ChildItem -LiteralPath (Join-Path $Dest $_.Name) -File).Count) $($_.Name)" }) -join ", "
 Say "== done: $New new; in the target: $counts"
+Heartbeat
 exit 0

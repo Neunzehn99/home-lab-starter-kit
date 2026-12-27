@@ -52,6 +52,7 @@ What good backups look like, as goals with a proof each, for any home lab. Claud
 - **RAID and sync are not backups.** Both repeat a deletion.
 - **An empty source is a failure, not "nothing new".** A share that is mounted without permission can look empty. The job must complain.
 - **Alerts that depend on the thing they watch stay silent with it.** Let the target or another device check the age of the newest file.
+- **A message on the screen is not an alert.** With notifications switched off in Windows, a script's message never appears. Let something else notice a job that stops: a heartbeat, or the age of the newest file.
 - **Unattended jobs need access without a prompt.** An SSH key in a password manager asks every time; use a separate account or key that can only read.
 - **An exit code of 0 is not a finished backup.** `tmutil` ended with 0 for a Time Machine backup that had been cancelled. A job counts a run only when the backup tool itself lists a completed backup that is newer than the job's start.
 - **Files a sync service keeps only online are in no backup of that computer.** iCloud Drive with "Optimise Mac Storage" removes files from the disk. Count them before relying on the backup: `Setup/10 Backups`, step 10.4.
@@ -71,10 +72,10 @@ What each does, what to keep and what to adapt: [[Patterns#How to adapt them]].
 | B3, B4, B10 | `pull-backups` by hand, the example `scheduled-pull.sh` (Mac) or `scheduled-pull.ps1` (Windows) every day, `offpc-copy-backups` to a second folder |
 | B5 | `check-backup` |
 | B6, B7 | The restore steps in the example notes `Runbooks`, `Setup/04B Rebuild an existing Pi` and `Setup/07 Home Assistant`, `ha-restore-manual.py` |
-| B8 | The example `pihole-export-heartbeat.yaml`; "Backup overdue warning" in the example note `Home Assistant`; from a Mac the example `timemachine-after-pull.sh` sends the same kind of heartbeat |
+| B8 | The example `pihole-export-heartbeat.yaml`; "Backup overdue warning" in the example note `Home Assistant`; from a Mac the example `timemachine-after-pull.sh` sends the same kind of heartbeat, from Windows the example `scheduled-pull.ps1` |
 | B2, B6 on a Mac | `Setup/10 Backups`, step 10.4; for a backup at a set time the example `timemachine-after-pull.sh` |
 | B11 | `save.sh` and `collect.sh` |
 
 ## What the kit has tested
 
-Done on real hardware: Pi-hole exports and Home Assistant Container backups on a Raspberry Pi, their check, pulling them to a Mac by hand, a rebuild from them, a scheduled pull from a Synology NAS on a Mac, and a Time Machine backup of that Mac to the NAS, started by a script after the pull, with one note restored. Both scripts ran there as the originals; the copies cleaned up for the kit have run only in parts, as their blocks in [[Patterns]] say. Everything else is a good goal without a tested path: Claude says so before it starts.
+Done on real hardware: Pi-hole exports and Home Assistant Container backups on a Raspberry Pi, their check, pulling them to a Mac by hand, a rebuild from them, a scheduled pull from a Synology NAS on a Mac, a scheduled pull from folders on Windows 11 with its task registered by a standard user, and a Time Machine backup of that Mac to the NAS, started by a script after the pull, with one note restored. Both scripts ran there as the originals; the copies cleaned up for the kit have run only in parts, as their blocks in [[Patterns]] say. Everything else is a good goal without a tested path: Claude says so before it starts.

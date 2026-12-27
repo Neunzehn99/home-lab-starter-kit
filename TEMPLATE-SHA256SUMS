@@ -9,8 +9,8 @@
 649950151610653b0bb70010f88ba0483bf2114e80e2802049c9cdce67efdd9f  ./examples/home-assistant/pihole-export-heartbeat.yaml
 6bb1cd2bcc9ec65749c42e2ce183788968e918bbdb04731f42d0893a0f75c5d3  ./examples/mac-backup/timemachine-after-pull.sh
 d5b30f762b9347711911a69c82aa0cfef64c48f7e8f5bb062aa8c4e0d53cad22  ./examples/scheduled-pull/local.home-lab-pull.plist
-39cddbe1e12d4dbbea56df102e316dd8692bf164284d9f15a8599eb57e97a699  ./examples/scheduled-pull/register-task.ps1
-ef64b8c9d6c972d357d7315a9a90f7d5fe231438195627804ed461785c7ff9f7  ./examples/scheduled-pull/scheduled-pull.ps1
+381fe380f4e3f10216e81229ed97ac7f6eeb3b1441afe9bd09cfdd9803a6d5db  ./examples/scheduled-pull/register-task.ps1
+cead8799051ea4d95e3369200da5ed5723cc612adf898ee63178d7aba7334986  ./examples/scheduled-pull/scheduled-pull.ps1
 d24feeee712994dc7ac261d439ca251cbdd6926469c7dd8569aa5e947b442087  ./examples/scheduled-pull/scheduled-pull.sh
 893c97d232817850707f090f6079c3992a1a2b83fa51aa9ed515bab017b0336c  ./mac/check-backup.sh
 68090da8bcb76ab02ba2d5ab9feefb7c17aebc8ce003c784c18cda3f2ae96d14  ./mac/claude-config.js
@@ -56,7 +56,7 @@ a7f791a1f907dc76982585073db3ed918a887cdde05bf6d84a583a6fb846e0f3  ./stacks/host/
 3e5be3d778ebe2e9a0a0fb37a70164abf2a8a0504aaf74c70752434f65c6268b  ./stacks/pihole/teleporter-backup.sh
 be9fa1e4d1677e0a6d780c04abb0e9ab7d67401f9c95e32b59140fba7cb933aa  ./stacks/save.sh
 4d2afc0af951ae202d34978eff20b6912dde9b1c0475bb1bb0d1c0eb21553ca8  ./vault/Home Lab/Admin computer.md
-3ed2ba8d3b02089558533367ce20fb4e8839f964e0ed0fee620dea89bcd2131e  ./vault/Home Lab/Backup and recovery best practices.md
+a2883aa1425b144f9b8eacd5261c208a8e3c39fa9cdc73b9129a7bdb3cc6bfa0  ./vault/Home Lab/Backup and recovery best practices.md
 af957e952d6a894a43c51454560761d6d2c66189e41e081a7485a9ec8bc2bb1f  ./vault/Home Lab/Backups and Recovery.md
 fab4cd16ec5c9d351ca53f59b607f4ac5ccb69d43023469c629f5ec1d708f42a  ./vault/Home Lab/Claude Setup.md
 1957331f65a64ada8ea3c642d7f315e221088ee562711c0235591275121bfa2a  ./vault/Home Lab/Decisions.md
@@ -67,7 +67,7 @@ fcb6df95e82a04ffc59de888c1233b5065de942a57eafa7cd3a80fdb63af8b8a  ./vault/Home L
 7ea7ee937b5d02e3ee1344bac39106c6aa3600982dee39cc3498c219be19d470  ./vault/Home Lab/Kit Feedback.md
 d3788d871d0eb2c9f30967fe7169fc0d17cda8106af1f54593c73dfefa734879  ./vault/Home Lab/Network.md
 c073502d080ad3397a90827c8ebecc7851f66d1eb5e7e5f5ce5ecaa7e95b7b3f  ./vault/Home Lab/Open Tasks.md
-cd14d6117550632e079845f9d146064378c767415e6206cde3475e90d08a3004  ./vault/Home Lab/Patterns.md
+433c1675c38f7117bfd3edf83cac11b0ef855b410c011072b25cde87f0e37662  ./vault/Home Lab/Patterns.md
 9cec1f6fdcb4cdbb66f16ed93a2366808b229c567c1a2d91a5b4557842682333  ./vault/Home Lab/Pi-hole.md
 8a3256ed5a3dfae950d36a4c9cf556bf21b05f3fbb60009232e2ab062a281f1c  ./vault/Home Lab/Pi.md
 fb667a904fb0e31d2abc293dc64e7c83e358b405ed0d5fda015cc2c19ea97846  ./vault/Home Lab/Runbooks.md
@@ -82,7 +82,7 @@ b57eec7dbf02bb3fec8ab18863d6df28de3d9088b7e83c0dbed34de41cb064a5  ./vault/Home L
 c157d3ea51fe53d2fadcebf664105c485d33f65fcb2d495356d15507a32f88e8  ./vault/Home Lab/Setup/07 Home Assistant.md
 f9455f6f6109312d76795e10a6e86cc6a40ba15dda301fe9e1120c0d4188099c  ./vault/Home Lab/Setup/08 Claude access on the Pi.md
 8416f56ee536ff8ba817de82f67525678cdc729d70dde4e8ddee5b5c7fe752ce  ./vault/Home Lab/Setup/09 Claude Desktop.md
-4a3d02f30b4be61e4a01437e17df14ca84fd27ee76504f08734254fd5f2f73e3  ./vault/Home Lab/Setup/10 Backups.md
+d01d259bfa3cfd9de876e2bfe7fc64b6ab1b8e91c3f4384b219bd02d1ad38947  ./vault/Home Lab/Setup/10 Backups.md
 31b22baf02645b4d76a2c9701fced1256ca4568d1014c9b706875dcce426e970  ./vault/Home Lab/Setup/11 Final check and handover.md
 111b83c6c400c5007ffa1b75ae6cdff94d5ab674d07cc77d092013655048a4e7  ./vault/Home Lab/Setup/12 Admin computer hardening.md
 fd6777909070b9aebf41b65f160db9afe77db8760c9995327a5c569b39bc47f7  ./vault/Home Lab/Setup/D Document an existing setup.md

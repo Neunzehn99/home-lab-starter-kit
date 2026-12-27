@@ -18,7 +18,8 @@ The YAML files parse, are local_only where they have a webhook, and hold no fill
 scheduled-pull.ps1 and register-task.ps1 have their own test, tests/examples/win-pull.ps1, written in PowerShell so that it
 also runs on Windows. It is started from here when PowerShell 7 (pwsh, or the path in the variable PWSH) is there, with
 folder sources only; without it this run says so and the Windows scripts are NOT tested. Its SSH part needs a host and is
-started by hand (see the top of that file).
+started by hand (see the top of that file). register-task.ps1 with a real scheduled task: tests/examples/win-task.ps1, on
+Windows only, by hand.
 """
 import glob, hashlib, os, re, shutil, subprocess, sys, tempfile, plistlib
 import yaml
