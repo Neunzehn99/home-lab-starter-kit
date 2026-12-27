@@ -1,6 +1,6 @@
 ---
 tags: [homelab, hardening, reference]
-kit: 2.0.0-beta.7
+kit: 2.0.0-beta.8
 ---
 
 # Hardening best practices
@@ -68,6 +68,7 @@ What a well-protected home lab looks like, as goals with a proof each. Claude co
 | C11 | recommended | Common attack paths are blocked (Windows: attack surface reduction rules, LLMNR and NetBIOS off) | Much malware uses the same few ways | The active rules are listed; name lookups at home still work |
 | C12 | recommended | Vendor tools you don't need and old firewall rules are gone, and newly installed software opened nothing | Installers add services and rules without saying so | Every inbound rule and listening port is explained |
 | C13 | core | Scripts that run with admin rights are in folders only admins can change | Otherwise any program can change what runs as admin | The everyday account cannot save a file there |
+| C14 | recommended | The admin computer is not a device that an employer or a school manages | Whoever manages it can read what is on it, and your keys would sit beside their software | The system settings show no management profile or device management, or the reason is recorded |
 
 ## Claude and other AI tools
 
@@ -77,6 +78,7 @@ What a well-protected home lab looks like, as goals with a proof each. Claude co
 | A2 | core | Scripts that run with your rights are not in folders Claude can write to | A changed script would run as you | The place of each one has been checked |
 | A3 | recommended | A tool that holds a token reaches only the service it is for | A compromised tool could send the token away | From inside its container, the internet and other devices don't answer |
 | A4 | recommended | Unknown software is examined only in a separate VM without access to the home network | It may be hostile | From the VM, router and hosts don't answer |
+| A5 | core | What the AI provider keeps is a decision: whether your chats may be used for training, whether the assistant's memory is on, and what you paste into a chat | Notes and chats describe your network to a company outside the home | The account's privacy settings are read back, and the choice is in [[Decisions]] |
 
 **Trap:** a container without internet access may still send DNS lookups through Docker, and data can leave that way.
 
@@ -157,7 +159,7 @@ Tested means done on real hardware. Everything else is a good goal without a tes
 | Area | Tested | Not tested yet |
 |---|---|---|
 | Hosts | Raspberry Pi 3, Raspberry Pi OS Trixie: H1 to H8, H11, H12, H15, H16, with the kit's scripts | Bookworm; a full run on Pi 4 or 5; H10, H13, H14, H17; `DOCKER-USER` rules for published ports; macvlan |
-| Admin computer | C7 with 1Password on a Mac; C1 on one Mac with Time Machine to a Synology NAS, one note restored and compared | C2 to C6 and C8: steps exist for Windows and Mac, no complete run; C10 to C13 |
-| Claude | A1 and A3 on the same Raspberry Pi 3 | A2, A4 |
+| Admin computer | C7 with 1Password on a Mac; C1 on one Mac with Time Machine to a Synology NAS, one note restored and compared | C2 to C6 and C8: steps exist for Windows and Mac, no complete run; C10 to C14 |
+| Claude | A1 and A3 on the same Raspberry Pi 3; A5 on one Claude account | A2, A4 |
 | Network | FRITZ!Box 7690, FRITZ!OS 8.51: N2, N5, N6, N8, with an earlier kit version | UniFi: documented read-only, nothing hardened yet; every other router; N15 to N20 |
 | NAS | nothing | everything |

@@ -3,7 +3,7 @@
 83ef8a9176167be18a5ec5a0f39a0168de015ebe55ec4dea69a7e68e57432139  ./.github/ISSUE_TEMPLATE/tested-setup.yml
 64dfeba639ec54afac2ea31024fff60d339a7415c40ddbb4f126ba67ce513d18  ./LICENSE
 576f7182685d7bc01024d85fafb1bac080e582c2dd20feeb8fd59b7935f71538  ./SECURITY.md
-807e25496b3ba2e43d3698e065f1360c160ce92adc67f0e27447e642a163bfe3  ./VERSION
+b7fca24560b7eef02fa596336521911c710e8ab3d9ebf3528e40518017b5be94  ./VERSION
 8239c3e6707916c94f95ed455011cb5566d58f68bd202864dcc196b29d30eae5  ./examples/home-assistant/nas-notifications.yaml
 4fa378e5b2fce0833b96ab314802a5a3d0b2acdaee886202c97d3eaca5880fbf  ./examples/home-assistant/new-device-alert.yaml
 649950151610653b0bb70010f88ba0483bf2114e80e2802049c9cdce67efdd9f  ./examples/home-assistant/pihole-export-heartbeat.yaml
@@ -56,11 +56,11 @@ a7f791a1f907dc76982585073db3ed918a887cdde05bf6d84a583a6fb846e0f3  ./stacks/host/
 3e5be3d778ebe2e9a0a0fb37a70164abf2a8a0504aaf74c70752434f65c6268b  ./stacks/pihole/teleporter-backup.sh
 be9fa1e4d1677e0a6d780c04abb0e9ab7d67401f9c95e32b59140fba7cb933aa  ./stacks/save.sh
 4d2afc0af951ae202d34978eff20b6912dde9b1c0475bb1bb0d1c0eb21553ca8  ./vault/Home Lab/Admin computer.md
-a2883aa1425b144f9b8eacd5261c208a8e3c39fa9cdc73b9129a7bdb3cc6bfa0  ./vault/Home Lab/Backup and recovery best practices.md
+b24ff387c8c35adada7a1aa7eff88af55bbf4e00c5fce62ec38025d28b11c66f  ./vault/Home Lab/Backup and recovery best practices.md
 af957e952d6a894a43c51454560761d6d2c66189e41e081a7485a9ec8bc2bb1f  ./vault/Home Lab/Backups and Recovery.md
-fab4cd16ec5c9d351ca53f59b607f4ac5ccb69d43023469c629f5ec1d708f42a  ./vault/Home Lab/Claude Setup.md
+3b3f753e93b6ab8a63c525cd2de10bdf9488199769a41827609a0c1eb266b9cb  ./vault/Home Lab/Claude Setup.md
 1957331f65a64ada8ea3c642d7f315e221088ee562711c0235591275121bfa2a  ./vault/Home Lab/Decisions.md
-e236722bfe73209bc5b32f87029b2bc9c6310f3c66d0bfe469a88a63cc15309a  ./vault/Home Lab/Hardening best practices.md
+7b799ccebc043d2190a780b44e28dbd422525ab9d9fba78ccfd6a25a7fc72b37  ./vault/Home Lab/Hardening best practices.md
 f18a10dd3f3103e95cbeff2f05924113acbb15acbfbdfbe17b30c0cf48035dfd  ./vault/Home Lab/Home Assistant.md
 fcb6df95e82a04ffc59de888c1233b5065de942a57eafa7cd3a80fdb63af8b8a  ./vault/Home Lab/Home Lab.md
 098a704043425616f3c4f518c0f1e0bfb45b986b2c35e514ba343b1d584451d1  ./vault/Home Lab/If the internet doesn't work.md
@@ -88,7 +88,7 @@ d01d259bfa3cfd9de876e2bfe7fc64b6ab1b8e91c3f4384b219bd02d1ad38947  ./vault/Home L
 fd6777909070b9aebf41b65f160db9afe77db8760c9995327a5c569b39bc47f7  ./vault/Home Lab/Setup/D Document an existing setup.md
 cea5d924554bc2c4954b009309e50b74236d793fb9d2982fe0a8af32491e69fe  ./vault/Home Lab/Setup/Hardware.md
 a573f08fb4189ef1e91b4ec22f8cb469e6e210c4f3a15eff319fcfd2089d9f5c  ./vault/Home Lab/Setup/Progress.md
-7237431fe08c74cd269be7a96ee203901f8f5886fcfc7c76ef67716575c191bd  ./vault/Home Lab/Start here.md
+fe93d3a769f1107e15fc2c72c34e8d1ce191dd1d2a18c919ea0c03aafa077f52  ./vault/Home Lab/Start here.md
 c0e5c56c3fd72a7e098bd5abfb3e1c93d8ebe5d47abb0255aab2b19d30e980dc  ./vault/Home Lab/Templates/Template Backups and Recovery.md
 355c44a2870e3dc13e3adf10643077c66451db9d08c9ff4e8462f4c6238e1b22  ./vault/Home Lab/Templates/Template Decisions.md
 39c7ce1f39218383be8c88a18af50914eec3e1d165ba25bf09a81a30016e4453  ./vault/Home Lab/Templates/Template Device.md
@@ -99,7 +99,7 @@ df301f28966f7fd281f71693b43fc21ea70eb9bce24dfc1ccac1fb8acccf09bd  ./vault/Home L
 b9108dc01842eb2c117c96eb3f13594518a15948923b2bc2f26f0661e040ae6e  ./vault/Home Lab/Templates/Template Runbooks.md
 7ea52678744abd129e5c92c3a619037ea67fd642ddde8c15539030b4e69cc254  ./vault/Home Lab/Templates/Template Services.md
 576661ea0e623acf0373e86669df1e6c01bab4e4085f43bac75a931eded19efc  ./vault/Home Lab/Transfer/README.md
-1b9443303fc23e18f083bb6f5b4f3e88a9e21f91596ee52a2740748dd4f666a1  ./vault/Home Lab/Working with Claude.md
+40559fb2c610e1da098f50a2b8c7a3094b964d4a17beb49a41c57f5a4375be17  ./vault/Home Lab/Working with Claude.md
 8a9294ffcc53b163836d37e95036c288e965e434e34eb6e22d02b7391205c073  ./windows/agent.toml
 ffc45888d43a20feaa016ae40d314e8dfc49aedae5196a83fd91f63f647e9479  ./windows/check-backup.ps1
 bff38e9e4542a5fd1f1fea239cc1858ddafc26ab09af2bc74a90e3a47eddcd93  ./windows/claude-config.ps1

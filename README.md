@@ -215,6 +215,7 @@ Accepted risks, stated so you can decide:
 - **The admin computer's everyday account stays an admin until Phase 12** (hardening is the last phase, on the same day). In `docs` mode, Phase 12 becomes an open task instead.
 - **Pinned images age.** Container images are pinned by digest as of the release date. Claude checks for newer versions before an update, and you decide.
 - **Untested hardware and paths.** See [Tested](#tested). A failed step on a Pi in use can take the household's DNS down: the notes state the expected downtime and the fallback (the router's DNS) before each such step.
+- **What the AI provider keeps.** Your notes and chats describe your network to Anthropic: addresses, device names, what runs where. Secrets stay out by rule 1. Whether your chats may be used for training and whether Claude's memory is on are settings of your account; goal A5 in `Hardening best practices` makes them a decision you record.
 - **Forks and copies** can't be prevented. Use only this repository and a hash you trust.
 
 ## Tested

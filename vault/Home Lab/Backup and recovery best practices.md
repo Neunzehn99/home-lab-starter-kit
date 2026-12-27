@@ -1,6 +1,6 @@
 ---
 tags: [homelab, backup, recovery, reference]
-kit: 2.0.0-beta.7
+kit: 2.0.0-beta.8
 ---
 
 # Backup and recovery best practices
