@@ -38,6 +38,7 @@ What a well-protected home lab looks like, as goals with a proof each. Claude co
 | H15 | recommended | Unused radios (Wi-Fi, Bluetooth) are off | Fewer ways in | They no longer show up as devices after a reboot |
 | H16 | recommended | A regular check notices when settings drift | Updates and quick fixes change things quietly | A deliberate small deviation is reported |
 | H17 | recommended | Old drives and cards are wiped or destroyed | They still hold keys and passwords | It is recorded when and how |
+| H18 | recommended | A password manager token on a host is made for that host's job alone: a service account of its own, read-only, that reaches only the items the job needs, in a file only the job's account can read | Root on that host reads everything the token reaches; a token for the whole vault turns every host into a master key | The token's own list shows only those items; another account cannot read the file; after the host is retired the token is revoked and refused |
 
 **Traps**
 
@@ -50,6 +51,7 @@ What a well-protected home lab looks like, as goals with a proof each. Claude co
 - A container created while the memory cgroup was off keeps no limit. Recreate it after switching the cgroup on.
 - Jobs and scripts may still log in with a password. Find them before you switch password logins off.
 - A host that runs your DNS server should not need that server for its own lookups.
+- A password manager token on a host protects nothing on that host: what it reaches is as safe as the host's root account. What it gives is one place to rotate, and no secret in a repository.
 
 ## Admin computer
 
@@ -158,7 +160,7 @@ Tested means done on real hardware. Everything else is a good goal without a tes
 
 | Area | Tested | Not tested yet |
 |---|---|---|
-| Hosts | Raspberry Pi 3, Raspberry Pi OS Trixie: H1 to H8, H11, H12, H15, H16, with the kit's scripts | Bookworm; a full run on Pi 4 or 5; H10, H13, H14, H17; `DOCKER-USER` rules for published ports; macvlan |
+| Hosts | Raspberry Pi 3, Raspberry Pi OS Trixie: H1 to H8, H11, H12, H15, H16, with the kit's scripts | Bookworm; a full run on Pi 4 or 5; H10, H13, H14, H17, H18; `DOCKER-USER` rules for published ports; macvlan |
 | Admin computer | C7 with 1Password on a Mac; C1 on one Mac with Time Machine to a Synology NAS, one note restored and compared | C2 to C6 and C8: steps exist for Windows and Mac, no complete run; C10 to C14 |
 | Claude | A1 and A3 on the same Raspberry Pi 3; A5 on one Claude account | A2, A4 |
 | Network | FRITZ!Box 7690, FRITZ!OS 8.51: N2, N5, N6, N8, with an earlier kit version | UniFi: documented read-only, nothing hardened yet; every other router; N15 to N20 |

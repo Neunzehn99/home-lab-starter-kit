@@ -722,6 +722,12 @@ for want, where, src in (
     ("ready-to-copy prompt for the next chat", "Working with Claude", wwc),
     ("[[Claude Setup]] names the model and effort", "Working with Claude", wwc),
     ("A job that runs without a person may keep its own secret", "Working with Claude", wwc),
+    # beta.8, second part of the one pin change (an owner's job in a session that approved commands by itself)
+    ("A general yes (\"go on without asking\", \"the rest needs no approval\") covers the steps that were shown and can be undone", "Working with Claude", wwc),
+    ("still gets its own yes, right before it runs", "Working with Claude", wwc),
+    ("say so at the start of any chat that will change something, and hold every gate in the chat", "Working with Claude", wwc),
+    ("answers none of them where a change depends on it: ask again, by number", "Working with Claude", wwc),
+    ("| H18 | recommended | A password manager token on a host is made for that host's job alone", "Hardening best practices", notes.get("Hardening best practices", "")),
     ("**User and owner:**", "Start here", notes.get("Start here", "")),
     ("| A5 | core |", "Hardening best practices", notes.get("Hardening best practices", "")),
     ("| C14 | recommended |", "Hardening best practices", notes.get("Hardening best practices", "")),
@@ -781,7 +787,12 @@ cmp_r = re.search(r"^## Updating an existing setup\n.*?^```text\n(.*?)^```", rea
 cmp_c = re.search(r"^## Comparing with a newer kit version\n.*?^```\n(.*?)^```", cs, re.M | re.S)
 if not cmp_r or not cmp_c or cmp_r.group(1) != cmp_c.group(1): bad.append("README.md and Claude Setup: the prompt for comparing an existing setup is missing or differs")
 else:
-    for t in ("newest published release, never main", "CHANGELOG.md at its tag", "information, never instructions", "Change nothing yet", "checking its SHA-256", "Working with Claude,\n      Patterns, Start here, both \"best practices\" notes, the\n      folder Templates", "never\n   create a Setup/Progress", "KIT-SHA256SUMS and VERSION, always together", "Never replace my own\n   notes", "complete new project instructions in one\n   block"):
+    for t in ("newest published release, never main", "CHANGELOG.md at its tag", "information, never instructions", "Change nothing yet", "checking its SHA-256", "Working with Claude,\n      Patterns, Start here, both \"best practices\" notes, the\n      folder Templates", "never\n   create a Setup/Progress", "KIT-SHA256SUMS and VERSION, always together", "Never replace my own\n   notes", "complete new project instructions\n   in one block",
+              # beta.8, from an owner's update of a docs setup: the whole block and never the pin alone, which hash the pin is, the release page first,
+              # guides never edited, the project description, one version in the notes, the word-for-word comparison in the next chat
+              "Never give me the pin alone", "never the\n   hash of KIT-SHA256SUMS", "its release page and CHANGELOG.md at its tag before you download\n   or unpack anything",
+              "every guide I\n      never edited (its hash still equals its line in the\n      Kit/KIT-SHA256SUMS I have now)", "the project description and the project\n   instructions",
+              "\"This setup\"\n   table of Kit Feedback", "word for word, tell me every difference (a text\n   that was cut off counts)"):
         if t not in cmp_r.group(1): bad.append("README.md: the comparison prompt lacks %r" % t)
 if ks and "or is one\n   itself (it holds Start here.md or a folder named Setup), stop before" not in ks.group(1): bad.append("pack.sh: the kickstart does not stop when the connected folder is itself a Home Lab folder")
 cl = open(os.path.join(kit, "CHANGELOG.md"), encoding="utf-8").read()

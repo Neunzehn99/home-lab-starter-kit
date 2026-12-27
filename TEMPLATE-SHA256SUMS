@@ -58,9 +58,9 @@ be9fa1e4d1677e0a6d780c04abb0e9ab7d67401f9c95e32b59140fba7cb933aa  ./stacks/save.
 4d2afc0af951ae202d34978eff20b6912dde9b1c0475bb1bb0d1c0eb21553ca8  ./vault/Home Lab/Admin computer.md
 b24ff387c8c35adada7a1aa7eff88af55bbf4e00c5fce62ec38025d28b11c66f  ./vault/Home Lab/Backup and recovery best practices.md
 af957e952d6a894a43c51454560761d6d2c66189e41e081a7485a9ec8bc2bb1f  ./vault/Home Lab/Backups and Recovery.md
-3b3f753e93b6ab8a63c525cd2de10bdf9488199769a41827609a0c1eb266b9cb  ./vault/Home Lab/Claude Setup.md
+1b073e6e9e1c8fe63ca9d76a7e2e60b2bc722bba50a1c9dde1b7336145d4124f  ./vault/Home Lab/Claude Setup.md
 1957331f65a64ada8ea3c642d7f315e221088ee562711c0235591275121bfa2a  ./vault/Home Lab/Decisions.md
-7b799ccebc043d2190a780b44e28dbd422525ab9d9fba78ccfd6a25a7fc72b37  ./vault/Home Lab/Hardening best practices.md
+91cbc105feb2be056cf4e439c5d825db446f7bc0e36c82bf7601b774790c6821  ./vault/Home Lab/Hardening best practices.md
 f18a10dd3f3103e95cbeff2f05924113acbb15acbfbdfbe17b30c0cf48035dfd  ./vault/Home Lab/Home Assistant.md
 fcb6df95e82a04ffc59de888c1233b5065de942a57eafa7cd3a80fdb63af8b8a  ./vault/Home Lab/Home Lab.md
 098a704043425616f3c4f518c0f1e0bfb45b986b2c35e514ba343b1d584451d1  ./vault/Home Lab/If the internet doesn't work.md
@@ -99,7 +99,7 @@ df301f28966f7fd281f71693b43fc21ea70eb9bce24dfc1ccac1fb8acccf09bd  ./vault/Home L
 b9108dc01842eb2c117c96eb3f13594518a15948923b2bc2f26f0661e040ae6e  ./vault/Home Lab/Templates/Template Runbooks.md
 7ea52678744abd129e5c92c3a619037ea67fd642ddde8c15539030b4e69cc254  ./vault/Home Lab/Templates/Template Services.md
 576661ea0e623acf0373e86669df1e6c01bab4e4085f43bac75a931eded19efc  ./vault/Home Lab/Transfer/README.md
-40559fb2c610e1da098f50a2b8c7a3094b964d4a17beb49a41c57f5a4375be17  ./vault/Home Lab/Working with Claude.md
+352399904f4fae8eb2be1999f60f8ed5b2f861367c21481835d73e897cc142f8  ./vault/Home Lab/Working with Claude.md
 8a9294ffcc53b163836d37e95036c288e965e434e34eb6e22d02b7391205c073  ./windows/agent.toml
 ffc45888d43a20feaa016ae40d314e8dfc49aedae5196a83fd91f63f647e9479  ./windows/check-backup.ps1
 bff38e9e4542a5fd1f1fea239cc1858ddafc26ab09af2bc74a90e3a47eddcd93  ./windows/claude-config.ps1
