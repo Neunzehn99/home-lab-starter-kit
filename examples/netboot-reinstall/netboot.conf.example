@@ -1,0 +1,28 @@
+# netboot.conf: the values for a network reinstall of one Raspberry Pi 4 (examples/netboot-reinstall).
+# EXAMPLE to adapt: copy it next to the scripts as netboot.conf and replace every marker in angle brackets.
+# It holds addresses and names, never a password, a token or a private key. The scripts refuse a marker left in.
+
+# ---- the network, as it is today ----
+PI_IP="<Pi address>"                    # the Pi's fixed address, during the job and afterwards
+SERVER_IP="<server address>"            # this server; it must not change until the job is over (reserve it in the router)
+GATEWAY_IP="<router address>"
+DNS_IP="<DNS server address>"           # never a DNS server that runs on this Pi
+NETMASK="<network mask in dotted form>" # the boot chip and the kernel want the dotted form
+PREFIX="<network prefix length>"        # the same mask as a number, for example 24
+
+# ---- the image ----
+IMAGE_URL="<address of the official Raspberry Pi OS Lite 64-bit image, .img.xz>"
+IMAGE_SHA256="<SHA-256 the download page publishes for that file>"
+
+# ---- the temporary system that runs from this server ----
+TEMP_HOSTNAME="netboot-temp"
+NETBOOT_DIR="/srv/netboot"              # everything the job creates on the server lies here
+
+# ---- the new system on the card ----
+NEW_HOSTNAME="<host name of the new system>"
+PI_USER="<user name>"                   # replaces the image's default user (ID 1000) in both systems
+KEYS_FILE="<path to a file with the public SSH keys, one per line>"   # public keys only
+TIME_ZONE="<time zone, for example Europe/Berlin>"
+LOCALE="en_GB.UTF-8"
+KEYBOARD="gb"
+SSH_PASSWORD_LOGIN="no"                 # ask the owner: "no" means keys only on the new system

@@ -875,7 +875,7 @@ for f in sorted(x for x in listed if x.startswith("examples/")):
     if "EXAMPLE to adapt" not in t: bad.append("%s: does not say that it is an example to adapt" % f)
     if f.endswith(".sh") and ("#   Changes: " not in t or "#   Never: " not in t): bad.append("%s: no contract" % f)
     for ip in re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", t):
-        if ip != "127.0.0.1": bad.append("%s: contains the address %s" % (f, ip))
+        if ip not in ("127.0.0.1", "127.0.1.1"): bad.append("%s: contains the address %s" % (f, ip))
     if re.search(r"/webhook/(?!<|\$)", t) or re.search(r"webhook_id: \"(?!<)", t): bad.append("%s: a webhook ID that is filled in" % f)
 if "[[Patterns#What the kit ships]]" not in hb: bad.append("%s: does not point to Patterns#What the kit ships" % HB)
 

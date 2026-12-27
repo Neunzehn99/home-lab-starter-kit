@@ -8,6 +8,11 @@ b7fca24560b7eef02fa596336521911c710e8ab3d9ebf3528e40518017b5be94  ./VERSION
 4fa378e5b2fce0833b96ab314802a5a3d0b2acdaee886202c97d3eaca5880fbf  ./examples/home-assistant/new-device-alert.yaml
 649950151610653b0bb70010f88ba0483bf2114e80e2802049c9cdce67efdd9f  ./examples/home-assistant/pihole-export-heartbeat.yaml
 6bb1cd2bcc9ec65749c42e2ce183788968e918bbdb04731f42d0893a0f75c5d3  ./examples/mac-backup/timemachine-after-pull.sh
+2ec7b354a9406b8eb068c83ef88b8dfa2cbea6b799737e9db265cac4ac63769d  ./examples/netboot-reinstall/Reinstall over the network.md
+e8f22ba070feb684072e1f09c9b7ba0dd0a8b350b7aed1e87ff0dad9c9fcc2d7  ./examples/netboot-reinstall/netboot.conf.example
+9af2426291ae99b9bf41864129b3ea7c868c97e0bf2cd1be484bc38158e0269e  ./examples/netboot-reinstall/server-prepare.sh
+e13ad397de853a0524b6c5751eba048acad8b8256de3090f68da5c7ee5359882  ./examples/netboot-reinstall/server-serve.sh
+2921b7de6f601fec8e98d4381377a76c2c5d35ad707c62c57f802f84b1a2b64e  ./examples/netboot-reinstall/write-card.sh
 d5b30f762b9347711911a69c82aa0cfef64c48f7e8f5bb062aa8c4e0d53cad22  ./examples/scheduled-pull/local.home-lab-pull.plist
 381fe380f4e3f10216e81229ed97ac7f6eeb3b1441afe9bd09cfdd9803a6d5db  ./examples/scheduled-pull/register-task.ps1
 cead8799051ea4d95e3369200da5ed5723cc612adf898ee63178d7aba7334986  ./examples/scheduled-pull/scheduled-pull.ps1
@@ -67,7 +72,7 @@ fcb6df95e82a04ffc59de888c1233b5065de942a57eafa7cd3a80fdb63af8b8a  ./vault/Home L
 7ea7ee937b5d02e3ee1344bac39106c6aa3600982dee39cc3498c219be19d470  ./vault/Home Lab/Kit Feedback.md
 d3788d871d0eb2c9f30967fe7169fc0d17cda8106af1f54593c73dfefa734879  ./vault/Home Lab/Network.md
 c073502d080ad3397a90827c8ebecc7851f66d1eb5e7e5f5ce5ecaa7e95b7b3f  ./vault/Home Lab/Open Tasks.md
-433c1675c38f7117bfd3edf83cac11b0ef855b410c011072b25cde87f0e37662  ./vault/Home Lab/Patterns.md
+468c0d3205716e303291ba60b699e658396e5eb9251563682d419eb3d9907de4  ./vault/Home Lab/Patterns.md
 9cec1f6fdcb4cdbb66f16ed93a2366808b229c567c1a2d91a5b4557842682333  ./vault/Home Lab/Pi-hole.md
 8a3256ed5a3dfae950d36a4c9cf556bf21b05f3fbb60009232e2ab062a281f1c  ./vault/Home Lab/Pi.md
 fb667a904fb0e31d2abc293dc64e7c83e358b405ed0d5fda015cc2c19ea97846  ./vault/Home Lab/Runbooks.md

@@ -25,6 +25,7 @@ Ready-made scripts, configs and guides, so nobody has to write them again ([[Wor
 | Backup pull by hand | `windows/pull-backups.ps1`, `mac/pull-backups.sh` | values |
 | Scheduled backup pull | `examples/scheduled-pull/scheduled-pull.sh`, `examples/scheduled-pull/local.home-lab-pull.plist`, `examples/scheduled-pull/scheduled-pull.ps1`, `examples/scheduled-pull/register-task.ps1` | values; the task script is ready |
 | The Mac's own backup at a set time | `examples/mac-backup/timemachine-after-pull.sh` | values |
+| Reinstalling a Pi over the network | `examples/netboot-reinstall/Reinstall over the network.md`, `examples/netboot-reinstall/netboot.conf.example`, `examples/netboot-reinstall/server-prepare.sh`, `examples/netboot-reinstall/server-serve.sh`, `examples/netboot-reinstall/write-card.sh` | values; the three scripts are ready |
 | Checking a backup file | `windows/check-backup.ps1`, `mac/check-backup.sh` | ready |
 | Copies off the computer | `windows/offpc-copy-backups.ps1`, `windows/offpc-mirror-vault.ps1` | values |
 | Restoring Home Assistant by hand | `stacks/host/ha-restore-manual.py` | ready |
@@ -152,6 +153,29 @@ Every script also starts with a "Contract for local fixes" that says what it cha
   - With "Optimise Mac Storage" on, the files iCloud Drive had removed from the disk were in no backup: 451 of them on the Mac this was built on.
   - A restore test with a file that had changed since the backup proved an older version, not just a copy. "Keep Both" puts the restored file next to the original: remove it afterwards when the folder syncs.
 - **Built on:** one MacBook with macOS 27.3.1 and Time Machine to a Synology NAS (DSM 6.2) over Wi-Fi. There the original has run by hand, started by launchd through the pull's wrapper app, and at a scheduled wake with the lid closed; the heartbeat arrived and one note was restored. The cleaned-up copy has run there once by hand: a completed backup and a heartbeat that arrived. Not tried: the overdue alert, another NAS, a USB disk as destination, a Mac that travels, a launchd agent of its own.
+
+#### Reinstalling a Pi over the network
+
+- **Does:** puts a fresh Raspberry Pi OS onto the SD card of a Raspberry Pi 4 without anyone pulling the card. A second Linux machine serves a temporary system over TFTP and NFS, the Pi starts from it, a script there overwrites the card and reads it back, and the Pi starts from the new card. The guide next to the scripts has the order, the three steps that need a yes of their own, and what has run where.
+- **Keep:** a second card as the default, and this only for a Pi nobody gets to; never for a Pi that is the only DNS server. A yes of its own before each write to the boot chip and before the card is erased, whatever was agreed earlier. The write script's checks, all of them, and its first run without `--erase`: the temporary host name, `/` on NFS, exactly one card of the expected size, nothing of it mounted or used as swap, the image's size and hash given from outside. The target fixed in the script, never an option. No restart after a failed read-back. The export for the Pi's address alone, TFTP on the server's address alone and masked until its configuration is written, no DHCP server. Removing only what the job installed. The old boot settings saved off the Pi before they change.
+- **Adapt:** `netboot.conf` (addresses, names, the image and its published hash, the public keys). The image for another release. On a server that is not Debian: package and service names in `server-serve.sh`. On a server that is not ARM, the check of the first-start files runs only with `qemu-user-binfmt` installed; without it the script says that it skipped it. Another board, or a Pi that starts from USB or NVMe, needs other boot files, another boot order and another target, and is a new piece of work: research it in the manufacturer's documentation first.
+- **Learned:**
+  - The image's default user has no login shell until its first-start service has run. With that service off in the temporary system, every login was refused ("This account is currently not available") until the shell was set in the root copy.
+  - With `TFTP_IP`, `CLIENT_IP` and `SUBNET` in the boot chip, the Pi 4 started from the network without DHCP and without anything from the router.
+  - Debian started the TFTP service as soon as its package was installed, on every address. Masking it for the installation and unmasking it after its configuration avoided that.
+  - Applying boot settings also installed a newer bootloader, because the system brought one.
+  - With the network first in the boot order and TFTP stopped, the Pi went on to the card by itself.
+  - The first start from the new card took 4 minutes 19 seconds without any sign of life, not even a ping.
+  - After the job the boot chip still named the server as second choice, although the server side was gone. The guide therefore puts the saved settings back.
+  - The key for the job was in two places on the new system: `authorized_keys` and `user-data` on the boot partition.
+  - Port 111 was already in use on the server, by `rpcbind` for its own NFS mounts. NFS used it, and it stayed afterwards.
+  - Removing the packages left an empty `/srv/tftp` and their system users behind (`tftp`; on a server that had no NFS before also `_rpc` and `statd`), and the packages they had brought along stayed. `server-serve.sh` therefore records what was there before and takes away exactly the rest.
+  - `exportfs -v` put a long path on a line of its own and the client on the next. A check that read one line saw no client; `exportfs -s` prints one line per client.
+  - `enable_ssh` in `user-data` is Raspberry Pi OS's own key: the cloud-init of plain Debian 13 (25.1) refused it. So the two first-start files are checked with the image's own cloud-init, never with the server's.
+  - The kernel line names the network card `eth0`, as Raspberry Pi OS does. A plain Debian system renamed the card during the start and then waited for an `eth0` that no longer existed.
+  - On the Pi 4 nothing protects an interrupted write to the boot chip; the update with two copies exists for the Pi 5 family only (Raspberry Pi documentation, read 2026-12-27).
+  - A pipe that finds no card ended the write script without a word under `set -o pipefail`; the test with no card found it, and the check now says "found: none".
+- **Built on:** one owner's job on a Raspberry Pi 4 Model B Rev 1.5 (4 GB, SD card) with a Debian 13 server on amd64, run once with Claude from a Windows computer: all steps, the card right at the first write. The scripts here are that job's commands rewritten, and they have not run on a Pi. They ran on two emulated Debian 13 machines for 64-bit ARM: the build from a stand-in image, TFTP and the export with their refusals, the temporary system started over NFS with a key login, every check of the write script with a planted fault, one write with read-back to an emulated card, and the clean-up. The README of the release has the list. Not tried: a Pi 5, 3 or older, USB or NVMe boot, another server system, the two changes to the order that the guide names, putting the old boot settings back, saving the old card first.
 
 #### Checking a backup file
 

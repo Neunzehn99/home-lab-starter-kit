@@ -15,6 +15,7 @@ no output, a cancelled backup with exit 0 is a failure, as is another exit code 
 battery, away from home and while a backup runs (none of them uses up the day's attempt), one attempt a day, --force,
 --check starts nothing, no ID file or no Home Assistant address sends nothing, unfilled values are refused.
 The YAML files parse, are local_only where they have a webhook, and hold no filled-in webhook ID.
+examples/netboot-reinstall has its own test, tests/examples/netboot.py, started from here.
 scheduled-pull.ps1 and register-task.ps1 have their own test, tests/examples/win-pull.ps1, written in PowerShell so that it
 also runs on Windows. It is started from here when PowerShell 7 (pwsh, or the path in the variable PWSH) is there, with
 folder sources only; without it this run says so and the Windows scripts are NOT tested. Its SSH part needs a host and is
@@ -296,6 +297,10 @@ def _(c):
         for t in y["triggers"]:
             if t["trigger"] == "webhook": check(c, t.get("local_only") is True and t["webhook_id"].startswith("<"), "%s: webhook reachable from outside or with an ID" % f)
     p = plistlib.load(open(os.path.join(kit, "examples", "scheduled-pull", "local.home-lab-pull.plist"), "rb")); check(c, p["StartCalendarInterval"] == {"Hour": 6, "Minute": 30} and "applet" in p["ProgramArguments"][0], "%s" % p)
+
+r = subprocess.run([sys.executable, os.path.join(kit, "tests", "examples", "netboot.py"), kit], capture_output=True, text=True, timeout=600)
+print(r.stdout.rstrip())
+if r.returncode != 0 or "problems: 0" not in r.stdout: PROBLEMS.append("netboot.py: %s" % (r.stderr.strip()[-300:] or "see above"))
 
 pw = os.environ.get("PWSH") or shutil.which("pwsh")
 if pw:
