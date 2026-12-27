@@ -84,5 +84,5 @@ For a router other than a FRITZ!Box: the menu paths that worked during the setup
 
 ## Rules
 
-- **Never scan the network** (nmap, IP scanner apps). Scans have crashed smart plugs elsewhere and cut power to everything behind them. Find devices in the router's device list
+- **No network scans by default** (nmap, IP scanner apps). Scans have crashed smart plugs elsewhere and cut power to everything behind them. Find devices in the router's device list. If you want a scan anyway, Claude helps and keeps it narrow
 - No port forwarding, no remote access from outside

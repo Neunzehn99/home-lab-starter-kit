@@ -100,7 +100,7 @@ Go through the notes with the user and fill every `TODO` (hardware details, rout
 - 1Password holds every item from 2.4, the backup emergency kit on `HA owner`, and the router login (`Router`, unless the router is not the owner's). Delete the part of [[Admin computer]] that doesn't apply (Windows or macOS). Print or store the **1Password Emergency Kit** safely: everything now depends on 1Password.
 - Tell the owner:
   - Pi down = no DNS for the house; the fallback is on the printed page
-  - Never scan the network; find devices in the router's list
+  - Devices are found in the router's list. A network scan can crash smart plugs and cut power to what is behind them: Claude runs one only when asked, and keeps it narrow
   - The update calendar is in [[Runbooks]]; monthly: `pull-backups.ps1`, Pi updates, container updates one at a time
   - `rotate-secret.sh` whenever the ha-mcp secret path may have leaked
   - Restore test within the first weeks ([[Open Tasks]])

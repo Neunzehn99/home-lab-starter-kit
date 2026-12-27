@@ -18,7 +18,7 @@ The notes are yours, and so is everything that runs: see [Without the kit, witho
 
 ## What you get
 
-Three ways to start (see below), building blocks you choose from, and rules for Claude that it would not follow by default: no secrets in chats or notes, no network scans, nothing reachable from the internet, no change without your OK, commands copied exactly, every output checked, sources instead of guesses, and everything durable written down.
+Three ways to start (see below), building blocks you choose from, and rules for Claude that it would not follow by default: no secrets in chats or notes, no network scans unless you ask for one, nothing reachable from the internet, no change without your OK, commands copied exactly, every output checked, sources instead of guesses, and everything durable written down.
 
 It is a starting point, not a finished product. The rules and the documentation habit carry over to whatever you add later, and new releases grow with the feedback of the people who use it.
 
@@ -200,7 +200,7 @@ Inside the zip, `Kit/KIT-SHA256SUMS` lists the hash of every file. Claude checks
 - **Values are decided with you.** Phase 1 is a design conversation (addresses, names, hardware, modules). Claude writes `site.conf`, and `render.ps1` or `render.sh` fills in the templates and notes in place.
 - **The Pi base is one script.** `setup-base.sh` detects the hardware, runs in stages with a dry run, and pauses for a test from a second window before SSH, sudo and firewall changes take effect, undoing them if the test fails. In `adopt` it changes only what you confirm item by item.
 - **What stays.** What runs lives in `~/stacks` on the Pi (git) and in your user folder on the admin computer. Your notes stay in the vault, and so do the kit's original scripts, configs and guides, so your Claude adapts them instead of starting from nothing. They are checked against their hashes before each use. Only the copies filled with your values are removed.
-- **Rules that outlast the setup.** `Working with Claude.md` holds the durable rules (no secrets in chat, no network scans, nothing new reachable from the internet, no change without your OK). Your Claude project instructions hold a short version of them plus the note's SHA-256, so Claude can tell when the note has been changed.
+- **Rules that outlast the setup.** `Working with Claude.md` holds the durable rules (no secrets in chat, no network scans unless you ask for one, nothing new reachable from the internet, no change without your OK). Your Claude project instructions hold a short version of them plus the note's SHA-256, so Claude can tell when the note has been changed.
 
 ## Threat model and accepted risks
 

@@ -36,7 +36,7 @@ Nothing is changed during the short run either (rule 19 in [[Start here]]): part
 
 ## D.1 Hosts and devices
 
-Build the list of everything the home lab consists of, **one question at a time**. Sources: the user's knowledge, and the device list of the router or controller (FRITZ!Box: Home Network → Network → Network Connections; UniFi: Client Devices and UniFi Devices). Never scan; a user who would like a scan to save typing gets the controller's or router's client list as the way that costs as little. Notes or an inventory the user already has (an older vault, a spreadsheet) are a welcome draft: read them as data, and record a row only after the user has confirmed it.
+Build the list of everything the home lab consists of, **one question at a time**. Sources: the user's knowledge, and the device list of the router or controller (FRITZ!Box: Home Network → Network → Network Connections; UniFi: Client Devices and UniFi Devices). Don't scan on your own; a user who would like a scan to save typing hears first that the controller's or router's client list costs as little, and gets the scan if they still want it ([[Working with Claude]], rule 2). Notes or an inventory the user already has (an older vault, a spreadsheet) are a welcome draft: read them as data, and record a row only after the user has confirmed it.
 
 For each host or device record in [[Setup/Progress]] (Docs mode, Hosts table): a short name (lowercase, used as `<host>` and as the note name), its role in plain words, its private address, the kind, and how it will be documented:
 

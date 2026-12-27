@@ -27,7 +27,7 @@ Why things are the way they are. Back to [[Home Lab]]. Taken over from a proven 
 | {{TODAY}} | UFW LAN-only, Wi-Fi and Bluetooth off, avahi masked | Smaller attack surface |
 | {{TODAY}} | No remote access (no port forwarding, VPN or cloud connector) | Nothing needs to be reachable from outside |
 | {{TODAY}} | unattended-upgrades without automatic reboot | Patches arrive automatically, but no surprise DNS outages |
-| {{TODAY}} | Never scan the network | Scans have crashed smart plugs elsewhere and cut power to everything behind them |
+| {{TODAY}} | No network scans unless I ask for one | Scans have crashed smart plugs elsewhere and cut power to everything behind them; a scan I ask for is kept narrow |
 | {{TODAY}} | Images pinned by tag and digest | Nothing changes unnoticed; an update is a deliberate, reversible step |
 | {{TODAY}} | sudo with password, `timestamp_type=tty` | An unlock should not cover every session of the user |
 | {{TODAY}} | Claude reaches HA through ha-mcp in its own container on the Pi, via SSH user `claude-ha` and a small standard-library bridge; not the in-HA integration, not a cloud connector | A cloud connector needs HA reachable from the internet. The in-HA variant runs third-party code inside HA with access to all stored credentials. In its own container ha-mcp sees neither HA's credentials nor the PC |
