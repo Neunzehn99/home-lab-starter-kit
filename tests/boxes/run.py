@@ -14,7 +14,7 @@ import os, re, shutil, subprocess, sys, tempfile
 kit = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", ".."))
 W = tempfile.mkdtemp(prefix="bx-")
 VAULT = os.path.join(W, "Vault Test")
-VALS = {"PI_HOST": "testpi", "PI_USER": "admin", "PI_IP": "192.168.1.2", "CLIENT_IP": "192.168.1.20", "ADMIN_IPS": "192.168.1.21", "OP_VAULT": "Home Lab", "PC_USER": "alex",
+VALS = {"PI_HOST": "testpi", "PI_USER": "admin", "PI_IP": "192.168.1.2", "CLIENT_IP": "192.168.1.20", "ADMIN_IPS": "192.168.1.21", "ADMIN_ALLOW": "admin@192.168.1.20 admin@192.168.1.21", "OP_VAULT": "Home Lab", "PC_USER": "alex",
         "VAULT": "Vault Test", "VAULT_PATH": VAULT, "MODULES": "vault admin pi-base pihole ha claude-ha reports backups harden-pc"}
 PROBLEMS = []
 

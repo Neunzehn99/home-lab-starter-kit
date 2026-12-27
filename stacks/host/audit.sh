@@ -31,7 +31,7 @@ set -uo pipefail
 export LC_ALL=C
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
-AUDIT_VERSION=1.1.3
+AUDIT_VERSION=1.1.4
 DOCS=no
 
 case "${1:-}" in
@@ -285,6 +285,9 @@ s_ssh() {
     done
     grep -qx 'passwordauthentication yes' <<<"$t" && finding INFO ssh.password "password login is on: the sshd stage turns it off after keys work (asked first)" "RISK|SSH accepts passwords: keys only is safer"
     grep -qx 'permitrootlogin yes' <<<"$t" && finding INFO ssh.rootlogin "root may log in with a password: the sshd stage changes it (asked first)" "RISK|root may log in over SSH with a password"
+    if [ "$OWNER" = pi ] && grep -qE '^(allowusers|allowgroups) ' <<<"$t"; then
+      finding INFO ssh.allowlist "sshd lets only listed users or groups log in (allowusers, allowgroups above): a new admin user cannot log in until it is added there (step A.3 has the box for AllowUsers)"
+    fi
     v="$(printf '%s\n' "$t" | awk '$1 == "port" { printf "%s ", $2 }')"
     [ "$v" = "22 " ] || finding DECIDE ssh.port "SSH listens on port(s) ${v% }: the kit expects 22 (firewall rule and SSH config)"
   fi

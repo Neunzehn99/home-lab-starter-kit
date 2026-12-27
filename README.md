@@ -227,6 +227,13 @@ Tested with beta.2 and again with beta.3 and beta.4 on Linux, macOS and Windows.
 - The replacement of Debian's own Docker by Docker's packages in `adopt` (the step that failed in the `adopt` run below) with real `apt` and `dpkg`: on Ubuntu 24.04, whose Docker is split the same way, and against the real package contents of Debian 13 and Docker for 64-bit ARM. Not on a Pi, and without containers running
 - The firewall rule check of `adopt` against the real rule set of a running kit-style Pi (it found and now leaves alone the kit's own rule for the ha-mcp container)
 
+Also in this release (beta.7), on 2026-12-27, on an emulated Debian 13 system for 64-bit ARM (QEMU without hardware acceleration, shaped like a fresh Raspberry Pi OS Lite; not a Raspberry Pi, and no owner at the keyboard: Claude typed the boxes into a terminal session):
+
+- `adopt` with the beta.2 fixes on a system made messy like the Pi of the `adopt` run below (Debian's own Docker with a running Pi-hole container, password logins, a firewall open to any address): the audit, the rollback point, all four base stages, the reboot, `check-base.sh` and the second audit. The Docker replacement that failed on the Pi passed with the container running, and both firewall rules open to any address were removed under the automatic rollback
+- The automatic undo of the SSH stage: after the answer `fail` the previous configuration was back exactly
+- `new` for a Pi-hole host (no Home Assistant) on an emulated NVMe disk: rendering, the copy to the Pi, detection, all four base stages with their second-session tests, the reboot, `check-base.sh`, Pi-hole, the daily export, the read-only reports with `selftest`, the backup pull with the restore check, and the final reboot. Found and fixed there: the changes named in the changelog of this release
+- Not shown by that system: anything that needs the board (boot settings taking effect, `vcgencmd`, the bootloader, USB adapters, radios), flashing, the router steps, Home Assistant and ha-mcp, Pi-hole's list downloads, and how the notes read to a person
+
 Tested with `v2.0.0-beta.1`, findings fixed in beta.2:
 
 - One full `new` run on a real Raspberry Pi 3 Model B (1GB, SD card, Raspberry Pi OS Lite 64-bit Trixie), with an Apple Silicon Mac (macOS 27.3) as the admin computer and Claude Opus 5.5: all four stages of `setup-base.sh`, Pi-hole, Home Assistant, ha-mcp with the SSH bridge, the health reports, backups with a restore check, and the handover
@@ -242,16 +249,16 @@ Tested with `v2.0.0-beta.1`, findings fixed in beta.2:
 **What "not tested" means here.** Not "doesn't work", and not "will work": nobody has run that path on real hardware with this version, so you would be the first. The list holds two kinds:
 
 - **No prepared path** (another router, another USB adapter, a host that isn't Raspberry Pi OS in `docs` mode). The kit states the goal of each step and Claude works out the way for your device from the manufacturer's documentation. Expect more manual steps and more time, not a dead end.
-- **A prepared path that has only run against mock systems** (the beta.2 fixes to `adopt` on a real Pi, `new` on a Pi 4 or 5, the automatic undo). The scripts exist and pass their tests, but real hardware finds what mocks don't.
+- **A prepared path that has run against mock systems and on an emulated system, but not on the board** (the beta.2 fixes to `adopt` on a real Pi, `new` on a Pi 4 or 5, the automatic undo on a Pi). The scripts exist and pass their tests, but real hardware finds what mocks don't.
 
-The real runs above used beta.1 and their findings were fixed in beta.2; no full run has used beta.2 or a later version yet. What protects you either way: one step per message, an expected result for each, a stop on any mismatch, a dry run and a second-window test before the risky stages, and in `adopt` backups off the Pi before the first change. When a step doesn't fit your setup, Claude adapts it with you and drafts a report. That is how an entry moves from this list to the one above.
+The real runs above used beta.1 and their findings were fixed in beta.2; no full run on real hardware has used beta.2 or a later version yet. What protects you either way: one step per message, an expected result for each, a stop on any mismatch, a dry run and a second-window test before the risky stages, and in `adopt` backups off the Pi before the first change. When a step doesn't fit your setup, Claude adapts it with you and drafts a report. That is how an entry moves from this list to the one above.
 
 Not tested yet:
 
-- The beta.2 changes to `adopt` on a real Pi (the Docker replacement with running containers, removing firewall rules from a running firewall), and `adopt` beyond that one Pi 3: on a Pi 4 or 5, with Home Assistant, Phases 6 to 12 on an adopted Pi
+- The beta.2 changes to `adopt` on a real Pi (the Docker replacement with running containers, removing firewall rules from a running firewall: both passed on the emulated system above), and `adopt` beyond that one Pi 3: on a Pi 4 or 5, with Home Assistant, Phases 6 to 12 on an adopted Pi
 - The beta.2 changes to `docs` mode (one checklist per device, the device note template), `docs` mode from a Mac, and `audit.sh --docs` on Ubuntu and other Debian-family hosts
-- A `new` run on a Raspberry Pi 4 or 5 with this version: USB boot, the USB adapter handling, TRIM and the bootloader check. Also NVMe and other USB adapters, and a Raspberry Pi 3 as a Pi-hole host only
-- The automatic undo of the SSH, sudo and firewall stages when the second-window test fails
+- A `new` run on a Raspberry Pi 4 or 5 with this version: USB boot, the USB adapter handling, TRIM and the bootloader check. Also NVMe on a board (the NVMe path ran on the emulated system above) and other USB adapters, and a Raspberry Pi 3 as a Pi-hole host only
+- The automatic undo of the sudo and firewall stages when the second-window test fails, and that of the SSH stage on a Pi (it ran on the emulated system above)
 - Any router other than a FRITZ!Box, and the `router` module with this version
 - A Windows admin computer in a real run with this version (`render.ps1`, the PowerShell boxes, the scheduled tasks)
 - On the Mac: the hardening phase (Phase 12), and the vault or the backups in iCloud

@@ -666,7 +666,35 @@ def _(c):
     check(c, [re.search(r"port (\d+)", x).group(1) for x in rules] == ["22", "53", "8080"], "MODE=new rules without ha: %s" % rules)
     al = re.findall(r"^AllowUsers (.*)$", open(os.path.join(n, "root/etc/ssh/sshd_config.d/10-hardening.conf")).read(), re.M)
     check(c, al == ["kitadmin@192.168.1.20 kitadmin@192.168.1.21"], "MODE=new AllowUsers without Claude modules: %s" % al)
+    pulls = [x[-1] for x in calls(n) if x[0] == "docker" and x[1:2] == ["pull"]]
+    check(c, len(pulls) == 1 and pulls[0].startswith("pihole/pihole:"), "MODE=new without ha pulls only the Pi-hole image: %s" % pulls)
     unknown(c, n)
+
+@case("N1 new: pull follows MODULES")
+def _(c):
+    for name, mods, want in (("new-none", "vault admin pi-base harden-pc", []),
+                             ("new-ha", "vault admin pi-base ha harden-pc", ["ghcr.io/home-assistant/home-assistant"]),
+                             ("new-all", None, ["pihole/pihole", "ghcr.io/home-assistant/home-assistant", "ghcr.io/homeassistant-ai/ha-mcp"])):
+        d = prepare(B.fresh(name, modules=mods), name)
+        r, o = run(d, ["--stage", "base", "--only", "docker"])
+        check(c, r == 0, "%s: docker step exit %d: %s" % (name, r, o[-300:]))
+        r, o = run(d, ["--stage", "base", "--only", "pull"])
+        check(c, r == 0, "%s: exit %d: %s" % (name, r, o[-300:]))
+        got = [re.sub(r"[:@].*", "", x[-1]) for x in calls(d) if x[0] == "docker" and x[1:2] == ["pull"]]
+        check(c, got == want, "%s: pulled %s, expected %s" % (name, got, want))
+        if not want: check(c, "nothing to pull (no module with a container chosen)" in o, "%s: no message: %s" % (name, o[-200:]))
+        unknown(c, d)
+
+@case("A7 base: wpa_supplicant without the unit")
+def _(c):
+    x = B.messy("messy-nowpa"); x.state["units"].pop("wpa_supplicant.service")
+    d = prepare(x, "messy-nowpa"); run(d, ["--snapshot"])
+    r, o = run(d, ["--stage", "base", "--dry-run"])
+    check(c, r == 0, "exit %d: %s" % (r, o[-300:]))
+    check(c, "svc.wpa" not in held(o) and held(o) == sorted(set(EXPECT_HELD) - {"svc.wpa"}), "held: %s" % held(o))
+    check(c, "ok: wpa_supplicant.service not installed" in o, "no line for the missing unit")
+    check(c, not any("mask" in " ".join(k) and "wpa_supplicant" in " ".join(k) for k in calls(d)), "a mask call for a unit that does not exist")
+    unknown(c, d)
 
 # ---------------------------------------------------------------- check-base.sh with KEEP
 @case("check-base KEEP")

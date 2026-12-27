@@ -48,6 +48,19 @@ sudo useradd -m -s /bin/bash -G sudo {{PI_USER}} && sudo passwd {{PI_USER}}
 - **Run once:** a second run stops with `useradd: user '{{PI_USER}}' already exists` and does not ask for the password. If the password still has to be set, the user runs `sudo passwd {{PI_USER}}` in that session.
 - **Expect:** `password updated successfully`. Then `exit`. sudo does not ask for pi's password when `pi` has a rule for sudo without a password (the audit's `sudo.nopasswd.owner`, or the old default file `010_pi-nopasswd`); then only `passwd` asks, twice.
 - **Record now** in [[Setup/Progress]] (Existing Pi, decisions): "`pi` and its sudo rule stay as they are until `pi` is locked ([[Open Tasks]], added in A.11)". After this step the audit calls that rule `sudo.nopasswd.pi` (DECIDE); the sudo stage leaves other accounts alone, so this line is the decision the second audit in A.15 is compared with.
+**Only with the audit finding `ssh.allowlist`** (sshd lets only listed users log in): add `{{PI_USER}}` to the list now, through the same session as `pi`. Without it the new user cannot log in in A.4, neither by key nor by password, and sshd only says `Permission denied`.
+
+- **Where:** the session on the old Pi as `pi`.
+
+```bash
+# Add the new admin user to sshd's existing AllowUsers line (keeps a copy of the file), check the config and reload sshd
+f="$(sudo grep -lsE '^[[:space:]]*AllowUsers[[:space:]]' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf | head -n 1)"; if [ -z "$f" ]; then echo "no AllowUsers line found: nothing done"; elif sudo grep -qE '^[[:space:]]*AllowUsers[[:space:]](.*[[:space:]])?{{PI_USER}}([[:space:]]|$)' "$f"; then echo "{{PI_USER}} is already listed in $f"; else sudo cp -p "$f" "$f.before-kit" && sudo sed -i -E '0,/^[[:space:]]*AllowUsers[[:space:]]/s/^([[:space:]]*AllowUsers[[:space:]].*)$/\1 {{PI_USER}}/' "$f" && if sudo sshd -t; then sudo systemctl reload ssh && echo "added to $f" && sudo sshd -T | grep -i '^allowusers'; else sudo cp -p "$f.before-kit" "$f"; echo "sshd refused the change: $f is back as it was, nothing reloaded"; fi; fi
+```
+
+- **Expect:** `added to <file>`, then one `allowusers` line per user, `{{PI_USER}}` among them and every user that was there before. The earlier version of the file stays next to it as `<file>.before-kit`; sshd does not read it. A second run prints `{{PI_USER}} is already listed`.
+- **If not:** `no AllowUsers line found`: the limit comes from `AllowGroups` (the audit's SSH section shows `allowgroups`). Then put the new user into one of the listed groups instead: `sudo usermod -aG <group> {{PI_USER}}`, with the group from that line. `sshd refused the change`: stop and read the message above it with the user; the session as `pi` still works.
+- The sshd stage (A.10) adds the kit's entries to that line and says that the plain `{{PI_USER}}` entry still lets it log in from any address.
+
 - `{{PI_USER}}` is in the group `sudo` only. It is not in `video`, so `vcgencmd` without sudo fails for it with `Can't open device file`; the kit's checks that need it run with sudo.
 
 ## A.4 The kit's key on the Pi
@@ -68,7 +81,7 @@ ssh {{PI_USER}}@{{PI_IP}} "umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_
 
 - **Run once:** every run adds the key line again. A second copy of the same line is harmless; before running the box again after an unclear result, run the check below first: if it connects, the key is in place.
 - **Expect:** no output.
-- **If not:** "Too many authentication failures": 1Password offered its keys first; add `-o PubkeyAuthentication=no` after `ssh` and run it again. "Permission denied" with `user.pi` (A.3): the Pi allows no password logins; give the key through the `pi` session instead: `echo "<public key>" | sudo tee -a /home/{{PI_USER}}/.ssh/authorized_keys` after `sudo install -d -m 700 -o {{PI_USER}} -g {{PI_USER}} /home/{{PI_USER}}/.ssh` (the public key is printed by the box in 4.1; it is not a secret), then `sudo chown {{PI_USER}}: /home/{{PI_USER}}/.ssh/authorized_keys`.
+- **If not:** "Too many authentication failures": 1Password offered its keys first; add `-o PubkeyAuthentication=no` after `ssh` and run it again. "Permission denied" with `user.pi` (A.3) on a Pi whose audit shows `ssh.allowlist`: the new user is not on sshd's list yet, run the second box of A.3 first. "Permission denied" with `user.pi` otherwise: the Pi allows no password logins; give the key through the `pi` session instead: `echo "<public key>" | sudo tee -a /home/{{PI_USER}}/.ssh/authorized_keys` after `sudo install -d -m 700 -o {{PI_USER}} -g {{PI_USER}} /home/{{PI_USER}}/.ssh` (the public key is printed by the box in 4.1; it is not a secret), then `sudo chown {{PI_USER}}: /home/{{PI_USER}}/.ssh/authorized_keys`.
 
 Then the check through the kit's SSH config (same box on both systems; 1Password asks to approve the `{{PI_HOST}} admin` key):
 

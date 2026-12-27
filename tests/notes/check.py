@@ -562,7 +562,7 @@ for rel, text in notes.items():
     if re.search(r"AllowUsers \{\{PI_USER\}\} |allowusers \{\{PI_USER\}\} ", text):
         bad.append("%s: an AllowUsers line with the admin user from any address (it is {{PI_USER}}@{{CLIENT_IP}})" % rel)
 b56 = box_of("Setup/05 Pi base", "--stage sshd")
-if not ('${SSH_CONNECTION%% *}' in b56 and 'case " {{CLIENT_IP}} {{ADMIN_IPS}} " in' in b56 and "Nothing was changed" in b56):
+if not ('${SSH_CONNECTION%% *}' in b56 and 'case " {{ADMIN_ALLOW}} " in *" {{PI_USER}}@$from "*)' in b56 and "Nothing was changed" in b56):
     bad.append("Setup/05 Pi base: the 5.6 box does not check where the session comes from before the sshd stage")
 need("Setup/05 Pi base", "allowusers {{PI_USER}}@{{CLIENT_IP}}", "`allowusers claude-ro@{{CLIENT_IP}}`", "**`STOP: this session comes from ...`:**")
 need("Setup/08 Claude access on the Pi", "`AllowUsers now:`", "installed **again** from `~/stacks/host`")
@@ -849,6 +849,19 @@ for f in sorted(x for x in listed if x.startswith("examples/")):
         if ip != "127.0.0.1": bad.append("%s: contains the address %s" % (f, ip))
     if re.search(r"/webhook/(?!<|\$)", t) or re.search(r"webhook_id: \"(?!<)", t): bad.append("%s: a webhook ID that is filled in" % f)
 if "[[Patterns#What the kit ships]]" not in hb: bad.append("%s: does not point to Patterns#What the kit ships" % HB)
+
+# 2026-12-27 (test host): the image digests named in Expect lines are the pinned ones; no box matches on the display
+# value of ADMIN_IPS ("none" when empty); A.3 has the box for an existing AllowUsers line and the finding exists
+for rel, comp in (("Setup/06 Pi-hole", "pihole"), ("Setup/07 Home Assistant", "homeassistant"), ("Setup/08 Claude access on the Pi", "ha-mcp")):
+    pin = re.search(r"@sha256:([0-9a-f]{8})", open(os.path.join(kit, "stacks", comp, "compose.yml")).read())
+    for d in re.findall(r"sha256:([0-9a-f]{8})\.\.\.", notes[rel]):
+        if not pin or d != pin.group(1): bad.append("%s: names the digest %s..., stacks/%s/compose.yml pins %s" % (rel, d, comp, pin and pin.group(1)))
+for n, t in notes.items():
+    for blk in re.findall(r"^```(?:bash|powershell)\n(.*?)^```", t, re.M | re.S):
+        if "{{ADMIN_IPS}}" in blk: bad.append("%s: a box uses {{ADMIN_IPS}}, which renders as the word none when empty" % n)
+a3 = section(notes["Setup/04A Adopt existing Pi"], "## A.3") or ""
+if "`ssh.allowlist`" not in a3 or "AllowUsers" not in a3 or ".before-kit" not in a3: bad.append("Setup/04A A.3: no box for an existing AllowUsers line (ssh.allowlist)")
+if "ssh.allowlist" not in audit_ids: bad.append("stacks/host/audit.sh: no finding ssh.allowlist")
 
 # a Windows box that moves something must stop on an error, or it prints "moved:" for a file that is still there
 for n, t in notes.items():

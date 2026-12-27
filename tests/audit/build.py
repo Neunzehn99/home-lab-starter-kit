@@ -242,6 +242,14 @@ def fixtures():
                   "INFO|ctr.unpinned.cloudflared", "INFO|pihole.container.pihole", "INFO|ha.container.homeassistant", "INFO|svc.avahi", "INFO|cron.pi"]
     F.append(x)
 
+    # ---------------- S8 (audit 1.1.4, from the test host, 2026-12-27): S1 with an AllowUsers line. The admin user is pi,
+    # so a new admin user comes (A.3), and sshd would refuse it until it is added to that line
+    z = copy.deepcopy(x); z.name = "S8"
+    z.spec["sshd_T"].update(allowusers="pi"); sshd_T(z)
+    z.expected = x.expected[:x.expected.index("INFO|ssh.password") + 1] + ["INFO|ssh.allowlist"] + x.expected[x.expected.index("INFO|ssh.password") + 1:]
+    z.lines_re = [r"^INFO +ssh\.allowlist +sshd lets only listed users or groups log in"]
+    F.append(z)
+
     # ---------------- S2: native mess (Bookworm, SD card)
     x = base("S2", "sam", code="bookworm"); sshd_T(x)
     x.f("etc/passwd", x.files["etc/passwd"] + "homeassistant:x:999:999::/home/homeassistant:/bin/sh\npihole:x:997:997::/nonexistent:/usr/sbin/nologin\n")

@@ -105,7 +105,7 @@ From this stage on, `{{PI_USER}}` may log in over SSH only from the admin comput
 
 ```bash
 # Check that this session comes from an allowed address, then install the SSH hardening drop-in and pause for a login test from a new window
-from="${SSH_CONNECTION%% *}"; case " {{CLIENT_IP}} {{ADMIN_IPS}} " in *" $from "*) sudo bash ~/stacks/host/setup-base.sh --stage sshd ;; *) echo "STOP: this session comes from ${from:-an unknown address}, not from {{CLIENT_IP}}. Nothing was changed." ;; esac
+from="${SSH_CONNECTION%% *}"; case " {{ADMIN_ALLOW}} " in *" {{PI_USER}}@$from "*) sudo bash ~/stacks/host/setup-base.sh --stage sshd ;; *) echo "STOP: this session comes from ${from:-an unknown address}, not from {{CLIENT_IP}}. Nothing was changed." ;; esac
 ```
 
 - **Expect:** the diff of `10-hardening.conf`, then the effective settings: `permitrootlogin no`, `passwordauthentication no`, `kbdinteractiveauthentication no`, `maxauthtries 3`, `x11forwarding no`, `allowagentforwarding no`, and one `allowusers` line per entry: `allowusers {{PI_USER}}@{{CLIENT_IP}}` (one more `allowusers {{PI_USER}}@<address>` for each address in `ADMIN_IPS`), `allowusers claude-ro@{{CLIENT_IP}}` only with the module `reports`, `allowusers claude-ha@{{CLIENT_IP}}` only with the module `claude-ha` (a Claude user whose module was not chosen has no entry). Then the pause: the user runs `ssh {{PI_HOST}} true` in a new PowerShell or Terminal window; no output = works → type `ok`.

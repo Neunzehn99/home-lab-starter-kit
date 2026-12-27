@@ -17,6 +17,7 @@ report="${req[0]:-help}"; arg1="${req[1]:-}"; arg2="${req[2]:-}"
 # Rendered from site.conf, never read from expected.conf: that file cannot point git or runuser elsewhere.
 OWNER="{{PI_USER}}"
 REPO="/home/$OWNER/stacks"
+MODULES=" {{MODULES}} "
 EXPECTED_FILE=/etc/pi-report/expected.conf
 PIHOLE=pihole
 
@@ -122,8 +123,19 @@ selftest() {
   check_eq "NTP synchronized" "yes" "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)"
 
   # Containers: running images vs compose files, restarts, OOM, health
-  local want have
-  want=$(cat "$REPO"/*/compose.yml 2>/dev/null | awk '$1=="image:"{gsub(/["'\'']/, "", $2); print $2}' | sort -u)
+  # The kit's own compose files count only with their module (a Pi-hole host has no Home Assistant container);
+  # every other compose folder under ~/stacks always counts.
+  local want have f files=()
+  for f in "$REPO"/*/compose.yml; do
+    [ -e "$f" ] || continue
+    case "${f#"$REPO"/}" in
+      pihole/compose.yml)        [[ "$MODULES" == *" pihole "* ]] || continue ;;
+      homeassistant/compose.yml) [[ "$MODULES" == *" ha "* ]] || continue ;;
+      ha-mcp/compose.yml)        [[ "$MODULES" == *" claude-ha "* ]] || continue ;;
+    esac
+    files+=("$f")
+  done
+  want=$([ "${#files[@]}" -eq 0 ] || cat "${files[@]}" 2>/dev/null | awk '$1=="image:"{gsub(/["'\'']/, "", $2); print $2}' | sort -u)
   have=$(docker inspect --format '{{.Config.Image}}' $(docker ps -q) 2>/dev/null | sort -u)   # Config.Image keeps the digest; docker ps drops it
   if [ -n "$want" ] && [ "$want" = "$have" ]; then ok "images" "running = compose ($(echo "$want" | wc -l) images)"
   else

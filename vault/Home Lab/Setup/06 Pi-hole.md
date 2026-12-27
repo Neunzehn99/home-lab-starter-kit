@@ -41,7 +41,7 @@ Boxes marked "Pi session" run in `ssh {{PI_HOST}}`. The image was already downlo
 sudo ss -tulpn | grep -E ':53\s' || echo "port 53 free"; cd ~/stacks/pihole && docker compose up -d && sleep 30 && docker ps --format '{{.Names}}: {{.Status}}' && docker image inspect --format '{{index .RepoDigests 0}}' "$(docker inspect -f '{{.Image}}' pihole)" && grep 'image:' compose.yml
 ```
 
-- **Expect:** `port 53 free`, `pihole: Up ... (healthy)` (`health: starting` in the first minute is fine; on a Raspberry Pi 3 or an SD card it can take 2 to 3 minutes: check again with `docker ps` before 6.2), then the digest `pihole/pihole@sha256:66c798d7...`, which must match the `@sha256:` part of the `image:` line.
+- **Expect:** `port 53 free`, `pihole: Up ... (healthy)` (`health: starting` in the first minute is fine; on a Raspberry Pi 3 or an SD card it can take 2 to 3 minutes: check again with `docker ps` before 6.2), then the digest `pihole/pihole@sha256:dfc42061...`, which must match the `@sha256:` part of the `image:` line.
 - Why not `docker image inspect pihole/pihole:<tag>`: an image pulled by tag **and** digest is stored without its tag, so that lookup fails with "No such image". Reading the digest from the running container is the reliable way.
 
 ## 6.2 Web password

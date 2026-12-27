@@ -631,8 +631,11 @@ b_services() {
   units="avahi-daemon.service avahi-daemon.socket"
   [ "${C[NET]}" = ethernet ] && units="$units wpa_supplicant.service"
   units="$units $(systemctl list-units --all --no-legend --plain 'serial-getty@*' | awk '{print $1}' | tr '\n' ' ')"
+  local st
   for u in $units; do
-    if [ "$(systemctl is-enabled "$u" 2>/dev/null || true)" = masked ]; then ok "$u masked"
+    st="$(systemctl is-enabled "$u" 2>/dev/null || true)"
+    if [ "$st" = masked ]; then ok "$u masked"
+    elif [ "$u" = wpa_supplicant.service ] && { [ -z "$st" ] || [ "$st" = not-found ]; }; then ok "$u not installed"
     else
       case "$u" in avahi-*) id=svc.avahi ;; wpa_*) id=svc.wpa ;; *) id=svc.serial ;; esac
       if adopt && [ "$id" = svc.wpa ] && [[ "$(default_dev)" == wlan* ]]; then
@@ -924,15 +927,20 @@ b_eeprom() {
 
 b_pull() {
   step "Pull the pinned container images (a few minutes)"
-  local img files="$STACKS/pihole/compose.yml $STACKS/homeassistant/compose.yml $STACKS/ha-mcp/compose.yml"
+  local img files=""
   if adopt; then
     # Only for containers the kit will create: chosen modules, not adopted, not there yet
-    files=""
     docker_up || dry || { warn "Docker not running: images not pulled"; return 0; }
     if has_mod pihole && ! { docker_up && docker inspect "$PIHOLE_CONTAINER" >/dev/null 2>&1; }; then files="$files $STACKS/pihole/compose.yml"; fi
     if has_mod ha && ! { docker_up && docker inspect "$HA_CONTAINER" >/dev/null 2>&1; }; then files="$files $STACKS/homeassistant/compose.yml"; fi
     if has_mod claude-ha && ! { docker_up && docker inspect ha-mcp >/dev/null 2>&1; }; then files="$files $STACKS/ha-mcp/compose.yml"; fi
     [ -n "$files" ] || { ok "nothing to pull (modules not chosen or containers adopted)"; return 0; }
+  else
+    # A new Pi: the images of the chosen modules only (a Pi-hole host needs no Home Assistant image)
+    has_mod pihole && files="$files $STACKS/pihole/compose.yml"
+    has_mod ha && files="$files $STACKS/homeassistant/compose.yml"
+    has_mod claude-ha && files="$files $STACKS/ha-mcp/compose.yml"
+    [ -n "$files" ] || { ok "nothing to pull (no module with a container chosen)"; return 0; }
   fi
   # shellcheck disable=SC2086  # one argument per compose file
   for img in $(sed -nE 's/^[[:space:]]*image:[[:space:]]*([^[:space:]]+).*/\1/p' $files); do

@@ -20,7 +20,10 @@ esac
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"; docker exec pihole rm -f "/tmp/$NAME" 2>/dev/null || true' EXIT
 docker cp "pihole:/tmp/$NAME" "$TMP/$NAME"
-unzip -tq "$TMP/$NAME" >/dev/null
+# Test the archive before it replaces anything. unzip is not on every Debian system (missing on a minimal Debian 13, 2026-12-27);
+# python3 is, because unattended-upgrades needs it.
+if command -v unzip >/dev/null 2>&1; then unzip -tq "$TMP/$NAME" >/dev/null
+else python3 -m zipfile -t "$TMP/$NAME" >/dev/null; fi
 
 cp "$TMP/$NAME" "$DEST/$NAME.part"
 mv "$DEST/$NAME.part" "$DEST/$NAME"
