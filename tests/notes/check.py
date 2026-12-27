@@ -385,6 +385,12 @@ for name, src in (("README.md", readme), ("Start here", sh), ("Claude Setup", cs
 for need in ("\n## Just looking\n", "Download nothing, install nothing, run nothing and change nothing.", "home-lab-starter-kit/releases\n", "asks first what brings you here"):
     if need not in readme:
         bad.append("README.md: just looking or the first question lacks %r" % need.strip())
+for need in ("## Get started\n", "under [Start](#start)", "under [Updating an existing setup](#updating-an-existing-setup)", "under [Just looking](#just-looking)", "This is the only prompt for a setup that exists"):
+    if need not in readme:
+        bad.append("README.md: the way in at the top or the update note lacks %r" % need.strip())
+for anchor in ("Start", "Updating an existing setup", "Just looking"):
+    if ("\n## %s\n" % anchor) not in readme:
+        bad.append("README.md: Get started links to a heading that is gone: %s" % anchor)
 if "releases/latest" in readme:
     bad.append("README.md: releases/latest has no target while every release is a pre-release")
 if "Choose `docs` and say so" in readme:
